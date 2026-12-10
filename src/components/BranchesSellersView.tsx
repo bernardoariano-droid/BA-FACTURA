@@ -101,7 +101,13 @@ export function BranchesSellersView({
   const branchStats = useMemo(() => {
     const map = new Map<string, { billed: number; count: number }>();
     for (const inv of invoices) {
-      if (inv.docType === 'FP' || inv.status === 'ANULADA' || inv.status === 'RASCUNHO') continue;
+      if (
+        inv.docType === 'FP' ||
+        inv.docType === 'GR' ||
+        inv.status === 'ANULADA' ||
+        inv.status === 'RASCUNHO'
+      )
+        continue;
       if (!inv.branchId) continue;
       const cur = map.get(inv.branchId) ?? { billed: 0, count: 0 };
       const sign = inv.docType === 'NC' ? -1 : 1;
@@ -115,7 +121,13 @@ export function BranchesSellersView({
   const sellerStats = useMemo(() => {
     const map = new Map<string, { billed: number; count: number }>();
     for (const inv of invoices) {
-      if (inv.docType === 'FP' || inv.status === 'ANULADA' || inv.status === 'RASCUNHO') continue;
+      if (
+        inv.docType === 'FP' ||
+        inv.docType === 'GR' ||
+        inv.status === 'ANULADA' ||
+        inv.status === 'RASCUNHO'
+      )
+        continue;
       if (!inv.sellerId) continue;
       const cur = map.get(inv.sellerId) ?? { billed: 0, count: 0 };
       const sign = inv.docType === 'NC' ? -1 : 1;

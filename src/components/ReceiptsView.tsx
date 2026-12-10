@@ -1,4 +1,4 @@
-import { Plus, Search } from 'lucide-react';
+import { Eye, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Invoice, Receipt } from '../types/billing';
 import { formatDateAO, formatKz, getPaymentMethodLabel } from '../utils/formatters';
@@ -7,12 +7,14 @@ interface ReceiptsViewProps {
   receipts: Receipt[];
   openInvoices: Invoice[];
   onIssueReceiptForInvoice: (invoice: Invoice) => void;
+  onPreviewReceipt: (receipt: Receipt) => void;
 }
 
 export function ReceiptsView({
   receipts,
   openInvoices,
   onIssueReceiptForInvoice,
+  onPreviewReceipt,
 }: ReceiptsViewProps) {
   const [search, setSearch] = useState('');
 
@@ -102,7 +104,7 @@ export function ReceiptsView({
         </div>
       </div>
 
-      {/* Receipts Table */}
+      {/* Receipts List */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         {filtered.length === 0 ? (
           <div className="px-6 py-12 text-center">
@@ -114,52 +116,112 @@ export function ReceiptsView({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
-                  <th className="py-3 px-4 whitespace-nowrap">Recibo</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Fatura Liquidada</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Cliente</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Data</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Meio / Referência</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">Valor Recebido</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {filtered.map((rc) => (
-                  <tr key={rc.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-900 whitespace-nowrap">
-                      {rc.fullNumber}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-xs font-medium text-blue-700 whitespace-nowrap">
-                      {rc.invoiceFullNumber}
-                    </td>
-                    <td className="py-3 px-4 min-w-[180px]">
-                      <div className="font-medium text-slate-900">{rc.clientName}</div>
-                      <div className="text-xs text-slate-500 font-mono tabular-nums">
-                        NIF {rc.clientNif}
+          <>
+            {/* Mobile Cards */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {filtered.map((rc) => (
+                <div key={rc.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => onPreviewReceipt(rc)}
+                        className="font-mono text-xs font-semibold text-blue-700 cursor-pointer"
+                      >
+                        {rc.fullNumber}
+                      </button>
+                      <div className="font-medium text-sm text-slate-900 truncate">
+                        {rc.clientName}
                       </div>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
-                      {formatDateAO(rc.issueDate)}
-                    </td>
-                    <td className="py-3 px-4 text-xs text-slate-700">
-                      <div>{getPaymentMethodLabel(rc.paymentMethod)}</div>
-                      {rc.reference && (
-                        <div className="font-mono text-[11px] text-slate-500">
-                          Ref. {rc.reference}
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono text-sm font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
-                      {formatKz(rc.amount)}
-                    </td>
+                      <div className="text-xs text-slate-500 font-mono">
+                        Fatura {rc.invoiceFullNumber} · {formatDateAO(rc.issueDate)}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-mono text-sm font-bold text-emerald-700 tabular-nums">
+                        {formatKz(rc.amount)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
+                    <span>{getPaymentMethodLabel(rc.paymentMethod)}</span>
+                    <button
+                      type="button"
+                      onClick={() => onPreviewReceipt(rc)}
+                      className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
+                    >
+                      Ver / Imprimir
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                    <th className="py-3 px-4 whitespace-nowrap">Recibo</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Fatura Liquidada</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Cliente</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Data</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Meio / Referência</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Valor Recebido</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Acções</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {filtered.map((rc) => (
+                    <tr key={rc.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-900 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => onPreviewReceipt(rc)}
+                          className="text-blue-700 hover:underline cursor-pointer"
+                        >
+                          {rc.fullNumber}
+                        </button>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-xs font-medium text-slate-700 whitespace-nowrap">
+                        {rc.invoiceFullNumber}
+                      </td>
+                      <td className="py-3 px-4 min-w-[180px]">
+                        <div className="font-medium text-slate-900">{rc.clientName}</div>
+                        <div className="text-xs text-slate-500 font-mono tabular-nums">
+                          NIF {rc.clientNif}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                        {formatDateAO(rc.issueDate)}
+                      </td>
+                      <td className="py-3 px-4 text-xs text-slate-700">
+                        <div>{getPaymentMethodLabel(rc.paymentMethod)}</div>
+                        {rc.reference && (
+                          <div className="font-mono text-[11px] text-slate-500">
+                            Ref. {rc.reference}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono text-sm font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
+                        {formatKz(rc.amount)}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => onPreviewReceipt(rc)}
+                          className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                          title="Visualizar / Imprimir Recibo"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

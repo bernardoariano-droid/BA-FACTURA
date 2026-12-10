@@ -40,7 +40,13 @@ export function ClientsView({
   const clientTotals = useMemo(() => {
     const map = new Map<string, { billed: number; count: number }>();
     for (const inv of invoices) {
-      if (inv.docType === 'FP' || inv.status === 'ANULADA' || inv.status === 'RASCUNHO') continue;
+      if (
+        inv.docType === 'FP' ||
+        inv.docType === 'GR' ||
+        inv.status === 'ANULADA' ||
+        inv.status === 'RASCUNHO'
+      )
+        continue;
       const cur = map.get(inv.clientId) ?? { billed: 0, count: 0 };
       cur.billed += inv.docType === 'NC' ? -inv.totalPayable : inv.totalPayable;
       cur.count += 1;

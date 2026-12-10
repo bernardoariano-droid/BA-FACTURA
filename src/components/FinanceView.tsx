@@ -266,7 +266,11 @@ export function FinanceView({
   // DRE & Monthly Cashflow Series (Last 6 months)
   const dreData = useMemo(() => {
     const fiscalDocs = invoices.filter(
-      (i) => i.docType !== 'FP' && i.status !== 'ANULADA' && i.status !== 'RASCUNHO'
+      (i) =>
+        i.docType !== 'FP' &&
+        i.docType !== 'GR' &&
+        i.status !== 'ANULADA' &&
+        i.status !== 'RASCUNHO'
     );
     const totalBilled = fiscalDocs.reduce(
       (sum, inv) => sum + (inv.docType === 'NC' ? -inv.taxableBase : inv.taxableBase),

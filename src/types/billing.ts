@@ -1,6 +1,6 @@
 export type TaxRegime = 'GERAL' | 'SIMPLIFICADO' | 'EXCLUSAO';
 
-export type InvoiceDocType = 'FT' | 'FR' | 'FP' | 'NC' | 'ND';
+export type InvoiceDocType = 'FT' | 'FR' | 'FP' | 'NC' | 'ND' | 'GR';
 
 export type InvoiceStatus =
   | 'EMITIDA'
@@ -60,6 +60,11 @@ export interface CompanyProfile {
   defaultPaymentDays: number;
   defaultNotes: string;
   logoDataUrl?: string;
+  agtCertificateNumber?: string;
+  exchangeRates?: {
+    usdToAoa: number;
+    eurToAoa: number;
+  };
   nextNumbers: {
     FT: number;
     FR: number;
@@ -67,6 +72,7 @@ export interface CompanyProfile {
     NC: number;
     ND: number;
     RC: number;
+    GR?: number;
   };
 }
 
@@ -220,6 +226,12 @@ export interface Invoice {
   paymentMethod: PaymentMethod;
   referenceDocNumber?: string;
   reason?: string;
+  transportInfo?: {
+    origin: string;
+    destination: string;
+    vehiclePlate: string;
+    driverName: string;
+  };
   notes: string;
   hashCode: string;
   createdAt: string;

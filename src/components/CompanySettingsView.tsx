@@ -466,6 +466,66 @@ export function CompanySettingsView({
             />
           </div>
 
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              N.º de Validação / Certificação AGT
+            </label>
+            <input
+              type="text"
+              value={form.agtCertificateNumber || ''}
+              onChange={(e) =>
+                setForm({ ...form, agtCertificateNumber: e.target.value })
+              }
+              placeholder="Ex.: 000/AGT/2026"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Câmbio USD → Kz (BNA)
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="0.01"
+                value={form.exchangeRates?.usdToAoa ?? 915}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    exchangeRates: {
+                      usdToAoa: Number(e.target.value) || 915,
+                      eurToAoa: form.exchangeRates?.eurToAoa ?? 985,
+                    },
+                  })
+                }
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Câmbio EUR → Kz (BNA)
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="0.01"
+                value={form.exchangeRates?.eurToAoa ?? 985}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    exchangeRates: {
+                      usdToAoa: form.exchangeRates?.usdToAoa ?? 915,
+                      eurToAoa: Number(e.target.value) || 985,
+                    },
+                  })
+                }
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+              />
+            </div>
+          </div>
+
           <div className="sm:col-span-2">
             <label className="block text-xs font-medium text-slate-700 mb-1">
               Nota Padrão nas Faturas

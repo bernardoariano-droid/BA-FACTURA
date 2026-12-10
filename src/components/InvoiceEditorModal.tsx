@@ -1,4 +1,4 @@
-import { Plus, Trash2, UserPlus, X } from 'lucide-react';
+import { Calculator, Plus, Trash2, Truck, UserPlus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   AGT_EXEMPTION_REASONS,
@@ -156,6 +156,23 @@ export function InvoiceEditorModal({
   );
   const [notes, setNotes] = useState(company.defaultNotes || '');
 
+  // Transport fields for Guia de Remessa (GR)
+  const [transportOrigin, setTransportOrigin] = useState(
+    activeBranch?.address || company.address || company.province
+  );
+  const [transportDestination, setTransportDestination] = useState('');
+  const [vehiclePlate, setVehiclePlate] = useState('');
+  const [driverName, setDriverName] = useState('');
+
+  // Inline BNA USD / EUR -> AOA converter
+  const [showFxHelper, setShowFxHelper] = useState(false);
+  const [fxCurrency, setFxCurrency] = useState<'USD' | 'EUR'>('USD');
+  const [fxAmount, setFxAmount] = useState('100');
+  const [fxCustomRate, setFxCustomRate] = useState(
+    String(company.exchangeRates?.usdToAoa ?? 915)
+  );
+  const [fxTargetLineIdx, setFxTargetLineIdx] = useState(0);
+
   const branchScopedProducts = useMemo(
     () => products.filter((p) => !p.branchId || p.branchId === branchId),
     [products, branchId]
@@ -242,10 +259,20 @@ export function InvoiceEditorModal({
 
   const handleDocTypeChange = (nextType: InvoiceDocType) => {
     setDocType(nextType);
-    if (nextType === 'FR') {
+    if (nextType === 'FR' || nextType === 'GR') {
       setDueDate(issueDate);
     } else if (nextType === 'FT') {
       setDueDate(addDaysISO(issueDate, company.defaultPaymentDays || 15));
+    }
+    if (nextType === 'GR' && !transportDestination) {
+      const selClient = clients.find((c) => c.id === clientId);
+      if (selClient) {
+        setTransportDestination(
+          [selClient.address, selClient.city, selClient.province]
+            .filter(Boolean)
+            .join(', ')
+        );
+      }
     }
   };
 
@@ -337,6 +364,10 @@ export function InvoiceEditorModal({
       setError(`Indique o número do documento de origem para a ${DOC_TYPE_INFO[docType].name}.`);
       return;
     }
+    if (docType === 'GR' && (!transportOrigin.trim() || !transportDestination.trim())) {
+      setError('Indique o local de carga e o local de descarga para a Guia de Remessa.');
+      return;
+    }
 
     onSubmit({
       docType,
@@ -350,6 +381,15 @@ export function InvoiceEditorModal({
       paymentMethod,
       referenceDocNumber: referenceDocNumber.trim() || undefined,
       reason: reason.trim() || undefined,
+      transportInfo:
+        docType === 'GR'
+          ? {
+              origin: transportOrigin.trim(),
+              destination: transportDestination.trim(),
+              vehiclePlate: vehiclePlate.trim().toUpperCase(),
+              driverName: driverName.trim(),
+            }
+          : undefined,
       notes: notes.trim(),
       asDraft,
     });
@@ -403,6 +443,7 @@ export function InvoiceEditorModal({
                 <option value="FT">FT — Fatura (Pagamento posterior)</option>
                 <option value="FR">FR — Fatura-Recibo (Pagamento imediato)</option>
                 <option value="FP">FP — Fatura Pró-Forma (Orçamento)</option>
+                <option value="GR">GR — Guia de Remessa (Transporte de Bens)</option>
                 <option value="NC">NC — Nota de Crédito</option>
                 <option value="ND">ND — Nota de Débito</option>
               </select>
@@ -611,21 +652,188 @@ export function InvoiceEditorModal({
             </div>
           )}
 
+          {/* Transport Details for Guia de Remessa (GR) */}
+          {docType === 'GR' && (
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                <Truck className="w-4 h-4 text-blue-700" />
+                <span>Dados de Transporte — Regime Jurídico dos Bens em Circulação</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Local de Carga (Origem) *
+                  </label>
+                  <input
+                    type="text"
+                    value={transportOrigin}
+                    onChange={(e) => setTransportOrigin(e.target.value)}
+                    placeholder="Armazém / Morada de saída"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Local de Descarga (Destino) *
+                  </label>
+                  <input
+                    type="text"
+                    value={transportDestination}
+                    onChange={(e) => setTransportDestination(e.target.value)}
+                    placeholder="Morada de entrega ao cliente"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Matrícula da Viatura
+                  </label>
+                  <input
+                    type="text"
+                    value={vehiclePlate}
+                    onChange={(e) => setVehiclePlate(e.target.value)}
+                    placeholder="Ex.: LD-45-89-GH"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Nome do Motorista / Transportador
+                  </label>
+                  <input
+                    type="text"
+                    value={driverName}
+                    onChange={(e) => setDriverName(e.target.value)}
+                    placeholder="Nome completo do condutor"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Document Lines */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display font-semibold text-sm text-slate-900">
                 Artigos / Serviços Facturados
               </h3>
-              <button
-                type="button"
-                onClick={addEmptyLine}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 border border-blue-200 rounded-lg transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Adicionar Linha</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowFxHelper(!showFxHelper)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Calculator className="w-3.5 h-3.5" />
+                  <span>Conversor USD/EUR → Kz</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={addEmptyLine}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 border border-blue-200 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Adicionar Linha</span>
+                </button>
+              </div>
             </div>
+
+            {showFxHelper && (
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-end gap-3 text-xs">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Moeda Estrangeira
+                  </label>
+                  <select
+                    value={fxCurrency}
+                    onChange={(e) => {
+                      const next = e.target.value as 'USD' | 'EUR';
+                      setFxCurrency(next);
+                      setFxCustomRate(
+                        String(
+                          next === 'USD'
+                            ? company.exchangeRates?.usdToAoa ?? 915
+                            : company.exchangeRates?.eurToAoa ?? 985
+                        )
+                      );
+                    }}
+                    className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono"
+                  >
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Valor em {fxCurrency}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={fxAmount}
+                    onChange={(e) => setFxAmount(e.target.value)}
+                    className="w-28 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono text-right"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Taxa Câmbio (Kz)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    value={fxCustomRate}
+                    onChange={(e) => setFxCustomRate(e.target.value)}
+                    className="w-28 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono text-right"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Aplicar à Linha
+                  </label>
+                  <select
+                    value={Math.min(fxTargetLineIdx, lines.length - 1)}
+                    onChange={(e) => setFxTargetLineIdx(Number(e.target.value))}
+                    className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg"
+                  >
+                    {lines.map((l, idx) => (
+                      <option key={l.id} value={idx}>
+                        Linha {idx + 1} {l.description ? `(${l.description.slice(0, 18)})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="font-mono font-semibold text-slate-900 py-1.5">
+                  ={' '}
+                  {formatKz(
+                    Number(
+                      (
+                        (Number(fxAmount) || 0) * (Number(fxCustomRate) || 0)
+                      ).toFixed(2)
+                    )
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const converted = Number(
+                      (
+                        (Number(fxAmount) || 0) * (Number(fxCustomRate) || 0)
+                      ).toFixed(2)
+                    );
+                    const target = lines[Math.min(fxTargetLineIdx, lines.length - 1)];
+                    if (target) {
+                      updateLine(target.id, { unitPrice: converted });
+                    }
+                  }}
+                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-lg cursor-pointer"
+                >
+                  Aplicar Preço (Kz)
+                </button>
+              </div>
+            )}
 
             <div className="border border-slate-200 rounded-xl overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[760px]">

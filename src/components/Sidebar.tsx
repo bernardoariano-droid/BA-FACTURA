@@ -9,6 +9,7 @@ import {
   Landmark,
   LayoutDashboard,
   LogOut,
+  Menu,
   Package,
   Receipt,
   Settings,
@@ -37,10 +38,16 @@ export interface SidebarPermissions {
   canAccessCompanySettings: boolean;
 }
 
+export interface SidebarCounts {
+  pendingReceipts?: number;
+  lowStock?: number;
+}
+
 interface SidebarProps {
   currentUser: SystemUser;
   permissions: SidebarPermissions;
   activeRoute: ActiveRoute;
+  counts?: SidebarCounts;
   onNavigate: (route: ActiveRoute) => void;
   companies: CompanyProfile[];
   activeCompany: CompanyProfile;
@@ -54,24 +61,69 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
-const NAV_ITEMS: { id: ActiveRoute; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: 'dashboard', label: 'Painel Geral', icon: LayoutDashboard },
-  { id: 'invoices', label: 'Faturação', icon: FileText },
-  { id: 'receipts', label: 'Recibos', icon: Receipt },
-  { id: 'finance', label: 'Gestão Financeira', icon: Landmark },
-  { id: 'clients', label: 'Clientes', icon: Users },
-  { id: 'products', label: 'Produtos e Serviços', icon: Package },
-  { id: 'stock', label: 'Controlo de Stock', icon: Boxes },
-  { id: 'suppliers', label: 'Fornecedores', icon: Truck },
-  { id: 'branches_sellers', label: 'Filiais e Equipa', icon: GitBranch },
-  { id: 'saft', label: 'SAF-T (AO) e Mapas', icon: FileCode2 },
-  { id: 'settings', label: 'Empresa e Impostos', icon: Settings },
+interface NavGroup {
+  title: string;
+  items: { id: ActiveRoute; label: string; icon: typeof LayoutDashboard }[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    title: 'Operações Comerciais',
+    items: [
+      { id: 'dashboard', label: 'Painel Geral', icon: LayoutDashboard },
+      { id: 'invoices', label: 'Faturação', icon: FileText },
+      { id: 'receipts', label: 'Recibos', icon: Receipt },
+      { id: 'clients', label: 'Clientes', icon: Users },
+    ],
+  },
+  {
+    title: 'Tesouraria',
+    items: [{ id: 'finance', label: 'Gestão Financeira', icon: Landmark }],
+  },
+  {
+    title: 'Catálogo e Armazém',
+    items: [
+      { id: 'products', label: 'Produtos e Serviços', icon: Package },
+      { id: 'stock', label: 'Controlo de Stock', icon: Boxes },
+      { id: 'suppliers', label: 'Fornecedores', icon: Truck },
+    ],
+  },
+  {
+    title: 'Gestão e Fiscalidade',
+    items: [
+      { id: 'branches_sellers', label: 'Filiais e Equipa', icon: GitBranch },
+      { id: 'saft', label: 'SAF-T (AO) e Mapas', icon: FileCode2 },
+      { id: 'settings', label: 'Empresa e Impostos', icon: Settings },
+    ],
+  },
 ];
+
+function isNavItemPermitted(id: ActiveRoute, permissions: SidebarPermissions): boolean {
+  switch (id) {
+    case 'dashboard':
+      return permissions.canAccessDashboard;
+    case 'finance':
+      return permissions.canAccessFinance;
+    case 'products':
+      return permissions.canManageProducts;
+    case 'suppliers':
+      return permissions.canAccessSuppliers;
+    case 'branches_sellers':
+      return permissions.canManageBranchesAndTeam;
+    case 'saft':
+      return permissions.canAccessSaft;
+    case 'settings':
+      return permissions.canAccessCompanySettings;
+    default:
+      return true;
+  }
+}
 
 export function Sidebar({
   currentUser,
   permissions,
   activeRoute,
+  counts,
   onNavigate,
   companies,
   activeCompany,
@@ -84,26 +136,10 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
-  const visibleNavItems = NAV_ITEMS.filter((item) => {
-    switch (item.id) {
-      case 'dashboard':
-        return permissions.canAccessDashboard;
-      case 'finance':
-        return permissions.canAccessFinance;
-      case 'products':
-        return permissions.canManageProducts;
-      case 'suppliers':
-        return permissions.canAccessSuppliers;
-      case 'branches_sellers':
-        return permissions.canManageBranchesAndTeam;
-      case 'saft':
-        return permissions.canAccessSaft;
-      case 'settings':
-        return permissions.canAccessCompanySettings;
-      default:
-        return true;
-    }
-  });
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => isNavItemPermitted(item.id, permissions)),
+  })).filter((group) => group.items.length > 0);
 
   const handleNav = (id: ActiveRoute) => {
     onNavigate(id);
@@ -112,10 +148,20 @@ export function Sidebar({
 
   const homeRoute: ActiveRoute = permissions.canAccessDashboard ? 'dashboard' : 'invoices';
 
+  const getCounter = (id: ActiveRoute): { value: number; alert?: boolean } | null => {
+    if (id === 'receipts' && (counts?.pendingReceipts ?? 0) > 0) {
+      return { value: counts!.pendingReceipts! };
+    }
+    if (id === 'stock' && (counts?.lowStock ?? 0) > 0) {
+      return { value: counts!.lowStock!, alert: true };
+    }
+    return null;
+  };
+
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-slate-200 w-64 shrink-0">
       {/* Brand Wordmark */}
-      <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 shrink-0">
+      <div className="h-14 sm:h-16 px-5 flex items-center justify-between border-b border-slate-200 shrink-0">
         <button
           type="button"
           onClick={() => handleNav(homeRoute)}
@@ -151,7 +197,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={onCloseMobile}
-          className="lg:hidden p-2 text-slate-500 hover:text-slate-900 rounded-md"
+          className="lg:hidden p-2 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
           aria-label="Fechar menu"
         >
           <X className="w-5 h-5" />
@@ -229,36 +275,63 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* Navigation Links */}
+      {/* Grouped Navigation Links */}
       <nav
-        className="flex-1 px-3 py-3 space-y-1 overflow-y-auto"
+        className="flex-1 px-3 py-2.5 space-y-4 overflow-y-auto app-scroll"
         aria-label="Navegação Principal"
       >
-        {visibleNavItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeRoute === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleNav(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 cursor-pointer ${
-                isActive
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <Icon
-                className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500'}`}
-              />
-              <span className="truncate">{item.label}</span>
-            </button>
-          );
-        })}
+        {visibleGroups.map((group) => (
+          <div key={group.title} className="space-y-0.5">
+            <div className="px-3 py-1 text-[11px] font-semibold text-slate-400">
+              {group.title}
+            </div>
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeRoute === item.id;
+              const counter = getCounter(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNav(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        isActive ? 'text-blue-300' : 'text-slate-400'
+                      }`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+
+                  {counter && (
+                    <span
+                      className={`font-mono text-[11px] font-semibold tabular-nums shrink-0 ${
+                        isActive
+                          ? 'text-slate-300'
+                          : counter.alert
+                          ? 'text-amber-700'
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      {counter.value}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       {/* Logged-in User & Logout Footer */}
-      <div className="px-4 py-3 border-t border-slate-200 space-y-2.5 shrink-0 bg-slate-50/60">
+      <div className="px-4 py-3 border-t border-slate-200 space-y-2.5 shrink-0 bg-slate-50/70">
         <div className="min-w-0">
           <div className="text-xs font-semibold text-slate-900 truncate">
             {currentUser.name}
@@ -311,7 +384,9 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="hidden lg:block no-print">{sidebarContent}</aside>
+      <aside className="hidden lg:block lg:sticky lg:top-0 lg:h-screen no-print">
+        {sidebarContent}
+      </aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex no-print">
@@ -324,5 +399,67 @@ export function Sidebar({
         </div>
       )}
     </>
+  );
+}
+
+interface MobileBottomNavProps {
+  activeRoute: ActiveRoute;
+  canAccessDashboard: boolean;
+  onNavigate: (route: ActiveRoute) => void;
+  onOpenMore: () => void;
+}
+
+export function MobileBottomNav({
+  activeRoute,
+  canAccessDashboard,
+  onNavigate,
+  onOpenMore,
+}: MobileBottomNavProps) {
+  const tabs: { id: ActiveRoute; label: string; icon: typeof LayoutDashboard }[] =
+    canAccessDashboard
+      ? [
+          { id: 'dashboard', label: 'Início', icon: LayoutDashboard },
+          { id: 'invoices', label: 'Faturas', icon: FileText },
+          { id: 'receipts', label: 'Recibos', icon: Receipt },
+          { id: 'stock', label: 'Stock', icon: Boxes },
+        ]
+      : [
+          { id: 'invoices', label: 'Faturas', icon: FileText },
+          { id: 'receipts', label: 'Recibos', icon: Receipt },
+          { id: 'clients', label: 'Clientes', icon: Users },
+          { id: 'stock', label: 'Stock', icon: Boxes },
+        ];
+
+  return (
+    <nav
+      aria-label="Atalhos móveis"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-white border-t border-slate-200 grid grid-cols-5 no-print"
+    >
+      {tabs.map((t) => {
+        const Icon = t.icon;
+        const active = activeRoute === t.id;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => onNavigate(t.id)}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap cursor-pointer ${
+              active ? 'text-blue-700' : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <Icon className="w-4 h-4 shrink-0" />
+            <span>{t.label}</span>
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        onClick={onOpenMore}
+        className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 whitespace-nowrap cursor-pointer"
+      >
+        <Menu className="w-4 h-4 shrink-0" />
+        <span>Menu</span>
+      </button>
+    </nav>
   );
 }

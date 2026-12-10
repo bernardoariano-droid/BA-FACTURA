@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Boxes,
   Eye,
   FilePlus2,
   GitBranch,
@@ -16,6 +15,7 @@ import type {
   Branch,
   CompanyProfile,
   Invoice,
+  InvoiceDocType,
   Product,
 } from '../types/billing';
 import { formatDateAO, formatKz } from '../utils/formatters';
@@ -35,7 +35,7 @@ interface DashboardViewProps {
   canAccessSaft?: boolean;
   canAccessCompanySettings?: boolean;
   onNavigate: (route: ActiveRoute) => void;
-  onCreateInvoice: () => void;
+  onCreateInvoice: (docType?: InvoiceDocType) => void;
   onPreviewInvoice: (invoice: Invoice) => void;
   onIssueReceipt: (invoice: Invoice) => void;
 }
@@ -60,7 +60,11 @@ export function DashboardView({
 }: DashboardViewProps) {
   const stats = useMemo(() => {
     const fiscalDocs = invoices.filter(
-      (i) => i.docType !== 'FP' && i.status !== 'ANULADA' && i.status !== 'RASCUNHO'
+      (i) =>
+        i.docType !== 'FP' &&
+        i.docType !== 'GR' &&
+        i.status !== 'ANULADA' &&
+        i.status !== 'RASCUNHO'
     );
 
     const grossBilled = fiscalDocs.reduce((acc, inv) => {
@@ -106,7 +110,13 @@ export function DashboardView({
     }
 
     for (const inv of invoices) {
-      if (inv.docType === 'FP' || inv.status === 'ANULADA' || inv.status === 'RASCUNHO') continue;
+      if (
+        inv.docType === 'FP' ||
+        inv.docType === 'GR' ||
+        inv.status === 'ANULADA' ||
+        inv.status === 'RASCUNHO'
+      )
+        continue;
       const key = inv.issueDate.slice(0, 7);
       const bucket = buckets.find((b) => b.key === key);
       if (bucket) {
@@ -123,7 +133,13 @@ export function DashboardView({
   const topClients = useMemo(() => {
     const map = new Map<string, { name: string; nif: string; total: number; count: number }>();
     for (const inv of invoices) {
-      if (inv.docType === 'FP' || inv.status === 'ANULADA' || inv.status === 'RASCUNHO') continue;
+      if (
+        inv.docType === 'FP' ||
+        inv.docType === 'GR' ||
+        inv.status === 'ANULADA' ||
+        inv.status === 'RASCUNHO'
+      )
+        continue;
       const existing = map.get(inv.clientId) ?? {
         name: inv.clientSnapshot.name,
         nif: inv.clientSnapshot.nif,
@@ -196,15 +212,42 @@ export function DashboardView({
         )}
       </div>
 
-      {/* Intuitive 1-Tap Quick Actions for Mobile, Tablet & Desktop */}
+      {/* Intuitive 1-Tap Operational Shortcuts */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <button
           type="button"
-          onClick={onCreateInvoice}
+          onClick={() => onCreateInvoice('FT')}
           className="bg-blue-700 hover:bg-blue-800 text-white rounded-xl p-3.5 text-left transition-colors cursor-pointer min-h-[76px] flex flex-col justify-between"
         >
           <FilePlus2 className="w-5 h-5" />
-          <div className="text-xs font-semibold mt-2">Emitir Fatura</div>
+          <div className="mt-2">
+            <div className="text-xs font-semibold">Nova Fatura (FT)</div>
+            <div className="text-[11px] text-blue-100">Venda a prazo</div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onCreateInvoice('FR')}
+          className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left transition-colors cursor-pointer min-h-[76px] flex flex-col justify-between"
+        >
+          <Receipt className="w-5 h-5 text-blue-700" />
+          <div className="mt-2">
+            <div className="text-xs font-semibold text-slate-900">Fatura-Recibo (FR)</div>
+            <div className="text-[11px] text-slate-500">Pagamento imediato</div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onCreateInvoice('GR')}
+          className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left transition-colors cursor-pointer min-h-[76px] flex flex-col justify-between"
+        >
+          <Truck className="w-5 h-5 text-slate-700" />
+          <div className="mt-2">
+            <div className="text-xs font-semibold text-slate-900">Guia de Remessa</div>
+            <div className="text-[11px] text-slate-500">Transporte de bens</div>
+          </div>
         </button>
 
         <button
@@ -228,48 +271,12 @@ export function DashboardView({
         >
           <Package className="w-5 h-5 text-slate-700" />
           <div className="mt-2">
-            <div className="text-xs font-semibold text-slate-900">Artigos</div>
+            <div className="text-xs font-semibold text-slate-900">Produtos e Serviços</div>
             <div className="text-[11px] text-slate-500 font-mono tabular-nums">
-              {products.length} catálogo
+              {products.length} no catálogo
             </div>
           </div>
         </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('stock')}
-          className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left transition-colors cursor-pointer min-h-[76px] flex flex-col justify-between"
-        >
-          <Boxes className="w-5 h-5 text-slate-700" />
-          <div className="mt-2">
-            <div className="text-xs font-semibold text-slate-900">Stock</div>
-            <div
-              className={`text-[11px] font-mono tabular-nums ${
-                stats.lowStockCount > 0 ? 'text-amber-700 font-semibold' : 'text-slate-500'
-              }`}
-            >
-              {stats.lowStockCount > 0
-                ? `${stats.lowStockCount} alerta(s)`
-                : 'Inventário regular'}
-            </div>
-          </div>
-        </button>
-
-        {canAccessSuppliers && (
-          <button
-            type="button"
-            onClick={() => onNavigate('suppliers')}
-            className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left transition-colors cursor-pointer min-h-[76px] flex flex-col justify-between"
-          >
-            <Truck className="w-5 h-5 text-slate-700" />
-            <div className="mt-2">
-              <div className="text-xs font-semibold text-slate-900">Fornecedores</div>
-              <div className="text-[11px] text-slate-500 font-mono tabular-nums">
-                {suppliersCount} activos
-              </div>
-            </div>
-          </button>
-        )}
 
         <button
           type="button"
@@ -286,40 +293,68 @@ export function DashboardView({
         </button>
       </div>
 
-      {/* 4-Column KPI Strip */}
+      {/* 4-Column Interactive KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Volume Facturado</div>
+        <button
+          type="button"
+          onClick={() => onNavigate('invoices')}
+          className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-5 text-left transition-colors cursor-pointer group"
+        >
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Volume Facturado</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-700 transition-colors" />
+          </div>
           <div className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {formatKz(stats.grossBilled)}
           </div>
           <div className="mt-2 text-xs text-slate-500 tabular-nums">
             {stats.docCount} {stats.docCount === 1 ? 'documento fiscal' : 'documentos fiscais'} emitidos
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Por Receber (Em Aberto)</div>
+        <button
+          type="button"
+          onClick={() => onNavigate('receipts')}
+          className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-5 text-left transition-colors cursor-pointer group"
+        >
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Por Receber (Em Aberto)</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-700 transition-colors" />
+          </div>
           <div className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {formatKz(stats.openReceivable)}
           </div>
           <div className="mt-2 text-xs text-slate-500">
-            Saldo pendente de liquidação
+            Liquidar faturas pendentes
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">IVA Liquidado</div>
+        <button
+          type="button"
+          onClick={() => onNavigate(canAccessSaft ? 'saft' : 'invoices')}
+          className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-5 text-left transition-colors cursor-pointer group"
+        >
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>IVA Liquidado</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-700 transition-colors" />
+          </div>
           <div className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {formatKz(stats.totalTaxCollected)}
           </div>
           <div className="mt-2 text-xs text-slate-500">
             Apuramento fiscal acumulado
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Alertas de Stock</div>
+        <button
+          type="button"
+          onClick={() => onNavigate('stock')}
+          className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-5 text-left transition-colors cursor-pointer group"
+        >
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Alertas de Stock</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-700 transition-colors" />
+          </div>
           <div
             className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${
               stats.lowStockCount > 0 ? 'text-amber-700' : 'text-slate-900'
@@ -332,7 +367,7 @@ export function DashboardView({
               ? 'Inventário dentro dos limites'
               : 'Artigos abaixo do mínimo definido'}
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Main Analytics + Top Clients Split */}
@@ -473,7 +508,7 @@ export function DashboardView({
             </p>
             <button
               type="button"
-              onClick={onCreateInvoice}
+              onClick={() => onCreateInvoice('FT')}
               className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />

@@ -1,8 +1,13 @@
-import { Printer, Receipt as ReceiptIcon, X } from 'lucide-react';
+import { ArrowRightLeft, Printer, Receipt as ReceiptIcon, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { AGT_EXEMPTION_REASONS, DOC_TYPE_INFO } from '../data/angolaConstants';
+import {
+  AGT_EXEMPTION_REASONS,
+  DOC_TYPE_INFO,
+  TAX_REGIMES,
+} from '../data/angolaConstants';
 import type { CompanyProfile, Invoice } from '../types/billing';
 import {
+  amountInWordsKz,
   formatDateAO,
   formatKz,
   formatNumber,
@@ -15,6 +20,7 @@ interface InvoicePreviewModalProps {
   invoice: Invoice;
   onClose: () => void;
   onIssueReceipt?: (invoice: Invoice) => void;
+  onConvertProforma?: (invoice: Invoice, targetType: 'FT' | 'FR') => void;
 }
 
 export function InvoicePreviewModal({
@@ -22,10 +28,21 @@ export function InvoicePreviewModal({
   invoice,
   onClose,
   onIssueReceipt,
+  onConvertProforma,
 }: InvoicePreviewModalProps) {
   const [formatMode, setFormatMode] = useState<'A4' | 'POS80'>('A4');
+  const [copyMode, setCopyMode] = useState<'ORIGINAL' | 'DUPLICADO' | 'SEGUNDA_VIA'>(
+    'ORIGINAL'
+  );
 
   const docInfo = DOC_TYPE_INFO[invoice.docType];
+  const regimeInfo = TAX_REGIMES.find((t) => t.value === company.taxRegime);
+  const copyLabel =
+    copyMode === 'ORIGINAL'
+      ? 'Original'
+      : copyMode === 'DUPLICADO'
+      ? 'Duplicado'
+      : '2.ª Via em conformidade com a original';
 
   const taxSummary = useMemo(() => {
     const map = new Map<
@@ -88,9 +105,49 @@ export function InvoicePreviewModal({
               Talão 80mm
             </button>
           </div>
+          <div className="flex items-center gap-1 p-0.5 bg-slate-800 rounded-lg">
+            {(
+              [
+                { id: 'ORIGINAL', label: 'Original' },
+                { id: 'DUPLICADO', label: 'Duplicado' },
+                { id: 'SEGUNDA_VIA', label: '2.ª Via' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setCopyMode(opt.id)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                  copyMode === opt.id ? 'bg-slate-600 text-white' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {invoice.docType === 'FP' && invoice.status !== 'ANULADA' && onConvertProforma && (
+            <>
+              <button
+                type="button"
+                onClick={() => onConvertProforma(invoice, 'FT')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium rounded-lg cursor-pointer"
+              >
+                <ArrowRightLeft className="w-3.5 h-3.5" />
+                <span>Converter em Fatura (FT)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onConvertProforma(invoice, 'FR')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium rounded-lg cursor-pointer"
+              >
+                <ArrowRightLeft className="w-3.5 h-3.5" />
+                <span>Converter em FR</span>
+              </button>
+            </>
+          )}
           {canPay && onIssueReceipt && (
             <button
               type="button"
@@ -183,7 +240,9 @@ export function InvoicePreviewModal({
                   <div className="font-mono text-base font-semibold text-blue-800">
                     {invoice.fullNumber}
                   </div>
-                  <div className="text-xs text-slate-600 pt-1">Original · Moeda: AOA (Kwanzas)</div>
+                  <div className="text-xs text-slate-600 pt-1">
+                    {copyLabel} · Moeda: AOA (Kwanzas)
+                  </div>
                 </div>
               </div>
 
@@ -244,6 +303,35 @@ export function InvoicePreviewModal({
                   )}
                 </div>
               </div>
+
+              {invoice.transportInfo && (
+                <div className="mt-4 p-3.5 bg-slate-50 border border-slate-200 rounded-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div>
+                    <div className="text-slate-500">Local de Carga</div>
+                    <div className="font-medium text-slate-900 mt-0.5">
+                      {invoice.transportInfo.origin}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Local de Descarga</div>
+                    <div className="font-medium text-slate-900 mt-0.5">
+                      {invoice.transportInfo.destination}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Matrícula da Viatura</div>
+                    <div className="font-mono font-medium text-slate-900 mt-0.5">
+                      {invoice.transportInfo.vehiclePlate || '—'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Motorista / Portador</div>
+                    <div className="font-medium text-slate-900 mt-0.5">
+                      {invoice.transportInfo.driverName || '—'}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Lines */}
               <div className="py-6 overflow-x-auto">
@@ -395,6 +483,10 @@ export function InvoicePreviewModal({
                       <span className="font-mono tabular-nums">{formatKz(invoice.paidAmount)}</span>
                     </div>
                   )}
+                  <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-600 leading-snug">
+                    <span className="font-semibold text-slate-800">Por extenso: </span>
+                    {amountInWordsKz(invoice.totalPayable)}.
+                  </div>
                 </div>
               </div>
 
@@ -410,11 +502,19 @@ export function InvoicePreviewModal({
               <div className="text-[11px] text-slate-600 space-y-1">
                 {docInfo.isFiscal ? (
                   <div className="font-mono font-semibold text-slate-800">
-                    {invoice.hashCode} — Processado por programa informático BA FACTURA
+                    {invoice.hashCode}-Processado por programa validado n.º{' '}
+                    {company.agtCertificateNumber || '000/AGT/2026'} — BA FACTURA
                   </div>
                 ) : (
                   <div className="font-semibold text-slate-800">
-                    Este documento não serve de fatura nem confere direito à dedução de IVA.
+                    {invoice.docType === 'GR'
+                      ? 'Guia de Remessa válida para acompanhamento de mercadorias em trânsito (não serve de fatura).'
+                      : 'Este documento não serve de fatura nem confere direito à dedução de IVA.'}
+                  </div>
+                )}
+                {regimeInfo && (
+                  <div className="text-slate-600">
+                    Enquadramento Fiscal: <span className="font-medium">{regimeInfo.label}</span>
                   </div>
                 )}
                 <div>
@@ -457,6 +557,7 @@ export function InvoicePreviewModal({
             <div className="text-center border-b border-dashed border-slate-400 pb-3 space-y-0.5">
               <div className="font-bold text-sm">{docInfo.name.toUpperCase()}</div>
               <div className="font-bold">{invoice.fullNumber}</div>
+              <div className="text-[10px]">{copyLabel}</div>
               <div className="text-[11px]">Data: {formatDateAO(invoice.issueDate)}</div>
               {invoice.sellerName && (
                 <div className="text-[11px]">Vendedor: {invoice.sellerName}</div>
@@ -466,6 +567,15 @@ export function InvoicePreviewModal({
             <div className="border-b border-dashed border-slate-400 pb-3 space-y-0.5 text-[11px]">
               <div>Cliente: {invoice.clientSnapshot.name}</div>
               <div>NIF: {invoice.clientSnapshot.nif}</div>
+              {invoice.transportInfo && (
+                <>
+                  <div>Carga: {invoice.transportInfo.origin}</div>
+                  <div>Descarga: {invoice.transportInfo.destination}</div>
+                  {invoice.transportInfo.vehiclePlate && (
+                    <div>Viatura: {invoice.transportInfo.vehiclePlate}</div>
+                  )}
+                </>
+              )}
             </div>
 
             <div className="border-b border-dashed border-slate-400 pb-3 space-y-2">

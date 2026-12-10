@@ -55,7 +55,21 @@ function loadInitialState(): BillingStoreState {
       return createInitialSeedState();
     }
     const seed = createInitialSeedState();
-    const companies = parsed.companies;
+    const companies = parsed.companies.map((c) => ({
+      ...DEFAULT_COMPANY_PROFILE,
+      ...c,
+      agtCertificateNumber: c.agtCertificateNumber || '000/AGT/2026',
+      exchangeRates: c.exchangeRates || { usdToAoa: 915, eurToAoa: 985 },
+      nextNumbers: {
+        FT: c.nextNumbers?.FT ?? 1,
+        FR: c.nextNumbers?.FR ?? 1,
+        FP: c.nextNumbers?.FP ?? 1,
+        NC: c.nextNumbers?.NC ?? 1,
+        ND: c.nextNumbers?.ND ?? 1,
+        RC: c.nextNumbers?.RC ?? 1,
+        GR: c.nextNumbers?.GR ?? 1,
+      },
+    }));
     const activeCompanyId = parsed.activeCompanyId || companies[0].id;
     const branches = Array.isArray(parsed.branches)
       ? parsed.branches
@@ -146,6 +160,12 @@ export interface CreateInvoicePayload {
   paymentMethod: PaymentMethod;
   referenceDocNumber?: string;
   reason?: string;
+  transportInfo?: {
+    origin: string;
+    destination: string;
+    vehiclePlate: string;
+    driverName: string;
+  };
   notes: string;
   asDraft?: boolean;
 }
@@ -593,7 +613,7 @@ export function useBillingStore() {
       ...DEFAULT_COMPANY_PROFILE,
       ...profileInput,
       id,
-      nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1 },
+      nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1, GR: 1 },
     };
 
     const hqBranch: Branch = {
@@ -1030,6 +1050,7 @@ export function useBillingStore() {
       paymentMethod: payload.paymentMethod,
       referenceDocNumber: payload.referenceDocNumber,
       reason: payload.reason,
+      transportInfo: payload.transportInfo,
       notes: payload.notes,
       hashCode,
       createdAt: new Date().toISOString(),
@@ -1144,6 +1165,53 @@ export function useBillingStore() {
     });
 
     return newInvoice;
+  };
+
+  const convertProformaToFiscal = (
+    proformaId: string,
+    targetType: 'FT' | 'FR'
+  ): Invoice | null => {
+    const source = state.invoices.find(
+      (i) => i.id === proformaId && i.docType === 'FP' && i.status !== 'ANULADA'
+    );
+    if (!source) return null;
+
+    const today = getTodayISO();
+    const dueDate =
+      targetType === 'FR'
+        ? today
+        : source.dueDate >= today
+        ? source.dueDate
+        : today;
+
+    const created = createInvoice({
+      docType: targetType,
+      issueDate: today,
+      dueDate,
+      clientId: source.clientId,
+      branchId: source.branchId,
+      sellerId: source.sellerId,
+      lines: source.lines.map((l) => ({
+        ...l,
+        id: `dl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      })),
+      withholdingTaxRate: source.withholdingTaxRate,
+      paymentMethod: source.paymentMethod,
+      referenceDocNumber: source.fullNumber,
+      notes: source.notes
+        ? `${source.notes} (Convertida de ${source.fullNumber})`
+        : `Emitida com base na Pró-Forma ${source.fullNumber}.`,
+      asDraft: false,
+    });
+
+    setState((prev) => ({
+      ...prev,
+      invoices: prev.invoices.map((inv) =>
+        inv.id === source.id ? { ...inv, status: 'PAGA' as InvoiceStatus } : inv
+      ),
+    }));
+
+    return created;
   };
 
   const finalizeDraftInvoice = (invoiceId: string) => {
@@ -1480,7 +1548,7 @@ export function useBillingStore() {
         c.id === prev.activeCompanyId
           ? {
               ...c,
-              nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1 },
+              nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1, GR: 1 },
             }
           : c
       ),
@@ -1526,6 +1594,7 @@ export function useBillingStore() {
     deleteProduct,
     recordStockMovement,
     createInvoice,
+    convertProformaToFiscal,
     finalizeDraftInvoice,
     cancelInvoice,
     issueReceipt,

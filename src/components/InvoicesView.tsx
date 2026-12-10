@@ -1,22 +1,35 @@
 import {
+  ArrowRightLeft,
   Ban,
   CheckCircle,
+  ClipboardCheck,
   Eye,
   FileMinus2,
   Plus,
-  Receipt,
+  Printer,
+  Receipt as ReceiptIcon,
   Search,
+  X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { DOC_TYPE_INFO } from '../data/angolaConstants';
-import type { Invoice, InvoiceDocType, InvoiceStatus } from '../types/billing';
-import { formatDateAO, formatKz } from '../utils/formatters';
+import { DOC_TYPE_INFO, PAYMENT_METHODS } from '../data/angolaConstants';
+import type {
+  Invoice,
+  InvoiceDocType,
+  InvoiceStatus,
+  PaymentMethod,
+  Receipt,
+} from '../types/billing';
+import { formatDateAO, formatKz, getTodayISO } from '../utils/formatters';
 import { StatusText } from './StatusText';
 
 interface InvoicesViewProps {
   invoices: Invoice[];
+  receipts: Receipt[];
+  companyName?: string;
   onCreateInvoice: (docType?: InvoiceDocType) => void;
   onCreateCreditNote: (sourceInvoice: Invoice) => void;
+  onConvertProforma: (invoice: Invoice, targetType: 'FT' | 'FR') => void;
   onPreviewInvoice: (invoice: Invoice) => void;
   onIssueReceipt: (invoice: Invoice) => void;
   onFinalizeDraft: (invoiceId: string) => void;
@@ -28,8 +41,11 @@ type StatusFilter = 'ALL' | InvoiceStatus;
 
 export function InvoicesView({
   invoices,
+  receipts,
+  companyName,
   onCreateInvoice,
   onCreateCreditNote,
+  onConvertProforma,
   onPreviewInvoice,
   onIssueReceipt,
   onFinalizeDraft,
@@ -40,6 +56,8 @@ export function InvoicesView({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [cancelTarget, setCancelTarget] = useState<Invoice | null>(null);
   const [cancelReason, setCancelReason] = useState('');
+  const [cashCloseOpen, setCashCloseOpen] = useState(false);
+  const [cashCloseDate, setCashCloseDate] = useState(getTodayISO());
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -56,6 +74,68 @@ export function InvoicesView({
       );
     });
   }, [invoices, search, typeFilter, statusFilter]);
+
+  const dailyClosing = useMemo(() => {
+    const byMethod = new Map<PaymentMethod, { count: number; total: number }>();
+    for (const pm of PAYMENT_METHODS) {
+      byMethod.set(pm.value, { count: 0, total: 0 });
+    }
+
+    const dayFr = invoices.filter(
+      (i) =>
+        i.docType === 'FR' &&
+        i.status !== 'ANULADA' &&
+        i.status !== 'RASCUNHO' &&
+        i.issueDate === cashCloseDate
+    );
+    const dayRc = receipts.filter((r) => r.issueDate === cashCloseDate);
+    const dayFt = invoices.filter(
+      (i) =>
+        i.docType === 'FT' &&
+        i.status !== 'ANULADA' &&
+        i.status !== 'RASCUNHO' &&
+        i.issueDate === cashCloseDate
+    );
+    const dayNc = invoices.filter(
+      (i) =>
+        i.docType === 'NC' &&
+        i.status !== 'ANULADA' &&
+        i.status !== 'RASCUNHO' &&
+        i.issueDate === cashCloseDate
+    );
+
+    let totalCollected = 0;
+    for (const fr of dayFr) {
+      const entry = byMethod.get(fr.paymentMethod) ?? { count: 0, total: 0 };
+      entry.count += 1;
+      entry.total += fr.totalPayable;
+      byMethod.set(fr.paymentMethod, entry);
+      totalCollected += fr.totalPayable;
+    }
+    for (const rc of dayRc) {
+      const entry = byMethod.get(rc.paymentMethod) ?? { count: 0, total: 0 };
+      entry.count += 1;
+      entry.total += rc.amount;
+      byMethod.set(rc.paymentMethod, entry);
+      totalCollected += rc.amount;
+    }
+
+    const totalCreditSales = dayFt.reduce((s, i) => s + i.totalPayable, 0);
+    const totalCreditNotes = dayNc.reduce((s, i) => s + i.totalPayable, 0);
+
+    return {
+      byMethod: PAYMENT_METHODS.map((pm) => ({
+        ...pm,
+        ...(byMethod.get(pm.value) ?? { count: 0, total: 0 }),
+      })),
+      totalCollected,
+      frCount: dayFr.length,
+      rcCount: dayRc.length,
+      ftCount: dayFt.length,
+      totalCreditSales,
+      totalCreditNotes,
+    };
+  }, [invoices, receipts, cashCloseDate]);
 
   const handleConfirmCancel = () => {
     if (!cancelTarget) return;
@@ -75,6 +155,7 @@ export function InvoicesView({
               { id: 'FT', label: 'Faturas (FT)' },
               { id: 'FR', label: 'Fatura-Recibo (FR)' },
               { id: 'FP', label: 'Pró-Forma (FP)' },
+              { id: 'GR', label: 'Guias Remessa (GR)' },
               { id: 'NC', label: 'Notas Crédito (NC)' },
               { id: 'ND', label: 'Notas Débito (ND)' },
             ] as { id: TypeFilter; label: string }[]
@@ -94,15 +175,15 @@ export function InvoicesView({
           ))}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Pesquisar n.º, cliente, NIF ou vendedor..."
-              className="w-full sm:w-64 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700"
+              placeholder="Pesquisar n.º, cliente, NIF..."
+              className="w-full sm:w-56 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700"
             />
           </div>
 
@@ -120,6 +201,15 @@ export function InvoicesView({
             <option value="RASCUNHO">Rascunho</option>
             <option value="ANULADA">Anulada</option>
           </select>
+
+          <button
+            type="button"
+            onClick={() => setCashCloseOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <ClipboardCheck className="w-4 h-4 text-blue-700" />
+            <span>Fecho de Caixa</span>
+          </button>
         </div>
       </div>
 
@@ -188,7 +278,25 @@ export function InvoicesView({
                         {inv.branchName || 'Sede'}
                         {inv.sellerName ? ` · ${inv.sellerName}` : ''}
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {inv.docType === 'FP' && inv.status !== 'ANULADA' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onConvertProforma(inv, 'FT')}
+                              className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
+                            >
+                              Converter FT
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onConvertProforma(inv, 'FR')}
+                              className="px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 rounded-lg cursor-pointer"
+                            >
+                              Converter FR
+                            </button>
+                          </>
+                        )}
                         {inv.status === 'RASCUNHO' && (
                           <button
                             type="button"
@@ -310,6 +418,16 @@ export function InvoicesView({
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-1">
+                            {inv.docType === 'FP' && inv.status !== 'ANULADA' && (
+                              <button
+                                type="button"
+                                onClick={() => onConvertProforma(inv, 'FT')}
+                                className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
+                                title="Converter Pró-Forma em Fatura (FT)"
+                              >
+                                <ArrowRightLeft className="w-4 h-4" />
+                              </button>
+                            )}
                             {inv.status === 'RASCUNHO' && (
                               <button
                                 type="button"
@@ -327,7 +445,7 @@ export function InvoicesView({
                                 className="p-1.5 text-blue-700 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
                                 title="Emitir Recibo de Pagamento"
                               >
-                                <Receipt className="w-4 h-4" />
+                                <ReceiptIcon className="w-4 h-4" />
                               </button>
                             )}
                             {canCredit && (
@@ -410,6 +528,117 @@ export function InvoicesView({
                 className="px-4 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg cursor-pointer"
               >
                 Confirmar Anulação
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Daily Cash Closing (Fecho de Caixa) Modal */}
+      {cashCloseOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto print-only-container">
+          <div className="bg-white border border-slate-200 rounded-xl max-w-xl w-full overflow-hidden my-auto print-only-container">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display font-bold text-lg text-slate-900">
+                  Fecho de Caixa Diário
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {companyName || 'BA FACTURA'} · Apuramento de recebimentos por meio de pagamento
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCashCloseOpen(false)}
+                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md no-print cursor-pointer"
+                aria-label="Fechar fecho de caixa"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Data de Conferência
+                  </label>
+                  <input
+                    type="date"
+                    value={cashCloseDate}
+                    onChange={(e) => setCashCloseDate(e.target.value)}
+                    className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-mono"
+                  />
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-slate-500">Total Entradas em Caixa / Bancos</div>
+                  <div className="font-mono text-xl font-bold text-emerald-700 tabular-nums">
+                    {formatKz(dailyClosing.totalCollected)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="border border-slate-200 rounded-lg overflow-hidden">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
+                      <th className="py-2.5 px-4">Meio de Pagamento</th>
+                      <th className="py-2.5 px-3 text-right">Operações</th>
+                      <th className="py-2.5 px-4 text-right">Total Recebido</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {dailyClosing.byMethod.map((row) => (
+                      <tr key={row.value}>
+                        <td className="py-2.5 px-4 text-slate-800 font-medium">{row.label}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-xs text-slate-500 tabular-nums">
+                          {row.count}
+                        </td>
+                        <td className="py-2.5 px-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                          {formatKz(row.total)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                  <div className="text-slate-500">Fatura-Recibo (FR) + Recibos (RC)</div>
+                  <div className="font-mono font-semibold text-slate-900 mt-1">
+                    {dailyClosing.frCount} FR · {dailyClosing.rcCount} RC
+                  </div>
+                </div>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                  <div className="text-slate-500">Facturação a Crédito (FT)</div>
+                  <div className="font-mono font-semibold text-slate-900 mt-1 tabular-nums">
+                    {formatKz(dailyClosing.totalCreditSales)} ({dailyClosing.ftCount})
+                  </div>
+                </div>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                  <div className="text-slate-500">Notas de Crédito (NC)</div>
+                  <div className="font-mono font-semibold text-red-700 mt-1 tabular-nums">
+                    {formatKz(dailyClosing.totalCreditNotes)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 no-print">
+              <button
+                type="button"
+                onClick={() => setCashCloseOpen(false)}
+                className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200/70 rounded-lg cursor-pointer"
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium rounded-lg cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Imprimir Folha de Fecho</span>
               </button>
             </div>
           </div>

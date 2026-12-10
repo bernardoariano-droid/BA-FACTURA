@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AuthGateScreen } from './components/AuthGateScreen';
 import { BranchesSellersView } from './components/BranchesSellersView';
 import { ClientsView } from './components/ClientsView';
+import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { CompanySettingsView } from './components/CompanySettingsView';
 import { DashboardView } from './components/DashboardView';
 import {
@@ -14,14 +15,16 @@ import { InvoicePreviewModal } from './components/InvoicePreviewModal';
 import { InvoicesView } from './components/InvoicesView';
 import { ProductsView } from './components/ProductsView';
 import { ReceiptModal } from './components/ReceiptModal';
+import { ReceiptPreviewModal } from './components/ReceiptPreviewModal';
 import { ReceiptsView } from './components/ReceiptsView';
 import { SaftExportView } from './components/SaftExportView';
-import { Sidebar } from './components/Sidebar';
+import { MobileBottomNav, Sidebar } from './components/Sidebar';
 import { StockView } from './components/StockView';
 import { SuppliersView } from './components/SuppliersView';
 import { TopHeader } from './components/TopHeader';
 import { useBillingStore } from './hooks/useBillingStore';
-import type { ActiveRoute, Invoice, InvoiceDocType } from './types/billing';
+import type { ActiveRoute, Invoice, InvoiceDocType, Receipt } from './types/billing';
+import { getTodayISO } from './utils/formatters';
 
 export default function App() {
   const store = useBillingStore();
@@ -35,8 +38,10 @@ export default function App() {
   }>({ open: false });
 
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
+  const [previewReceipt, setPreviewReceipt] = useState<Receipt | null>(null);
   const [receiptTarget, setReceiptTarget] = useState<Invoice | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   const isRouteAllowed = (route: ActiveRoute): boolean => {
     switch (route) {
@@ -88,9 +93,17 @@ export default function App() {
           target.tagName === 'SELECT' ||
           target.isContentEditable);
 
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+
       if (e.key === 'Escape') {
-        if (shortcutsOpen) setShortcutsOpen(false);
+        if (commandPaletteOpen) setCommandPaletteOpen(false);
+        else if (shortcutsOpen) setShortcutsOpen(false);
         else if (receiptTarget) setReceiptTarget(null);
+        else if (previewReceipt) setPreviewReceipt(null);
         else if (previewInvoice) setPreviewInvoice(null);
         else if (editorState.open) setEditorState({ open: false });
         else if (mobileMenuOpen) setMobileMenuOpen(false);
@@ -135,9 +148,11 @@ export default function App() {
   }, [
     store.currentUser,
     store.permissions,
+    commandPaletteOpen,
     shortcutsOpen,
     editorState.open,
     previewInvoice,
+    previewReceipt,
     receiptTarget,
     mobileMenuOpen,
   ]);
@@ -150,6 +165,12 @@ export default function App() {
           (i.status === 'EMITIDA' || i.status === 'PARCIAL' || i.status === 'VENCIDA')
       ),
     [store.invoices]
+  );
+
+  const lowStockCount = useMemo(
+    () =>
+      store.products.filter((p) => p.trackStock && p.stockQuantity <= p.minStock).length,
+    [store.products]
   );
 
   if (!store.currentUser) {
@@ -190,6 +211,10 @@ export default function App() {
         currentUser={store.currentUser}
         permissions={store.permissions}
         activeRoute={effectiveRoute}
+        counts={{
+          pendingReceipts: openInvoicesForReceipt.length,
+          lowStock: lowStockCount,
+        }}
         onNavigate={handleNavigate}
         companies={store.companies}
         activeCompany={store.activeCompany}
@@ -207,11 +232,13 @@ export default function App() {
         <TopHeader
           activeRoute={effectiveRoute}
           companyName={store.activeCompany.name}
+          branchName={store.activeBranch?.name}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onOpenSearch={() => setCommandPaletteOpen(true)}
           onCreateInvoice={() => openNewInvoiceEditor('FT')}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto no-print">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8 max-w-[1440px] w-full mx-auto no-print">
           {effectiveRoute === 'dashboard' && store.permissions.canAccessDashboard && (
             <DashboardView
               company={store.activeCompany}
@@ -227,7 +254,7 @@ export default function App() {
               canAccessSaft={store.permissions.canAccessSaft}
               canAccessCompanySettings={store.permissions.canAccessCompanySettings}
               onNavigate={handleNavigate}
-              onCreateInvoice={() => openNewInvoiceEditor('FT')}
+              onCreateInvoice={(docType) => openNewInvoiceEditor(docType || 'FT')}
               onPreviewInvoice={setPreviewInvoice}
               onIssueReceipt={setReceiptTarget}
             />
@@ -236,8 +263,14 @@ export default function App() {
           {effectiveRoute === 'invoices' && (
             <InvoicesView
               invoices={store.invoices}
+              receipts={store.receipts}
+              companyName={store.activeCompany.name}
               onCreateInvoice={openNewInvoiceEditor}
               onCreateCreditNote={openCreditNoteEditor}
+              onConvertProforma={(inv, targetType) => {
+                const converted = store.convertProformaToFiscal(inv.id, targetType);
+                if (converted) setPreviewInvoice(converted);
+              }}
               onPreviewInvoice={setPreviewInvoice}
               onIssueReceipt={setReceiptTarget}
               onFinalizeDraft={store.finalizeDraftInvoice}
@@ -250,6 +283,7 @@ export default function App() {
               receipts={store.receipts}
               openInvoices={openInvoicesForReceipt}
               onIssueReceiptForInvoice={setReceiptTarget}
+              onPreviewReceipt={setPreviewReceipt}
             />
           )}
 
@@ -334,6 +368,24 @@ export default function App() {
             <SaftExportView
               company={store.activeCompany}
               invoices={store.invoices}
+              receipts={store.receipts}
+              canAccessFinance={store.permissions.canAccessFinance}
+              onCreateTaxPayable={({ description, amount, category, reference }) => {
+                const defaultAcc = store.financialAccounts[0];
+                store.saveFinancialTransaction({
+                  branchId: store.activeBranch?.id,
+                  accountId: defaultAcc?.id || '',
+                  type: 'DESPESA',
+                  category,
+                  description,
+                  entityName: category === 'SALARIOS' ? 'INSS Angola' : 'AGT — Administração Geral Tributária',
+                  amount,
+                  date: getTodayISO(),
+                  status: 'PENDENTE',
+                  paymentMethod: 'TRANSFERENCIA',
+                  reference,
+                });
+              }}
             />
           )}
 
@@ -388,6 +440,18 @@ export default function App() {
             setPreviewInvoice(null);
             setReceiptTarget(inv);
           }}
+          onConvertProforma={(inv, targetType) => {
+            const converted = store.convertProformaToFiscal(inv.id, targetType);
+            if (converted) setPreviewInvoice(converted);
+          }}
+        />
+      )}
+
+      {previewReceipt && (
+        <ReceiptPreviewModal
+          company={store.activeCompany}
+          receipt={previewReceipt}
+          onClose={() => setPreviewReceipt(null)}
         />
       )}
 
@@ -397,11 +461,31 @@ export default function App() {
           nextReceiptNumber={`RC ${store.activeCompany.invoiceSeries}/${store.activeCompany.nextNumbers.RC ?? 1}`}
           onClose={() => setReceiptTarget(null)}
           onSubmit={(params) => {
-            store.issueReceipt(params);
+            const created = store.issueReceipt(params);
             setReceiptTarget(null);
+            if (created) setPreviewReceipt(created);
           }}
         />
       )}
+
+      <MobileBottomNav
+        activeRoute={effectiveRoute}
+        canAccessDashboard={store.permissions.canAccessDashboard}
+        onNavigate={handleNavigate}
+        onOpenMore={() => setMobileMenuOpen(true)}
+      />
+
+      <CommandPaletteModal
+        open={commandPaletteOpen}
+        permissions={store.permissions}
+        invoices={store.invoices}
+        clients={store.clients}
+        products={store.products}
+        onClose={() => setCommandPaletteOpen(false)}
+        onNavigate={handleNavigate}
+        onCreateInvoice={openNewInvoiceEditor}
+        onPreviewInvoice={setPreviewInvoice}
+      />
 
       <KeyboardShortcutsModal
         open={shortcutsOpen}

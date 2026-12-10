@@ -178,7 +178,45 @@ export const DOC_TYPE_INFO: Record<
     isFiscal: true,
     affectsBalance: 1,
   },
+  GR: {
+    code: 'GR',
+    name: 'Guia de Remessa',
+    shortName: 'Guia Remessa',
+    isFiscal: false,
+    affectsBalance: 0,
+  },
 };
+
+export const ANGOLA_FISCAL_OBLIGATIONS = [
+  {
+    id: 'inss',
+    title: 'Segurança Social (INSS — 8% Entidade + 3% Trabalhador)',
+    deadlineRule: 'Até ao dia 10 do mês seguinte',
+    authority: 'INSS Angola',
+    category: 'SALARIOS' as const,
+  },
+  {
+    id: 'irt',
+    title: 'Imposto sobre os Rendimentos do Trabalho (IRT)',
+    deadlineRule: 'Até ao final do mês seguinte',
+    authority: 'Administração Geral Tributária (AGT)',
+    category: 'IMPOSTOS_AGT' as const,
+  },
+  {
+    id: 'iva-saft',
+    title: 'Declaração Periódica de IVA & Submissão SAF-T (AO)',
+    deadlineRule: 'Até ao último dia útil do mês seguinte',
+    authority: 'Portal do Contribuinte — AGT',
+    category: 'IMPOSTOS_AGT' as const,
+  },
+  {
+    id: 'ii-retencao',
+    title: 'Entrega de Retenção na Fonte (6,5% Imposto Industrial)',
+    deadlineRule: 'Até ao último dia útil do mês seguinte',
+    authority: 'Administração Geral Tributária (AGT)',
+    category: 'IMPOSTOS_AGT' as const,
+  },
+] as const;
 
 export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'TRANSFERENCIA', label: 'Transferência Bancária (IBAN)' },
@@ -221,6 +259,11 @@ export const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
   defaultPaymentDays: 15,
   defaultNotes:
     'Pagamento por transferência bancária para o IBAN indicado, mencionando o n.º do documento no descritivo.',
+  agtCertificateNumber: '000/AGT/2026',
+  exchangeRates: {
+    usdToAoa: 915,
+    eurToAoa: 985,
+  },
   nextNumbers: {
     FT: 4,
     FR: 3,
@@ -228,6 +271,7 @@ export const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
     NC: 1,
     ND: 1,
     RC: 3,
+    GR: 1,
   },
 };
 

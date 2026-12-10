@@ -90,42 +90,77 @@ export function AuthGateScreen({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4 sm:p-6">
-      <div className="w-full max-w-md space-y-6">
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center">
-          <svg
-            width="40"
-            height="40"
-            viewBox="0 0 28 28"
-            fill="none"
-            aria-hidden="true"
-            className="mb-3"
-          >
-            <rect width="28" height="28" rx="6" fill="#0F172A" />
-            <path
-              d="M7 8.5H15.5C17.433 8.5 19 10.067 19 12C19 13.3 18.29 14.435 17.24 15.04C18.58 15.54 19.5 16.82 19.5 18.3C19.5 20.233 17.933 21.8 16 21.8H7V8.5Z"
-              stroke="#FFFFFF"
-              strokeWidth="1.75"
-            />
-            <path
-              d="M10.5 14.7H15.2"
-              stroke="#60A5FA"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-            />
-            <circle cx="21" cy="7.5" r="2" fill="#D97706" />
-          </svg>
-          <h1 className="font-display text-2xl font-bold text-slate-900 tracking-tight">
-            BA FACTURA
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Software Multiempresarial de Facturação e Gestão para Angola
-          </p>
+    <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4 sm:p-6 lg:p-10">
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        {/* Left Editorial Brand & Capabilities Column (Desktop) */}
+        <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+          <div className="inline-flex items-center gap-3 justify-center lg:justify-start">
+            <svg
+              width="38"
+              height="38"
+              viewBox="0 0 28 28"
+              fill="none"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <rect width="28" height="28" rx="6" fill="#0F172A" />
+              <path
+                d="M7 8.5H15.5C17.433 8.5 19 10.067 19 12C19 13.3 18.29 14.435 17.24 15.04C18.58 15.54 19.5 16.82 19.5 18.3C19.5 20.233 17.933 21.8 16 21.8H7V8.5Z"
+                stroke="#FFFFFF"
+                strokeWidth="1.75"
+              />
+              <path
+                d="M10.5 14.7H15.2"
+                stroke="#60A5FA"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+              />
+              <circle cx="21" cy="7.5" r="2" fill="#D97706" />
+            </svg>
+            <span className="font-display text-2xl font-bold text-slate-900 tracking-tight">
+              BA FACTURA
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight text-balance">
+              Facturação certificável, stock e tesouraria num único sistema angolano.
+            </h1>
+            <p className="text-sm text-slate-600 leading-relaxed max-w-lg mx-auto lg:mx-0">
+              Desenhado para empresas, sucursais e equipas comerciais em Angola, com controlo de acessos por perfil e funcionamento contínuo em computador, tablet ou telemóvel.
+            </p>
+          </div>
+
+          <div className="hidden lg:grid grid-cols-2 gap-4 pt-2 border-t border-slate-200">
+            <div>
+              <div className="text-xs font-semibold text-slate-900">
+                Conformidade AGT & SAF-T (AO)
+              </div>
+              <div className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Faturas, Recibos, Guias de Remessa, IVA 14% / 7% / 5% / 2% e Retenção 6,5%.
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-slate-900">
+                Multiempresa e Multi-Filial
+              </div>
+              <div className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Catálogos por filial, vendedores isolados, caixas, bancos e fecho diário.
+              </div>
+            </div>
+          </div>
+
+          <div className="hidden lg:flex items-center gap-4 pt-1">
+            <DesktopInstallButton compact />
+            <span className="text-xs text-slate-500">
+              Moeda base AOA (Kwanzas) · Modo Offline incluído
+            </span>
+          </div>
         </div>
 
-        {/* Main Card */}
-        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5">
+        {/* Right Authentication Card */}
+        <div className="lg:col-span-6 w-full max-w-md mx-auto space-y-5">
+          <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5">
           {!hasAdminAccount ? (
             <>
               <div>
@@ -339,11 +374,12 @@ export function AuthGateScreen({
           )}
         </div>
 
-        <div className="flex flex-col items-center gap-2.5">
+        <div className="flex lg:hidden flex-col items-center gap-2.5">
           <DesktopInstallButton compact />
           <p className="text-center text-xs text-slate-500">
             Controlo de acessos por perfil e filial · Moeda base AOA (Kz)
           </p>
+        </div>
         </div>
       </div>
       <OfflineIndicator />

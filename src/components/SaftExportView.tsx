@@ -1,6 +1,7 @@
-import { Download, FileCode2, FileSpreadsheet } from 'lucide-react';
+import { Calculator, CalendarClock, Check, Download, FileCode2, FileSpreadsheet, Landmark } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { CompanyProfile, Invoice } from '../types/billing';
+import { ANGOLA_FISCAL_OBLIGATIONS } from '../data/angolaConstants';
+import type { CompanyProfile, FinancialCategory, Invoice, Receipt } from '../types/billing';
 import {
   formatKz,
   generateCsvSummary,
@@ -11,15 +12,34 @@ import {
 interface SaftExportViewProps {
   company: CompanyProfile;
   invoices: Invoice[];
+  receipts: Receipt[];
+  canAccessFinance?: boolean;
+  onCreateTaxPayable?: (params: {
+    description: string;
+    amount: number;
+    category: FinancialCategory;
+    reference: string;
+  }) => void;
 }
 
-export function SaftExportView({ company, invoices }: SaftExportViewProps) {
+export function SaftExportView({
+  company,
+  invoices,
+  receipts,
+  canAccessFinance = false,
+  onCreateTaxPayable,
+}: SaftExportViewProps) {
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
   const [selectedMonth, setSelectedMonth] = useState(
     String(now.getMonth() + 1).padStart(2, '0')
   );
   const [showXmlPreview, setShowXmlPreview] = useState(false);
+
+  // INSS & IRT Simulator state
+  const [grossPayroll, setGrossPayroll] = useState('1500000');
+  const [estimatedIrt, setEstimatedIrt] = useState('135000');
+  const [launchedNotice, setLaunchedNotice] = useState('');
 
   const periodRange = useMemo(() => {
     const yearNum = Number(selectedYear) || now.getFullYear();
@@ -34,17 +54,27 @@ export function SaftExportView({ company, invoices }: SaftExportViewProps) {
     return invoices.filter(
       (inv) =>
         inv.docType !== 'FP' &&
+        inv.docType !== 'GR' &&
         inv.status !== 'RASCUNHO' &&
         inv.issueDate >= periodRange.startDate &&
         inv.issueDate <= periodRange.endDate
     );
   }, [invoices, periodRange]);
 
+  const periodReceipts = useMemo(() => {
+    return receipts.filter(
+      (rc) =>
+        rc.issueDate >= periodRange.startDate &&
+        rc.issueDate <= periodRange.endDate
+    );
+  }, [receipts, periodRange]);
+
   const taxSummary = useMemo(() => {
     let taxableBase = 0;
     let totalIva = 0;
     let totalWithholding = 0;
     let cancelledCount = 0;
+    let totalCollectedInPeriod = 0;
 
     for (const inv of periodInvoices) {
       if (inv.status === 'ANULADA') {
@@ -55,16 +85,38 @@ export function SaftExportView({ company, invoices }: SaftExportViewProps) {
       taxableBase += sign * inv.taxableBase;
       totalIva += sign * inv.totalTax;
       totalWithholding += sign * inv.withholdingTaxAmount;
+      if (inv.docType === 'FR') {
+        totalCollectedInPeriod += inv.totalPayable;
+      }
     }
+
+    for (const rc of periodReceipts) {
+      totalCollectedInPeriod += rc.amount;
+    }
+
+    // Verba 23.3 Imposto de Selo (1% on receipts for non-IVA / simplified awareness)
+    const stampDutyEstimate = Number((totalCollectedInPeriod * 0.01).toFixed(2));
 
     return {
       totalDocs: periodInvoices.length,
+      receiptsCount: periodReceipts.length,
       cancelledCount,
       taxableBase,
       totalIva,
       totalWithholding,
+      totalCollectedInPeriod,
+      stampDutyEstimate,
     };
-  }, [periodInvoices]);
+  }, [periodInvoices, periodReceipts]);
+
+  const inssCalc = useMemo(() => {
+    const gross = Math.max(0, Number(grossPayroll) || 0);
+    const employer8 = Number((gross * 0.08).toFixed(2));
+    const worker3 = Number((gross * 0.03).toFixed(2));
+    const total11 = Number((employer8 + worker3).toFixed(2));
+    const irt = Math.max(0, Number(estimatedIrt) || 0);
+    return { gross, employer8, worker3, total11, irt };
+  }, [grossPayroll, estimatedIrt]);
 
   const xmlPreview = useMemo(() => {
     if (!showXmlPreview) return '';
@@ -72,16 +124,18 @@ export function SaftExportView({ company, invoices }: SaftExportViewProps) {
       company,
       invoices,
       periodRange.startDate,
-      periodRange.endDate
+      periodRange.endDate,
+      receipts
     );
-  }, [showXmlPreview, company, invoices, periodRange]);
+  }, [showXmlPreview, company, invoices, receipts, periodRange]);
 
   const handleDownloadSaft = () => {
     const xml = generateSaftAoXml(
       company,
       invoices,
       periodRange.startDate,
-      periodRange.endDate
+      periodRange.endDate,
+      receipts
     );
     const filename = `SAFT_AO_${company.nif}_${selectedYear}_${selectedMonth}.xml`;
     triggerFileDownload(filename, xml, 'application/xml;charset=utf-8');
@@ -91,6 +145,18 @@ export function SaftExportView({ company, invoices }: SaftExportViewProps) {
     const csv = generateCsvSummary(periodInvoices);
     const filename = `Mapa_Faturacao_${company.nif}_${selectedYear}_${selectedMonth}.csv`;
     triggerFileDownload(filename, '\uFEFF' + csv, 'text/csv;charset=utf-8');
+  };
+
+  const handleCreateObligation = (
+    description: string,
+    amount: number,
+    category: FinancialCategory,
+    reference: string
+  ) => {
+    if (!onCreateTaxPayable || amount <= 0) return;
+    onCreateTaxPayable({ description, amount, category, reference });
+    setLaunchedNotice(description);
+    setTimeout(() => setLaunchedNotice(''), 3500);
   };
 
   const months = [
@@ -118,7 +184,7 @@ export function SaftExportView({ company, invoices }: SaftExportViewProps) {
               Ficheiro SAF-T (AO) e Apuramento Mensal de IVA
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Gere o ficheiro XML normalizado (Standard Audit File for Tax — Angola) e mapas contabilísticos para submissão fiscal.
+              Gere o ficheiro XML normalizado (Standard Audit File for Tax — Angola, incluindo vendas e recibos) e mapas contabilísticos para submissão no Portal da AGT.
             </p>
           </div>
 
@@ -154,7 +220,7 @@ export function SaftExportView({ company, invoices }: SaftExportViewProps) {
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
             <div className="text-xs font-medium text-slate-500">Documentos Fiscais no Mês</div>
             <div className="mt-1.5 font-mono text-xl font-semibold text-slate-900 tabular-nums">
-              {taxSummary.totalDocs}
+              {taxSummary.totalDocs} <span className="text-xs font-normal text-slate-500">+ {taxSummary.receiptsCount} RC</span>
             </div>
             <div className="mt-1 text-xs text-slate-500">
               {taxSummary.cancelledCount} anulado(s)
@@ -178,11 +244,15 @@ export function SaftExportView({ company, invoices }: SaftExportViewProps) {
           </div>
 
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-            <div className="text-xs font-medium text-slate-500">Retenção na Fonte (6,5%)</div>
+            <div className="text-xs font-medium text-slate-500">Retenção 6,5% / Selo (1%)</div>
             <div className="mt-1.5 font-mono text-xl font-semibold text-slate-900 tabular-nums">
               {formatKz(taxSummary.totalWithholding)}
             </div>
-            <div className="mt-1 text-xs text-slate-500">Imposto Industrial retido</div>
+            <div className="mt-1 text-xs text-slate-500">
+              {company.taxRegime !== 'GERAL'
+                ? `Selo Verba 23.3 (1%): ${formatKz(taxSummary.stampDutyEstimate)}`
+                : 'Imposto Industrial retido'}
+            </div>
           </div>
         </div>
 
@@ -230,6 +300,181 @@ export function SaftExportView({ company, invoices }: SaftExportViewProps) {
           </pre>
         </div>
       )}
+
+      {/* Angolan Fiscal Calendar + INSS / IRT Simulator */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* INSS & IRT Quick Simulator */}
+        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <Calculator className="w-5 h-5 text-blue-700" />
+            <div>
+              <h3 className="font-display font-semibold text-base text-slate-900">
+                Simulador INSS & IRT (Segurança Social Angola)
+              </h3>
+              <p className="text-xs text-slate-500">
+                Cálculo rápido da contribuição obrigatória: 8% Entidade Empregadora + 3% Trabalhador.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Massa Salarial Bruta Mensal (Kz)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="1000"
+                value={grossPayroll}
+                onChange={(e) => setGrossPayroll(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                IRT Apurado na Folha (Kz)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="500"
+                value={estimatedIrt}
+                onChange={(e) => setEstimatedIrt(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+            <div>
+              <div className="text-slate-500">INSS Entidade (8%)</div>
+              <div className="font-mono font-semibold text-slate-900 mt-1 tabular-nums">
+                {formatKz(inssCalc.employer8)}
+              </div>
+            </div>
+            <div>
+              <div className="text-slate-500">INSS Trabalhador (3%)</div>
+              <div className="font-mono font-semibold text-slate-900 mt-1 tabular-nums">
+                {formatKz(inssCalc.worker3)}
+              </div>
+            </div>
+            <div>
+              <div className="text-slate-500">Total Guia INSS (11%)</div>
+              <div className="font-mono font-bold text-blue-700 mt-1 tabular-nums">
+                {formatKz(inssCalc.total11)}
+              </div>
+            </div>
+          </div>
+
+          {canAccessFinance && onCreateTaxPayable && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={inssCalc.total11 <= 0}
+                onClick={() =>
+                  handleCreateObligation(
+                    `Guia INSS (11%) — ${selectedMonth}/${selectedYear}`,
+                    inssCalc.total11,
+                    'SALARIOS',
+                    `INSS-${selectedYear}${selectedMonth}`
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg disabled:opacity-40 cursor-pointer"
+              >
+                <Landmark className="w-3.5 h-3.5" />
+                <span>Lançar INSS em Contas a Pagar</span>
+              </button>
+              <button
+                type="button"
+                disabled={inssCalc.irt <= 0}
+                onClick={() =>
+                  handleCreateObligation(
+                    `Liquidação IRT — ${selectedMonth}/${selectedYear}`,
+                    inssCalc.irt,
+                    'IMPOSTOS_AGT',
+                    `IRT-${selectedYear}${selectedMonth}`
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg disabled:opacity-40 cursor-pointer"
+              >
+                <span>Lançar IRT em Contas a Pagar</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Angolan Statutory Fiscal Calendar */}
+        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <CalendarClock className="w-5 h-5 text-blue-700" />
+              <div>
+                <h3 className="font-display font-semibold text-base text-slate-900">
+                  Calendário de Obrigações Fiscais (Angola)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Prazos regulares junto da AGT e INSS para o período seleccionado.
+                </p>
+              </div>
+            </div>
+            {launchedNotice && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                <Check className="w-3.5 h-3.5" />
+                Lançado no Financeiro
+              </span>
+            )}
+          </div>
+
+          <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+            {ANGOLA_FISCAL_OBLIGATIONS.map((ob) => {
+              const periodAmount =
+                ob.id === 'iva-saft'
+                  ? taxSummary.totalIva
+                  : ob.id === 'ii-retencao'
+                  ? taxSummary.totalWithholding
+                  : ob.id === 'inss'
+                  ? inssCalc.total11
+                  : inssCalc.irt;
+
+              return (
+                <div
+                  key={ob.id}
+                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-slate-900">{ob.title}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      {ob.authority} · <span className="font-medium text-slate-700">{ob.deadlineRule}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                      {formatKz(periodAmount)}
+                    </span>
+                    {canAccessFinance && onCreateTaxPayable && periodAmount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCreateObligation(
+                            `${ob.title.split('(')[0].trim()} — ${selectedMonth}/${selectedYear}`,
+                            periodAmount,
+                            ob.category,
+                            `${ob.id.toUpperCase()}-${selectedYear}${selectedMonth}`
+                          )
+                        }
+                        className="px-2.5 py-1 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md cursor-pointer"
+                      >
+                        Lançar
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

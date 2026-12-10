@@ -134,6 +134,7 @@ interface KeyboardShortcutsModalProps {
 }
 
 const SHORTCUTS_LIST = [
+  { keys: 'Ctrl + K', description: 'Pesquisa rápida de páginas, clientes e documentos' },
   { keys: 'F2 ou Alt + N', description: 'Emitir nova fatura / documento comercial' },
   { keys: 'Alt + 1', description: 'Ir para Painel Geral' },
   { keys: 'Alt + 2', description: 'Ir para Faturação' },
