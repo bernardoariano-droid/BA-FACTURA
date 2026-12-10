@@ -28,6 +28,7 @@ import { hashPassword, verifyPassword } from '../utils/authCrypto';
 import { computeHashCode, getTodayISO } from '../utils/formatters';
 
 const STORAGE_KEY = 'ba_factura_store_v1';
+const SESSION_STORAGE_KEY = 'ba_factura_session_uid';
 
 interface LegacySeller {
   id: string;
@@ -185,8 +186,17 @@ export interface SaveUserPayload {
 
 export function useBillingStore() {
   const [state, setState] = useState<BillingStoreState>(loadInitialState);
-  // Session kept strictly in memory (not stored in localStorage)
-  const [currentUser, setCurrentUser] = useState<SystemUser | null>(null);
+  const [currentUser, setCurrentUser] = useState<SystemUser | null>(() => {
+    try {
+      const rememberedId = localStorage.getItem(SESSION_STORAGE_KEY);
+      if (!rememberedId) return null;
+      const initial = loadInitialState();
+      const found = initial.users.find((u) => u.id === rememberedId && u.active);
+      return found ?? null;
+    } catch {
+      return null;
+    }
+  });
 
   useEffect(() => {
     try {
@@ -423,24 +433,30 @@ export function useBillingStore() {
       users: [...prev.users, newAdmin],
     }));
 
+    try {
+      localStorage.setItem(SESSION_STORAGE_KEY, newAdmin.id);
+    } catch {
+      // Ignore storage error
+    }
     setCurrentUser(newAdmin);
     return { ok: true };
   };
 
   const loginWithEmailPassword = async (
-    email: string,
-    password: string
+    identifier: string,
+    password: string,
+    rememberSession = true
   ): Promise<{ ok: boolean; user?: SystemUser; error?: string }> => {
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !password) {
-      return { ok: false, error: 'Preencha o email e a senha.' };
+    const clean = identifier.trim().toLowerCase();
+    if (!clean || !password) {
+      return { ok: false, error: 'Preencha o utilizador/email e a palavra-passe.' };
     }
 
     const found = state.users.find(
-      (u) => u.email.toLowerCase() === cleanEmail
+      (u) => u.email.toLowerCase() === clean || u.code.toLowerCase() === clean
     );
     if (!found) {
-      return { ok: false, error: 'Email ou senha incorrectos.' };
+      return { ok: false, error: 'Utilizador, email ou palavra-passe incorrectos.' };
     }
     if (!found.active) {
       return {
@@ -451,13 +467,13 @@ export function useBillingStore() {
     if (!found.passwordHash) {
       return {
         ok: false,
-        error: 'Esta conta ainda não possui senha definida. Peça ao administrador para definir uma senha.',
+        error: 'Esta conta ainda não possui palavra-passe definida. Peça ao administrador para definir uma.',
       };
     }
 
     const valid = await verifyPassword(password, found.passwordHash);
     if (!valid) {
-      return { ok: false, error: 'Email ou senha incorrectos.' };
+      return { ok: false, error: 'Utilizador, email ou palavra-passe incorrectos.' };
     }
 
     setState((prev) => ({
@@ -467,11 +483,71 @@ export function useBillingStore() {
         found.branchId ||
         prev.branches.find((b) => b.companyId === found.companyId)?.id,
     }));
+    try {
+      if (rememberSession) {
+        localStorage.setItem(SESSION_STORAGE_KEY, found.id);
+      } else {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage error
+    }
     setCurrentUser(found);
     return { ok: true, user: found };
   };
 
+  const resetAdminPasswordByNif = async (params: {
+    email: string;
+    companyNif: string;
+    newPassword: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    const cleanEmail = params.email.trim().toLowerCase();
+    const cleanNif = params.companyNif.trim();
+    if (!cleanEmail || !cleanNif) {
+      return { ok: false, error: 'Indique o email do administrador e o NIF da empresa.' };
+    }
+    if (!params.newPassword || params.newPassword.length < 6) {
+      return { ok: false, error: 'A nova palavra-passe deve ter pelo menos 6 caracteres.' };
+    }
+
+    const adminUser = state.users.find(
+      (u) => u.role === 'ADMIN' && u.email.toLowerCase() === cleanEmail
+    );
+    if (!adminUser) {
+      return {
+        ok: false,
+        error: 'Nenhuma conta de Administrador encontrada com esse email. Para outros perfis, peça a redefinição ao Administrador da empresa.',
+      };
+    }
+
+    const matchingCompany = state.companies.find(
+      (c) =>
+        (c.id === adminUser.companyId || adminUser.allowedCompanyIds?.includes(c.id)) &&
+        c.nif.trim() === cleanNif
+    );
+    if (!matchingCompany) {
+      return {
+        ok: false,
+        error: 'O NIF informado não corresponde à empresa associada a este administrador.',
+      };
+    }
+
+    const newHash = await hashPassword(params.newPassword);
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === adminUser.id ? { ...u, passwordHash: newHash } : u
+      ),
+    }));
+    return { ok: true };
+  };
+
   const logout = () => {
+    try {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // Ignore storage error
+    }
     setCurrentUser(null);
   };
 
@@ -1577,6 +1653,7 @@ export function useBillingStore() {
     financialTransactions: companyFinancialTransactions,
     setupInitialAdmin,
     loginWithEmailPassword,
+    resetAdminPasswordByNif,
     logout,
     saveUser,
     deleteUser,

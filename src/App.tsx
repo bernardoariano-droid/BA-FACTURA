@@ -173,6 +173,11 @@ export default function App() {
     [store.products]
   );
 
+  const overdueInvoicesCount = useMemo(
+    () => store.invoices.filter((i) => i.docType === 'FT' && i.status === 'VENCIDA').length,
+    [store.invoices]
+  );
+
   if (!store.currentUser) {
     return (
       <AuthGateScreen
@@ -180,6 +185,7 @@ export default function App() {
         defaultCompany={store.activeCompany}
         onSetupAdmin={store.setupInitialAdmin}
         onLogin={store.loginWithEmailPassword}
+        onResetAdminPassword={store.resetAdminPasswordByNif}
       />
     );
   }
@@ -206,7 +212,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex bg-[#F1F5F9] text-slate-900">
       <Sidebar
         currentUser={store.currentUser}
         permissions={store.permissions}
@@ -231,8 +237,12 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0">
         <TopHeader
           activeRoute={effectiveRoute}
+          userName={store.currentUser.name}
           companyName={store.activeCompany.name}
           branchName={store.activeBranch?.name}
+          overdueCount={overdueInvoicesCount}
+          lowStockCount={lowStockCount}
+          onNavigate={handleNavigate}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onOpenSearch={() => setCommandPaletteOpen(true)}
           onCreateInvoice={() => openNewInvoiceEditor('FT')}
@@ -245,6 +255,8 @@ export default function App() {
               activeBranch={store.activeBranch}
               invoices={store.invoices}
               products={store.products}
+              financialAccounts={store.financialAccounts}
+              financialTransactions={store.financialTransactions}
               clientsCount={store.clients.length}
               suppliersCount={store.suppliers.length}
               branchesCount={store.branches.length}

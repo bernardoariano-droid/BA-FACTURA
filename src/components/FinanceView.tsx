@@ -520,7 +520,7 @@ export function FinanceView({
           <button
             type="button"
             onClick={() => openNewTxModal('DESPESA', 'PAGO')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Nova Despesa / Pagamento</span>
@@ -661,7 +661,7 @@ export function FinanceView({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Pesquisar descrição, entidade, conta ou referência..."
-                className="w-full sm:w-80 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700"
+                className="w-full sm:w-80 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
@@ -678,7 +678,7 @@ export function FinanceView({
                 <button
                   type="button"
                   onClick={() => openNewTxModal('DESPESA', 'PAGO')}
-                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg cursor-pointer"
+                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Registar Lançamento</span>
@@ -730,7 +730,7 @@ export function FinanceView({
                             <button
                               type="button"
                               onClick={() => openSettleModal(tx)}
-                              className="px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 rounded-lg cursor-pointer"
+                              className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
                             >
                               Liquidar
                             </button>
@@ -829,7 +829,7 @@ export function FinanceView({
                                   <button
                                     type="button"
                                     onClick={() => openSettleModal(tx)}
-                                    className="px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 rounded-md cursor-pointer"
+                                    className="px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 rounded-md cursor-pointer"
                                   >
                                     Liquidar
                                   </button>
@@ -924,7 +924,7 @@ export function FinanceView({
                       <button
                         type="button"
                         onClick={() => onIssueReceiptForInvoice(inv)}
-                        className="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         Receber
                       </button>
@@ -1017,7 +1017,7 @@ export function FinanceView({
                       <button
                         type="button"
                         onClick={() => openSettleModal(tx)}
-                        className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-3 py-1.5 bg-[#0A1E36] hover:bg-[#102A4C] text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         Pagar
                       </button>
@@ -1040,7 +1040,7 @@ export function FinanceView({
             <button
               type="button"
               onClick={openNewAccountModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Nova Conta / Caixa</span>
@@ -1361,7 +1361,7 @@ export function FinanceView({
                         ? 'Ex.: Pagamento de renda, salários ou factura de fornecedor'
                         : 'Ex.: Aporte de capital ou receita de comissão'
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
@@ -1554,7 +1554,7 @@ export function FinanceView({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
                 >
                   {txForm.id ? 'Guardar Alterações' : 'Registar Lançamento'}
                 </button>
@@ -1694,7 +1694,7 @@ export function FinanceView({
                       type="checkbox"
                       checked={accForm.active}
                       onChange={(e) => setAccForm({ ...accForm, active: e.target.checked })}
-                      className="rounded border-slate-300 text-blue-700"
+                      className="rounded border-slate-300 text-emerald-600"
                     />
                     <span>Conta activa para movimentos</span>
                   </label>
@@ -1711,7 +1711,7 @@ export function FinanceView({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
                 >
                   {accForm.id ? 'Guardar Alterações' : 'Criar Conta'}
                 </button>
@@ -1822,7 +1822,7 @@ export function FinanceView({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
                 >
                   Confirmar Pagamento
                 </button>

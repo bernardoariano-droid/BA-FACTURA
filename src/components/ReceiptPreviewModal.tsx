@@ -34,7 +34,7 @@ export function ReceiptPreviewModal({
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/70 flex flex-col overflow-y-auto print-only-container">
       {/* Top Toolbar */}
-      <div className="sticky top-0 z-20 bg-slate-900 text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 no-print">
+      <div className="sticky top-0 z-20 bg-[#0A1E36] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 no-print">
         <div className="flex flex-wrap items-center gap-3">
           <span className="font-mono text-sm font-semibold">{receipt.fullNumber}</span>
           <div className="flex items-center gap-1 p-0.5 bg-slate-800 rounded-lg">
@@ -86,7 +86,7 @@ export function ReceiptPreviewModal({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-lg cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Imprimir / PDF</span>
@@ -142,7 +142,7 @@ export function ReceiptPreviewModal({
                     Documento de Quitação
                   </div>
                   <div className="font-display text-2xl font-bold text-slate-900">Recibo</div>
-                  <div className="font-mono text-base font-semibold text-blue-800">
+                  <div className="font-mono text-base font-semibold text-emerald-700">
                     {receipt.fullNumber}
                   </div>
                   <div className="text-xs text-slate-600 pt-1">
@@ -195,7 +195,7 @@ export function ReceiptPreviewModal({
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     <tr>
-                      <td className="py-3 pr-3 font-mono font-semibold text-blue-800">
+                      <td className="py-3 pr-3 font-mono font-semibold text-emerald-700">
                         {receipt.invoiceFullNumber}
                       </td>
                       <td className="py-3 px-3 text-slate-700">

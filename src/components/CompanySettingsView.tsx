@@ -174,7 +174,7 @@ export function CompanySettingsView({
         <button
           type="button"
           onClick={() => setNewCompanyModal(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0A1E36] hover:bg-[#102A49] text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Adicionar Nova Empresa</span>
@@ -267,7 +267,7 @@ export function CompanySettingsView({
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -280,7 +280,7 @@ export function CompanySettingsView({
               required
               value={form.nif}
               onChange={(e) => setForm({ ...form, nif: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -293,7 +293,7 @@ export function CompanySettingsView({
               onChange={(e) =>
                 setForm({ ...form, taxRegime: e.target.value as TaxRegime })
               }
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
             >
               {TAX_REGIMES.map((tr) => (
                 <option key={tr.value} value={tr.value}>
@@ -310,7 +310,7 @@ export function CompanySettingsView({
             <select
               value={form.province}
               onChange={(e) => setForm({ ...form, province: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
             >
               {ANGOLA_PROVINCES.map((p) => (
                 <option key={p} value={p}>
@@ -328,7 +328,7 @@ export function CompanySettingsView({
               type="text"
               value={form.municipality}
               onChange={(e) => setForm({ ...form, municipality: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -340,7 +340,7 @@ export function CompanySettingsView({
               type="text"
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -352,7 +352,7 @@ export function CompanySettingsView({
               type="text"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -364,7 +364,7 @@ export function CompanySettingsView({
               type="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -376,7 +376,7 @@ export function CompanySettingsView({
               type="text"
               value={form.conservatoria}
               onChange={(e) => setForm({ ...form, conservatoria: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -389,7 +389,7 @@ export function CompanySettingsView({
                 type="text"
                 value={form.matricula}
                 onChange={(e) => setForm({ ...form, matricula: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
             <div>
@@ -400,7 +400,7 @@ export function CompanySettingsView({
                 type="text"
                 value={form.capitalSocial}
                 onChange={(e) => setForm({ ...form, capitalSocial: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
@@ -415,7 +415,7 @@ export function CompanySettingsView({
             <select
               value={form.bankName}
               onChange={(e) => setForm({ ...form, bankName: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
             >
               {ANGOLA_BANKS.map((bank) => (
                 <option key={bank} value={bank}>
@@ -434,7 +434,7 @@ export function CompanySettingsView({
               value={form.iban}
               onChange={(e) => setForm({ ...form, iban: e.target.value })}
               placeholder="AO06 0040 0000 ..."
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -446,7 +446,7 @@ export function CompanySettingsView({
               type="text"
               value={form.invoiceSeries}
               onChange={(e) => setForm({ ...form, invoiceSeries: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -462,7 +462,7 @@ export function CompanySettingsView({
               onChange={(e) =>
                 setForm({ ...form, defaultPaymentDays: Number(e.target.value) || 0 })
               }
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -477,7 +477,7 @@ export function CompanySettingsView({
                 setForm({ ...form, agtCertificateNumber: e.target.value })
               }
               placeholder="Ex.: 000/AGT/2026"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -500,7 +500,7 @@ export function CompanySettingsView({
                     },
                   })
                 }
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
             <div>
@@ -521,7 +521,7 @@ export function CompanySettingsView({
                     },
                   })
                 }
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
           </div>
@@ -534,7 +534,7 @@ export function CompanySettingsView({
               type="text"
               value={form.defaultNotes}
               onChange={(e) => setForm({ ...form, defaultNotes: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
         </div>
@@ -542,7 +542,7 @@ export function CompanySettingsView({
         <div className="flex justify-end pt-2">
           <button
             type="submit"
-            className="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium rounded-lg cursor-pointer"
+            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
           >
             Guardar Dados da Empresa
           </button>
@@ -618,7 +618,7 @@ export function CompanySettingsView({
                 onClick={() => onSwitchCompany(c.id)}
                 className={`px-2.5 py-1 rounded-md border cursor-pointer ${
                   c.id === company.id
-                    ? 'bg-slate-900 text-white border-slate-900'
+                    ? 'bg-emerald-600 text-white border-emerald-600'
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -757,7 +757,7 @@ export function CompanySettingsView({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
                 >
                   Criar e Activar Empresa
                 </button>

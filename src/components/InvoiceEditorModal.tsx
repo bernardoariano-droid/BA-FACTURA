@@ -1,4 +1,15 @@
-import { Calculator, Plus, Trash2, Truck, UserPlus, X } from 'lucide-react';
+import {
+  Calculator,
+  Check,
+  Minus,
+  Package,
+  Plus,
+  Search,
+  Trash2,
+  Truck,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   AGT_EXEMPTION_REASONS,
@@ -178,6 +189,25 @@ export function InvoiceEditorModal({
     [products, branchId]
   );
 
+  const [productQuery, setProductQuery] = useState('');
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogTypeFilter, setCatalogTypeFilter] = useState<'ALL' | ProductType>('ALL');
+  const [selectedCatalogIds, setSelectedCatalogIds] = useState<string[]>([]);
+
+  const filteredCatalogProducts = useMemo(() => {
+    const q = productQuery.trim().toLowerCase();
+    return branchScopedProducts.filter((p) => {
+      if (catalogTypeFilter !== 'ALL' && p.type !== catalogTypeFilter) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.code.toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q) ||
+        p.unit.toLowerCase().includes(q)
+      );
+    });
+  }, [branchScopedProducts, catalogTypeFilter, productQuery]);
+
   const [lines, setLines] = useState<DraftLine[]>(() => {
     if (creditNoteSource) {
       return creditNoteSource.lines.map((l) => ({
@@ -195,25 +225,18 @@ export function InvoiceEditorModal({
       }));
     }
 
-    const initialBranchId =
-      isBranchLocked && currentUser.branchId
-        ? currentUser.branchId
-        : activeBranch?.id ?? branches[0]?.id ?? '';
-    const firstProd =
-      products.find((p) => !p.branchId || p.branchId === initialBranchId) ?? products[0];
     return [
       {
         id: `dl-${Date.now()}`,
-        productId: firstProd?.id,
-        code: firstProd?.code ?? 'ART-001',
-        description: firstProd?.name ?? '',
-        type: firstProd?.type ?? 'S',
-        unit: firstProd?.unit ?? 'UN',
+        code: 'ART-001',
+        description: '',
+        type: 'P',
+        unit: 'UN',
         quantity: 1,
-        unitPrice: firstProd?.unitPrice ?? 0,
+        unitPrice: 0,
         discountPercent: 0,
-        taxRate: firstProd ? firstProd.taxRate : defaultRate,
-        exemptionCode: firstProd?.exemptionCode ?? 'M00',
+        taxRate: defaultRate,
+        exemptionCode: defaultRate === 0 ? 'M00' : 'M02',
       },
     ];
   });
@@ -317,6 +340,80 @@ export function InvoiceEditorModal({
       taxRate: prod.taxRate,
       exemptionCode: prod.exemptionCode ?? 'M00',
     });
+  };
+
+  const addOrIncrementProduct = (prod: Product, qtyToAdd = 1) => {
+    setLines((prev) => {
+      const existingIdx = prev.findIndex((l) => l.productId === prod.id);
+      if (existingIdx >= 0) {
+        return prev.map((l, i) =>
+          i === existingIdx ? { ...l, quantity: Number((l.quantity + qtyToAdd).toFixed(2)) } : l
+        );
+      }
+      const newLine: DraftLine = {
+        id: `dl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        productId: prod.id,
+        code: prod.code,
+        description: prod.name,
+        type: prod.type,
+        unit: prod.unit,
+        quantity: qtyToAdd,
+        unitPrice: prod.unitPrice,
+        discountPercent: 0,
+        taxRate: prod.taxRate,
+        exemptionCode: prod.exemptionCode ?? 'M00',
+      };
+      if (prev.length === 1 && !prev[0].productId && !prev[0].description.trim()) {
+        return [newLine];
+      }
+      return [...prev, newLine];
+    });
+    setError('');
+  };
+
+  const adjustProductQtyInLines = (productId: string, delta: number) => {
+    setLines((prev) => {
+      const target = prev.find((l) => l.productId === productId);
+      if (!target) return prev;
+      const nextQty = Number((target.quantity + delta).toFixed(2));
+      if (nextQty <= 0) {
+        const remaining = prev.filter((l) => l.id !== target.id);
+        if (remaining.length === 0) {
+          return [
+            {
+              id: `dl-${Date.now()}`,
+              code: 'ART-001',
+              description: '',
+              type: 'P',
+              unit: 'UN',
+              quantity: 1,
+              unitPrice: 0,
+              discountPercent: 0,
+              taxRate: defaultRate,
+              exemptionCode: defaultRate === 0 ? 'M00' : 'M02',
+            },
+          ];
+        }
+        return remaining;
+      }
+      return prev.map((l) => (l.id === target.id ? { ...l, quantity: nextQty } : l));
+    });
+  };
+
+  const toggleCatalogSelection = (productId: string) => {
+    setSelectedCatalogIds((prev) =>
+      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
+    );
+  };
+
+  const handleAddSelectedProducts = () => {
+    if (selectedCatalogIds.length === 0) return;
+    const toAdd = branchScopedProducts.filter((p) => selectedCatalogIds.includes(p.id));
+    for (const prod of toAdd) {
+      addOrIncrementProduct(prod, 1);
+    }
+    setSelectedCatalogIds([]);
+    setProductQuery('');
   };
 
   const handleQuickClientSave = () => {
@@ -438,7 +535,7 @@ export function InvoiceEditorModal({
                 value={docType}
                 disabled={Boolean(creditNoteSource)}
                 onChange={(e) => handleDocTypeChange(e.target.value as InvoiceDocType)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-700 disabled:bg-slate-100"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:bg-slate-100"
               >
                 <option value="FT">FT — Fatura (Pagamento posterior)</option>
                 <option value="FR">FR — Fatura-Recibo (Pagamento imediato)</option>
@@ -457,7 +554,7 @@ export function InvoiceEditorModal({
                 type="date"
                 value={issueDate}
                 onChange={(e) => setIssueDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
 
@@ -469,7 +566,7 @@ export function InvoiceEditorModal({
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
 
@@ -482,7 +579,7 @@ export function InvoiceEditorModal({
                 <button
                   type="button"
                   onClick={() => setShowQuickClient(!showQuickClient)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>{showQuickClient ? 'Fechar' : 'Novo cliente'}</span>
@@ -491,7 +588,7 @@ export function InvoiceEditorModal({
               <select
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 <option value="">Seleccione um cliente...</option>
                 {clients.map((c) => (
@@ -511,7 +608,7 @@ export function InvoiceEditorModal({
                 value={branchId}
                 disabled={isBranchLocked}
                 onChange={(e) => setBranchId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700 disabled:bg-slate-100 disabled:text-slate-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:bg-slate-100 disabled:text-slate-700"
               >
                 {branches.length === 0 && <option value="">Sede Principal</option>}
                 {branches.map((b) => (
@@ -531,7 +628,7 @@ export function InvoiceEditorModal({
                 value={sellerId}
                 disabled={isSellerLocked}
                 onChange={(e) => setSellerId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700 disabled:bg-slate-100 disabled:text-slate-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:bg-slate-100 disabled:text-slate-700"
               >
                 {!isSellerLocked && <option value="">Sem vendedor</option>}
                 {sellers.map((s) => (
@@ -549,7 +646,7 @@ export function InvoiceEditorModal({
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                className="w-full sm:w-80 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+                className="w-full sm:w-80 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm.value} value={pm.value}>
@@ -613,7 +710,7 @@ export function InvoiceEditorModal({
                   <button
                     type="button"
                     onClick={handleQuickClientSave}
-                    className="px-3 py-2 bg-slate-900 text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-3 py-2 bg-[#0A1E36] hover:bg-[#102A4C] text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Criar
                   </button>
@@ -656,7 +753,7 @@ export function InvoiceEditorModal({
           {docType === 'GR' && (
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
-                <Truck className="w-4 h-4 text-blue-700" />
+                <Truck className="w-4 h-4 text-emerald-700" />
                 <span>Dados de Transporte — Regime Jurídico dos Bens em Circulação</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -718,7 +815,7 @@ export function InvoiceEditorModal({
               <h3 className="font-display font-semibold text-sm text-slate-900">
                 Artigos / Serviços Facturados
               </h3>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowFxHelper(!showFxHelper)}
@@ -730,13 +827,252 @@ export function InvoiceEditorModal({
                 <button
                   type="button"
                   onClick={addEmptyLine}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 border border-blue-200 rounded-lg transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Adicionar Linha</span>
+                  <span>Linha Manual</span>
                 </button>
               </div>
             </div>
+
+            {/* Fast Search & Multi-Product Picker */}
+            {branchScopedProducts.length > 0 && (
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-emerald-700 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={productQuery}
+                      onFocus={() => setCatalogOpen(true)}
+                      onChange={(e) => {
+                        setProductQuery(e.target.value);
+                        setCatalogOpen(true);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && filteredCatalogProducts.length > 0) {
+                          e.preventDefault();
+                          addOrIncrementProduct(filteredCatalogProducts[0], 1);
+                          setProductQuery('');
+                        } else if (e.key === 'Escape') {
+                          setCatalogOpen(false);
+                        }
+                      }}
+                      placeholder="Pesquisar produto ou serviço por nome, código (ex.: ART-001) ou descrição..."
+                      className="w-full pl-9 pr-8 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                    {productQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setProductQuery('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        aria-label="Limpar pesquisa de produtos"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-lg shrink-0">
+                    {(
+                      [
+                        { id: 'ALL', label: 'Todos' },
+                        { id: 'P', label: 'Produtos' },
+                        { id: 'S', label: 'Serviços' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setCatalogTypeFilter(opt.id);
+                          setCatalogOpen(true);
+                        }}
+                        className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                          catalogTypeFilter === opt.id
+                            ? 'bg-[#0A1E36] text-white'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setCatalogOpen((prev) => !prev)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Package className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>
+                      {catalogOpen
+                        ? 'Ocultar Lista'
+                        : `Escolher Vários (${branchScopedProducts.length})`}
+                    </span>
+                  </button>
+                </div>
+
+                {(catalogOpen || productQuery.trim().length > 0) && (
+                  <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+                    {filteredCatalogProducts.length === 0 ? (
+                      <div className="px-4 py-5 text-center text-xs text-slate-500">
+                        Nenhum produto ou serviço encontrado para &ldquo;{productQuery}&rdquo;.
+                      </div>
+                    ) : (
+                      <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+                        {filteredCatalogProducts.map((prod) => {
+                          const existingLine = lines.find((l) => l.productId === prod.id);
+                          const isChecked = selectedCatalogIds.includes(prod.id);
+                          const outOfStock =
+                            prod.type === 'P' && prod.trackStock && prod.stockQuantity <= 0;
+
+                          return (
+                            <div
+                              key={prod.id}
+                              className={`px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 text-xs transition-colors ${
+                                isChecked
+                                  ? 'bg-emerald-50/70'
+                                  : existingLine
+                                  ? 'bg-slate-50/70'
+                                  : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={() => toggleCatalogSelection(prod.id)}
+                                  aria-label={`Selecionar ${prod.name}`}
+                                  className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600 cursor-pointer shrink-0"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => addOrIncrementProduct(prod, 1)}
+                                  className="min-w-0 flex-1 text-left cursor-pointer"
+                                >
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-mono text-[11px] font-semibold text-slate-500">
+                                      {prod.code}
+                                    </span>
+                                    <span className="font-semibold text-slate-900 truncate">
+                                      {prod.name}
+                                    </span>
+                                    {prod.type === 'P' && prod.trackStock ? (
+                                      <span
+                                        className={`font-mono text-[11px] ${
+                                          outOfStock
+                                            ? 'text-red-700 font-semibold'
+                                            : prod.stockQuantity <= prod.minStock
+                                            ? 'text-amber-700 font-medium'
+                                            : 'text-emerald-700'
+                                        }`}
+                                      >
+                                        · Stock: {prod.stockQuantity} {prod.unit}
+                                      </span>
+                                    ) : (
+                                      <span className="text-[11px] text-slate-400">
+                                        · Serviço ({prod.unit})
+                                      </span>
+                                    )}
+                                  </div>
+                                  {prod.description && (
+                                    <div className="text-[11px] text-slate-500 truncate">
+                                      {prod.description}
+                                    </div>
+                                  )}
+                                </button>
+                              </div>
+
+                              <div className="flex items-center gap-3 ml-auto shrink-0">
+                                <div className="text-right">
+                                  <div className="font-mono font-bold text-slate-900 tabular-nums">
+                                    {formatKz(prod.unitPrice)}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500 font-mono">
+                                    IVA {prod.taxRate}%
+                                  </div>
+                                </div>
+
+                                {existingLine ? (
+                                  <div className="inline-flex items-center gap-1 bg-emerald-50 border border-emerald-200 rounded-lg px-1 py-0.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => adjustProductQtyInLines(prod.id, -1)}
+                                      className="p-1 text-emerald-800 hover:bg-emerald-100 rounded cursor-pointer"
+                                      title="Diminuir quantidade"
+                                    >
+                                      <Minus className="w-3.5 h-3.5" />
+                                    </button>
+                                    <span className="font-mono font-bold text-emerald-900 px-1.5 tabular-nums">
+                                      {existingLine.quantity}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => adjustProductQtyInLines(prod.id, 1)}
+                                      className="p-1 text-emerald-800 hover:bg-emerald-100 rounded cursor-pointer"
+                                      title="Aumentar quantidade"
+                                    >
+                                      <Plus className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => addOrIncrementProduct(prod, 1)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg whitespace-nowrap cursor-pointer"
+                                  >
+                                    <Plus className="w-3.5 h-3.5" />
+                                    <span>Adicionar</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Multi-Add Footer Bar */}
+                    <div className="px-3 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-500">
+                        {filteredCatalogProducts.length} artigo(s) · Clique em &ldquo;+ Adicionar&rdquo; ou marque vários abaixo
+                      </span>
+                      <div className="flex items-center gap-2 ml-auto">
+                        {selectedCatalogIds.length > 0 && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCatalogIds([])}
+                              className="px-2.5 py-1 text-slate-600 hover:text-slate-900 cursor-pointer"
+                            >
+                              Limpar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleAddSelectedProducts}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0A1E36] hover:bg-[#102A4C] text-white font-semibold rounded-lg cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <span>
+                                Adicionar {selectedCatalogIds.length} selecionado(s)
+                              </span>
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setCatalogOpen(false)}
+                          className="px-2.5 py-1 text-slate-600 hover:text-slate-900 font-medium cursor-pointer"
+                        >
+                          Fechar
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {showFxHelper && (
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-end gap-3 text-xs">
@@ -828,7 +1164,7 @@ export function InvoiceEditorModal({
                       updateLine(target.id, { unitPrice: converted });
                     }
                   }}
-                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 bg-[#0A1E36] hover:bg-[#102A4C] text-white font-medium rounded-lg cursor-pointer"
                 >
                   Aplicar Preço (Kz)
                 </button>
@@ -877,7 +1213,7 @@ export function InvoiceEditorModal({
                               updateLine(line.id, { description: e.target.value })
                             }
                             placeholder="Descrição do bem ou serviço..."
-                            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-700"
+                            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-600"
                           />
                         </td>
 
@@ -1007,7 +1343,7 @@ export function InvoiceEditorModal({
                   type="checkbox"
                   checked={withholdingEnabled}
                   onChange={(e) => setWithholdingEnabled(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 text-blue-700 focus:ring-blue-700"
+                  className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
                 />
                 <div>
                   <div className="text-sm font-medium text-slate-900">
@@ -1027,7 +1363,7 @@ export function InvoiceEditorModal({
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
             </div>
@@ -1096,7 +1432,7 @@ export function InvoiceEditorModal({
             <button
               type="button"
               onClick={() => handleSave(false)}
-              className="px-4 sm:px-5 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
+              className="px-4 sm:px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
             >
               Emitir {DOC_TYPE_INFO[docType].name}
             </button>

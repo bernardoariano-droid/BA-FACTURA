@@ -4,9 +4,13 @@ import { useOnlineStatus, usePWAInstall } from '../hooks/useDesktopApp';
 
 interface DesktopInstallButtonProps {
   compact?: boolean;
+  variant?: 'light' | 'dark';
 }
 
-export function DesktopInstallButton({ compact = false }: DesktopInstallButtonProps) {
+export function DesktopInstallButton({
+  compact = false,
+  variant = 'light',
+}: DesktopInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
@@ -25,16 +29,20 @@ export function DesktopInstallButton({ compact = false }: DesktopInstallButtonPr
     setShowGuide(true);
   };
 
+  const buttonClass = compact
+    ? variant === 'dark'
+      ? 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer'
+      : 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer'
+    : variant === 'dark'
+    ? 'w-full flex items-center justify-center gap-2 px-3 py-2 bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg text-xs font-medium text-emerald-300 transition-colors cursor-pointer whitespace-nowrap'
+    : 'w-full flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-xs font-medium text-emerald-800 transition-colors cursor-pointer whitespace-nowrap';
+
   return (
     <>
       <button
         type="button"
         onClick={handleClick}
-        className={
-          compact
-            ? 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer'
-            : 'w-full flex items-center justify-center gap-2 px-3 py-2 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg text-xs font-medium text-blue-800 transition-colors cursor-pointer whitespace-nowrap'
-        }
+        className={buttonClass}
         title="Instalar BA FACTURA como aplicação desktop ou móvel"
       >
         {isInstallable ? (
@@ -100,7 +108,7 @@ export function DesktopInstallButton({ compact = false }: DesktopInstallButtonPr
                 <button
                   type="button"
                   onClick={() => setShowGuide(false)}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[#0A1E36] hover:bg-[#102A4C] text-white text-xs font-medium rounded-lg cursor-pointer"
                 >
                   Entendido
                 </button>
@@ -190,7 +198,7 @@ export function KeyboardShortcutsModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-lg cursor-pointer"
+            className="px-4 py-1.5 bg-[#0A1E36] hover:bg-[#102A4C] text-white text-xs font-medium rounded-lg cursor-pointer"
           >
             Fechar
           </button>

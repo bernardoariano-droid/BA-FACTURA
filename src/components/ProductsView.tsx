@@ -231,7 +231,7 @@ export function ProductsView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Pesquisar código ou designação..."
-              className="w-full sm:w-64 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full sm:w-64 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
         </div>
@@ -240,7 +240,7 @@ export function ProductsView({
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Novo Artigo</span>
@@ -258,7 +258,7 @@ export function ProductsView({
               <button
                 type="button"
                 onClick={openCreate}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg cursor-pointer"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Criar Artigo</span>
@@ -450,7 +450,7 @@ export function ProductsView({
                     required
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
@@ -468,7 +468,7 @@ export function ProductsView({
                         trackStock: nextType === 'P',
                       });
                     }}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   >
                     <option value="P">Produto / Mercadoria</option>
                     <option value="S">Serviço Prestado</option>
@@ -506,7 +506,7 @@ export function ProductsView({
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     placeholder="Ex.: Consultoria de Gestão Financeira"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
@@ -518,7 +518,7 @@ export function ProductsView({
                     type="text"
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
@@ -533,7 +533,7 @@ export function ProductsView({
                     required
                     value={form.unitPrice}
                     onChange={(e) => setForm({ ...form, unitPrice: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
@@ -547,7 +547,7 @@ export function ProductsView({
                     step="0.01"
                     value={form.costPrice}
                     onChange={(e) => setForm({ ...form, costPrice: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
@@ -558,7 +558,7 @@ export function ProductsView({
                   <select
                     value={form.unit}
                     onChange={(e) => setForm({ ...form, unit: e.target.value as UnitOfMeasure })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   >
                     {UNITS_OF_MEASURE.map((u) => (
                       <option key={u.value} value={u.value}>
@@ -575,7 +575,7 @@ export function ProductsView({
                   <select
                     value={form.taxRate}
                     onChange={(e) => setForm({ ...form, taxRate: Number(e.target.value) })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   >
                     {IVA_RATES.map((rate) => (
                       <option key={rate.value} value={rate.value}>
@@ -593,7 +593,7 @@ export function ProductsView({
                     <select
                       value={form.exemptionCode}
                       onChange={(e) => setForm({ ...form, exemptionCode: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     >
                       {AGT_EXEMPTION_REASONS.map((reason) => (
                         <option key={reason.code} value={reason.code}>
@@ -611,7 +611,7 @@ export function ProductsView({
                         type="checkbox"
                         checked={form.trackStock}
                         onChange={(e) => setForm({ ...form, trackStock: e.target.checked })}
-                        className="rounded border-slate-300 text-blue-700"
+                        className="rounded border-slate-300 text-emerald-600"
                       />
                       <span>Controlar Stock Automaticamente nas Vendas</span>
                     </label>
@@ -681,7 +681,7 @@ export function ProductsView({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
                 >
                   {form.id ? 'Guardar Artigo' : 'Adicionar ao Catálogo'}
                 </button>

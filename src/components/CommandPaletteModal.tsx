@@ -436,13 +436,13 @@ export function CommandPaletteModal({
                         onMouseEnter={() => setSelectedIndex(flatIndex)}
                         onClick={item.action}
                         className={`w-full px-3 py-2.5 rounded-lg flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
-                          active ? 'bg-slate-900 text-white' : 'text-slate-800 hover:bg-slate-100'
+                          active ? 'bg-[#0A1E36] text-white' : 'text-slate-800 hover:bg-slate-100'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <Icon
                             className={`w-4 h-4 shrink-0 ${
-                              active ? 'text-blue-300' : 'text-slate-400'
+                              active ? 'text-emerald-400' : 'text-slate-400'
                             }`}
                           />
                           <div className="min-w-0">

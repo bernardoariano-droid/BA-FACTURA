@@ -183,7 +183,7 @@ export function InvoicesView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Pesquisar n.º, cliente, NIF..."
-              className="w-full sm:w-56 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700"
+              className="w-full sm:w-56 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -191,7 +191,7 @@ export function InvoicesView({
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
             aria-label="Filtrar por estado"
-            className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-700 cursor-pointer"
+            className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
           >
             <option value="ALL">Todos os estados</option>
             <option value="EMITIDA">Emitida</option>
@@ -207,7 +207,7 @@ export function InvoicesView({
             onClick={() => setCashCloseOpen(true)}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <ClipboardCheck className="w-4 h-4 text-blue-700" />
+            <ClipboardCheck className="w-4 h-4 text-emerald-700" />
             <span>Fecho de Caixa</span>
           </button>
         </div>
@@ -226,7 +226,7 @@ export function InvoicesView({
             <button
               type="button"
               onClick={() => onCreateInvoice(typeFilter === 'ALL' ? 'FT' : typeFilter)}
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Emitir Documento</span>
@@ -252,7 +252,7 @@ export function InvoicesView({
                         <button
                           type="button"
                           onClick={() => onPreviewInvoice(inv)}
-                          className="font-mono text-xs font-semibold text-blue-700 cursor-pointer"
+                          className="font-mono text-xs font-semibold text-emerald-700 cursor-pointer"
                         >
                           {inv.fullNumber}
                         </button>
@@ -291,7 +291,7 @@ export function InvoicesView({
                             <button
                               type="button"
                               onClick={() => onConvertProforma(inv, 'FR')}
-                              className="px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 rounded-lg cursor-pointer"
+                              className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
                             >
                               Converter FR
                             </button>
@@ -310,7 +310,7 @@ export function InvoicesView({
                           <button
                             type="button"
                             onClick={() => onIssueReceipt(inv)}
-                            className="px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 rounded-lg cursor-pointer"
+                            className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
                           >
                             Recibo
                           </button>
@@ -370,7 +370,7 @@ export function InvoicesView({
                           <button
                             type="button"
                             onClick={() => onPreviewInvoice(inv)}
-                            className="font-mono text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+                            className="font-mono text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
                           >
                             {inv.fullNumber}
                           </button>
@@ -442,7 +442,7 @@ export function InvoicesView({
                               <button
                                 type="button"
                                 onClick={() => onIssueReceipt(inv)}
-                                className="p-1.5 text-blue-700 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
+                                className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
                                 title="Emitir Recibo de Pagamento"
                               >
                                 <ReceiptIcon className="w-4 h-4" />
@@ -508,7 +508,7 @@ export function InvoicesView({
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
                 placeholder="Ex.: Erro na identificação do NIF ou duplicação"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
             <div className="flex items-center justify-end gap-3 pt-2">
@@ -635,7 +635,7 @@ export function InvoicesView({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Imprimir Folha de Fecho</span>

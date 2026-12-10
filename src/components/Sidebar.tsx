@@ -70,7 +70,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Operações Comerciais',
     items: [
-      { id: 'dashboard', label: 'Painel Geral', icon: LayoutDashboard },
+      { id: 'dashboard', label: 'Painel Principal', icon: LayoutDashboard },
       { id: 'invoices', label: 'Faturação', icon: FileText },
       { id: 'receipts', label: 'Recibos', icon: Receipt },
       { id: 'clients', label: 'Clientes', icon: Users },
@@ -78,22 +78,22 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: 'Tesouraria',
-    items: [{ id: 'finance', label: 'Gestão Financeira', icon: Landmark }],
+    items: [{ id: 'finance', label: 'Financeiro', icon: Landmark }],
   },
   {
-    title: 'Catálogo e Armazém',
+    title: 'Catálogo e Stock',
     items: [
-      { id: 'products', label: 'Produtos e Serviços', icon: Package },
-      { id: 'stock', label: 'Controlo de Stock', icon: Boxes },
+      { id: 'products', label: 'Produtos/Serviços', icon: Package },
+      { id: 'stock', label: 'Stock', icon: Boxes },
       { id: 'suppliers', label: 'Fornecedores', icon: Truck },
     ],
   },
   {
     title: 'Gestão e Fiscalidade',
     items: [
-      { id: 'branches_sellers', label: 'Filiais e Equipa', icon: GitBranch },
-      { id: 'saft', label: 'SAF-T (AO) e Mapas', icon: FileCode2 },
-      { id: 'settings', label: 'Empresa e Impostos', icon: Settings },
+      { id: 'branches_sellers', label: 'Filiais e Utilizadores', icon: GitBranch },
+      { id: 'saft', label: 'Relatórios SAF-T', icon: FileCode2 },
+      { id: 'settings', label: 'Configurações', icon: Settings },
     ],
   },
 ];
@@ -117,6 +117,50 @@ function isNavItemPermitted(id: ActiveRoute, permissions: SidebarPermissions): b
     default:
       return true;
   }
+}
+
+export function BaFacturaLogo({
+  dark = false,
+  size = 30,
+}: {
+  dark?: boolean;
+  size?: number;
+}) {
+  const strokeColor = dark ? '#FFFFFF' : '#0A1E36';
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <rect
+        x="4"
+        y="3"
+        width="19"
+        height="24"
+        rx="3.5"
+        stroke={strokeColor}
+        strokeWidth="2.1"
+      />
+      <path
+        d="M8.5 9.5H18.5M8.5 14H18.5M8.5 18.5H14"
+        stroke={strokeColor}
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <circle cx="22.5" cy="22.5" r="7" fill="#16A34A" stroke={dark ? '#0A1E36' : '#FFFFFF'} strokeWidth="1.5" />
+      <path
+        d="M19.5 22.6L21.5 24.6L25.6 20.5"
+        stroke="#FFFFFF"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 export function Sidebar({
@@ -159,45 +203,25 @@ export function Sidebar({
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200 w-64 shrink-0">
+    <div className="flex flex-col h-full bg-[#0A1E36] text-white border-r border-[#162D4A] w-64 shrink-0">
       {/* Brand Wordmark */}
-      <div className="h-14 sm:h-16 px-5 flex items-center justify-between border-b border-slate-200 shrink-0">
+      <div className="h-16 px-5 flex items-center justify-between border-b border-white/10 shrink-0">
         <button
           type="button"
           onClick={() => handleNav(homeRoute)}
-          className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded-md cursor-pointer"
+          className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-md cursor-pointer"
         >
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 28 28"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect width="28" height="28" rx="6" fill="#0F172A" />
-            <path
-              d="M7 8.5H15.5C17.433 8.5 19 10.067 19 12C19 13.3 18.29 14.435 17.24 15.04C18.58 15.54 19.5 16.82 19.5 18.3C19.5 20.233 17.933 21.8 16 21.8H7V8.5Z"
-              stroke="#FFFFFF"
-              strokeWidth="1.75"
-            />
-            <path
-              d="M10.5 14.7H15.2"
-              stroke="#60A5FA"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-            />
-            <circle cx="21" cy="7.5" r="2" fill="#D97706" />
-          </svg>
-          <span className="font-display font-bold text-lg tracking-tight text-slate-900 whitespace-nowrap">
-            BA FACTURA
+          <BaFacturaLogo dark size={30} />
+          <span className="font-display font-bold text-lg tracking-tight whitespace-nowrap">
+            <span className="text-emerald-400">BA</span>{' '}
+            <span className="text-white">FACTURA</span>
           </span>
         </button>
 
         <button
           type="button"
           onClick={onCloseMobile}
-          className="lg:hidden p-2 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+          className="lg:hidden p-2 text-slate-300 hover:text-white rounded-md cursor-pointer"
           aria-label="Fechar menu"
         >
           <X className="w-5 h-5" />
@@ -205,32 +229,32 @@ export function Sidebar({
       </div>
 
       {/* Active Company & Branch Selectors */}
-      <div className="px-4 py-3.5 border-b border-slate-200 space-y-2.5 shrink-0">
+      <div className="px-4 py-3.5 border-b border-white/10 space-y-2.5 shrink-0 bg-[#08192E]/60">
         <div>
-          <span className="block text-[11px] font-medium text-slate-500 mb-1">
+          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
             Empresa Activa
           </span>
           {permissions.canSwitchCompanies ? (
             <div className="relative">
-              <Building2 className="w-4 h-4 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Building2 className="w-4 h-4 text-emerald-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 id="company-switcher"
                 aria-label="Empresa Activa"
                 value={activeCompany.id}
                 onChange={(e) => onSwitchCompany(e.target.value)}
-                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-7 py-2 text-xs font-semibold text-slate-900 truncate focus:outline-none focus:ring-2 focus:ring-blue-700 cursor-pointer"
+                className="w-full appearance-none bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg pl-8 pr-7 py-2 text-xs font-semibold text-white truncate focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
               >
                 {companies.map((c) => (
-                  <option key={c.id} value={c.id}>
+                  <option key={c.id} value={c.id} className="bg-[#0A1E36] text-white">
                     {c.name}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           ) : (
-            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-900">
-              <Building2 className="w-4 h-4 text-slate-500 shrink-0" />
+            <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-semibold text-white">
+              <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span className="truncate">{activeCompany.name}</span>
             </div>
           )}
@@ -238,51 +262,51 @@ export function Sidebar({
 
         {branches.length > 0 && (
           <div>
-            <span className="block text-[11px] font-medium text-slate-500 mb-1">
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
               Filial / Ponto de Venda
             </span>
             {permissions.canSwitchBranches ? (
               <div className="relative">
-                <GitBranch className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <GitBranch className="w-3.5 h-3.5 text-slate-300 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <select
                   id="branch-switcher"
                   aria-label="Filial / Ponto de Venda"
                   value={activeBranch?.id || ''}
                   onChange={(e) => onSwitchBranch(e.target.value)}
-                  className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-7 py-1.5 text-xs font-medium text-slate-800 truncate focus:outline-none focus:ring-2 focus:ring-blue-700 cursor-pointer"
+                  className="w-full appearance-none bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg pl-8 pr-7 py-1.5 text-xs font-medium text-slate-100 truncate focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                 >
                   {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
+                    <option key={b.id} value={b.id} className="bg-[#0A1E36] text-white">
                       {b.name}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-3.5 h-3.5 text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             ) : (
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800">
-                <GitBranch className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-100">
+                <GitBranch className="w-3.5 h-3.5 text-slate-300 shrink-0" />
                 <span className="truncate">{activeBranch?.name || 'Sede Principal'}</span>
               </div>
             )}
           </div>
         )}
 
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-mono tabular-nums truncate">
+        <div className="flex items-center gap-1.5 text-[11px] text-slate-300 font-mono tabular-nums truncate">
           <span>NIF {activeCompany.nif}</span>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true" className="text-slate-500">·</span>
           <span>Série {activeBranch?.seriesSuffix || activeCompany.invoiceSeries}</span>
         </div>
       </div>
 
       {/* Grouped Navigation Links */}
       <nav
-        className="flex-1 px-3 py-2.5 space-y-4 overflow-y-auto app-scroll"
+        className="flex-1 px-3 py-3 space-y-4 overflow-y-auto app-scroll"
         aria-label="Navegação Principal"
       >
         {visibleGroups.map((group) => (
-          <div key={group.title} className="space-y-0.5">
-            <div className="px-3 py-1 text-[11px] font-semibold text-slate-400">
+          <div key={group.title} className="space-y-1">
+            <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400/90">
               {group.title}
             </div>
             {group.items.map((item) => {
@@ -297,14 +321,14 @@ export function Sidebar({
                   aria-current={isActive ? 'page' : undefined}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'text-slate-200 hover:text-white hover:bg-white/10'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        isActive ? 'text-blue-300' : 'text-slate-400'
+                        isActive ? 'text-white' : 'text-slate-400'
                       }`}
                     />
                     <span className="truncate">{item.label}</span>
@@ -312,12 +336,12 @@ export function Sidebar({
 
                   {counter && (
                     <span
-                      className={`font-mono text-[11px] font-semibold tabular-nums shrink-0 ${
+                      className={`font-mono text-[11px] font-semibold tabular-nums shrink-0 px-1.5 py-0.5 rounded-full ${
                         isActive
-                          ? 'text-slate-300'
+                          ? 'bg-emerald-700/80 text-white'
                           : counter.alert
-                          ? 'text-amber-700'
-                          : 'text-slate-500'
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'bg-white/10 text-slate-200'
                       }`}
                     >
                       {counter.value}
@@ -331,15 +355,15 @@ export function Sidebar({
       </nav>
 
       {/* Logged-in User & Logout Footer */}
-      <div className="px-4 py-3 border-t border-slate-200 space-y-2.5 shrink-0 bg-slate-50/70">
+      <div className="px-4 py-3 border-t border-white/10 space-y-2.5 shrink-0 bg-[#08192E]/80">
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-slate-900 truncate">
+          <div className="text-xs font-semibold text-white truncate">
             {currentUser.name}
           </div>
-          <div className="text-[11px] font-medium text-blue-700 truncate">
+          <div className="text-[11px] font-medium text-emerald-400 truncate">
             {USER_ROLES_INFO[currentUser.role].label}
           </div>
-          <div className="text-[11px] text-slate-500 truncate mt-0.5">
+          <div className="text-[11px] text-slate-400 truncate mt-0.5">
             {activeBranch?.province || activeCompany.province} · Regime{' '}
             {activeCompany.taxRegime === 'GERAL'
               ? 'Geral (14%)'
@@ -349,7 +373,7 @@ export function Sidebar({
           </div>
         </div>
 
-        <DesktopInstallButton />
+        <DesktopInstallButton variant="dark" />
 
         <div className="flex items-center gap-2">
           {onOpenShortcuts && (
@@ -359,7 +383,7 @@ export function Sidebar({
                 onCloseMobile();
                 onOpenShortcuts();
               }}
-              className="hidden lg:inline-flex items-center justify-center p-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-600 transition-colors cursor-pointer shrink-0"
+              className="hidden lg:inline-flex items-center justify-center p-2 bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg text-slate-200 transition-colors cursor-pointer shrink-0"
               title="Atalhos de Teclado (Alt+K)"
               aria-label="Atalhos de Teclado"
             >
@@ -372,10 +396,10 @@ export function Sidebar({
               onCloseMobile();
               onLogout();
             }}
-            className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+            className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-red-500/15 hover:bg-red-500/25 border border-red-400/25 rounded-lg text-xs font-semibold text-red-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
-            <LogOut className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-            <span>Terminar Sessão</span>
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            <span>Sair</span>
           </button>
         </div>
       </div>
@@ -391,7 +415,7 @@ export function Sidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex no-print">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="fixed inset-0 bg-slate-900/50"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
@@ -418,7 +442,7 @@ export function MobileBottomNav({
   const tabs: { id: ActiveRoute; label: string; icon: typeof LayoutDashboard }[] =
     canAccessDashboard
       ? [
-          { id: 'dashboard', label: 'Início', icon: LayoutDashboard },
+          { id: 'dashboard', label: 'Painel', icon: LayoutDashboard },
           { id: 'invoices', label: 'Faturas', icon: FileText },
           { id: 'receipts', label: 'Recibos', icon: Receipt },
           { id: 'stock', label: 'Stock', icon: Boxes },
@@ -444,7 +468,7 @@ export function MobileBottomNav({
             type="button"
             onClick={() => onNavigate(t.id)}
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap cursor-pointer ${
-              active ? 'text-blue-700' : 'text-slate-500 hover:text-slate-900'
+              active ? 'text-emerald-700 font-semibold' : 'text-slate-500 hover:text-slate-900'
             }`}
           >
             <Icon className="w-4 h-4 shrink-0" />

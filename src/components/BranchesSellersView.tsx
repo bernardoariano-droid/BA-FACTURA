@@ -285,7 +285,7 @@ export function BranchesSellersView({
             <button
               type="button"
               onClick={openNewBranch}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Cadastrar Filial</span>
@@ -295,7 +295,7 @@ export function BranchesSellersView({
             <button
               type="button"
               onClick={openNewUser}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Cadastrar Utilizador</span>
@@ -319,7 +319,7 @@ export function BranchesSellersView({
               <div
                 key={branch.id}
                 className={`bg-white border rounded-xl p-5 flex flex-col justify-between gap-4 ${
-                  isSelected ? 'border-blue-700 ring-1 ring-blue-700' : 'border-slate-200'
+                  isSelected ? 'border-emerald-600 ring-1 ring-emerald-600' : 'border-slate-200'
                 }`}
               >
                 <div className="space-y-2.5">
@@ -390,7 +390,7 @@ export function BranchesSellersView({
                       onClick={() => onSwitchBranch(branch.id)}
                       className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                         isSelected
-                          ? 'bg-blue-700 text-white'
+                          ? 'bg-emerald-600 text-white'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
@@ -474,7 +474,7 @@ export function BranchesSellersView({
                       <div className="flex items-center justify-between text-xs text-slate-600">
                         <span>{branchName}</span>
                         {u.role === 'VENDEDOR' && (
-                          <span className="font-mono font-semibold text-blue-700 tabular-nums">
+                          <span className="font-mono font-semibold text-emerald-700 tabular-nums">
                             Comissão: {formatKz(commission)}
                           </span>
                         )}
@@ -534,7 +534,7 @@ export function BranchesSellersView({
                               ? formatKz(stat.billed)
                               : '—'}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs font-semibold text-blue-700 tabular-nums whitespace-nowrap">
+                          <td className="py-3 px-4 text-right font-mono text-xs font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
                             {u.role === 'VENDEDOR'
                               ? `${formatKz(commission)} (${u.commissionPercent}%)`
                               : '—'}
@@ -681,7 +681,7 @@ export function BranchesSellersView({
                     onChange={(e) =>
                       setBranchForm({ ...branchForm, isHeadquarters: e.target.checked })
                     }
-                    className="rounded border-slate-300 text-blue-700"
+                    className="rounded border-slate-300 text-emerald-600"
                   />
                   <span>Definir como Sede Principal da Empresa</span>
                 </label>
@@ -697,7 +697,7 @@ export function BranchesSellersView({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
                 >
                   {branchForm.id ? 'Guardar Filial' : 'Cadastrar Filial'}
                 </button>
@@ -868,7 +868,7 @@ export function BranchesSellersView({
                     type="checkbox"
                     checked={userForm.active}
                     onChange={(e) => setUserForm({ ...userForm, active: e.target.checked })}
-                    className="rounded border-slate-300 text-blue-700"
+                    className="rounded border-slate-300 text-emerald-600"
                   />
                   <span>Conta activa (permitir início de sessão no sistema)</span>
                 </label>
@@ -885,7 +885,7 @@ export function BranchesSellersView({
                 <button
                   type="submit"
                   disabled={savingUser}
-                  className="px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 rounded-lg cursor-pointer"
                 >
                   {savingUser ? 'A guardar...' : userForm.id ? 'Guardar Alterações' : 'Criar Conta'}
                 </button>

@@ -75,7 +75,7 @@ export function ReceiptsView({
                   <button
                     type="button"
                     onClick={() => onIssueReceiptForInvoice(inv)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Emitir Recibo</span>
@@ -96,7 +96,7 @@ export function ReceiptsView({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Pesquisar recibo, fatura ou referência..."
-            className="w-full sm:w-80 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700"
+            className="w-full sm:w-80 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
           />
         </div>
         <div className="text-sm text-slate-600 font-mono tabular-nums">
@@ -126,7 +126,7 @@ export function ReceiptsView({
                       <button
                         type="button"
                         onClick={() => onPreviewReceipt(rc)}
-                        className="font-mono text-xs font-semibold text-blue-700 cursor-pointer"
+                        className="font-mono text-xs font-semibold text-emerald-700 cursor-pointer"
                       >
                         {rc.fullNumber}
                       </button>
@@ -178,7 +178,7 @@ export function ReceiptsView({
                         <button
                           type="button"
                           onClick={() => onPreviewReceipt(rc)}
-                          className="text-blue-700 hover:underline cursor-pointer"
+                          className="text-emerald-700 hover:underline cursor-pointer"
                         >
                           {rc.fullNumber}
                         </button>
