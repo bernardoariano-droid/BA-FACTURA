@@ -1,0 +1,1542 @@
+import { useEffect, useMemo, useState } from 'react';
+import { createInitialSeedState, DEFAULT_COMPANY_PROFILE } from '../data/angolaConstants';
+import type {
+  BillingStoreState,
+  Branch,
+  Client,
+  CompanyProfile,
+  FinancialAccount,
+  FinancialAccountType,
+  FinancialCategory,
+  FinancialTransaction,
+  FinancialTransactionStatus,
+  FinancialTransactionType,
+  Invoice,
+  InvoiceDocType,
+  InvoiceLine,
+  InvoiceStatus,
+  PaymentMethod,
+  Product,
+  Receipt,
+  StockMovement,
+  StockMovementType,
+  Supplier,
+  SystemUser,
+  UserRole,
+} from '../types/billing';
+import { hashPassword, verifyPassword } from '../utils/authCrypto';
+import { computeHashCode, getTodayISO } from '../utils/formatters';
+
+const STORAGE_KEY = 'ba_factura_store_v1';
+
+interface LegacySeller {
+  id: string;
+  companyId: string;
+  code: string;
+  name: string;
+  phone: string;
+  email: string;
+  branchId?: string;
+  commissionPercent: number;
+  active: boolean;
+  createdAt: string;
+}
+
+function loadInitialState(): BillingStoreState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return createInitialSeedState();
+    }
+    const parsed = JSON.parse(raw) as Partial<BillingStoreState> & {
+      sellers?: LegacySeller[];
+    };
+    if (!parsed || !Array.isArray(parsed.companies) || parsed.companies.length === 0) {
+      return createInitialSeedState();
+    }
+    const seed = createInitialSeedState();
+    const companies = parsed.companies;
+    const activeCompanyId = parsed.activeCompanyId || companies[0].id;
+    const branches = Array.isArray(parsed.branches)
+      ? parsed.branches
+      : companies.map((c, idx) => ({
+          id: idx === 0 ? 'br-1' : `br-${c.id}`,
+          companyId: c.id,
+          code: 'SEDE',
+          name: `Sede ${c.province || 'Principal'}`,
+          isHeadquarters: true,
+          province: c.province || 'Luanda',
+          municipality: c.municipality || c.province || 'Luanda',
+          address: c.address || '',
+          phone: c.phone || '',
+          email: c.email || '',
+          seriesSuffix: c.invoiceSeries || '2026',
+          active: true,
+          createdAt: new Date().toISOString(),
+        }));
+
+    const users: SystemUser[] = Array.isArray(parsed.users) ? parsed.users : [];
+    // Migrate legacy sellers without password hashes only if no users array existed
+    if (!Array.isArray(parsed.users) && Array.isArray(parsed.sellers)) {
+      for (const s of parsed.sellers) {
+        users.push({
+          id: s.id,
+          companyId: s.companyId,
+          branchId: s.branchId,
+          code: s.code,
+          name: s.name,
+          email: s.email || `${s.code.toLowerCase()}@empresa.co.ao`,
+          passwordHash: '',
+          role: 'VENDEDOR',
+          phone: s.phone,
+          commissionPercent: s.commissionPercent,
+          active: s.active,
+          createdAt: s.createdAt,
+        });
+      }
+    }
+
+    const products = (parsed.products ?? seed.products).map((p) => ({
+      ...p,
+      costPrice: typeof p.costPrice === 'number' ? p.costPrice : 0,
+      trackStock: typeof p.trackStock === 'boolean' ? p.trackStock : p.type === 'P',
+      stockQuantity: typeof p.stockQuantity === 'number' ? p.stockQuantity : 0,
+      minStock: typeof p.minStock === 'number' ? p.minStock : p.type === 'P' ? 5 : 0,
+    }));
+
+    const financialAccounts: FinancialAccount[] = Array.isArray(parsed.financialAccounts)
+      ? parsed.financialAccounts
+      : seed.financialAccounts;
+    const financialTransactions: FinancialTransaction[] = Array.isArray(
+      parsed.financialTransactions
+    )
+      ? parsed.financialTransactions
+      : seed.financialTransactions;
+
+    return {
+      activeCompanyId,
+      activeBranchId:
+        parsed.activeBranchId || branches.find((b) => b.companyId === activeCompanyId)?.id,
+      companies,
+      users,
+      branches,
+      suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
+      clients: parsed.clients ?? [],
+      products,
+      stockMovements: Array.isArray(parsed.stockMovements) ? parsed.stockMovements : [],
+      invoices: parsed.invoices ?? [],
+      receipts: parsed.receipts ?? [],
+      financialAccounts,
+      financialTransactions,
+    };
+  } catch {
+    return createInitialSeedState();
+  }
+}
+
+export interface CreateInvoicePayload {
+  docType: InvoiceDocType;
+  issueDate: string;
+  dueDate: string;
+  clientId: string;
+  branchId?: string;
+  sellerId?: string;
+  lines: InvoiceLine[];
+  withholdingTaxRate: number;
+  paymentMethod: PaymentMethod;
+  referenceDocNumber?: string;
+  reason?: string;
+  notes: string;
+  asDraft?: boolean;
+}
+
+export interface SaveUserPayload {
+  id?: string;
+  code: string;
+  name: string;
+  email: string;
+  password?: string;
+  role: UserRole;
+  branchId?: string;
+  phone: string;
+  commissionPercent: number;
+  active: boolean;
+}
+
+export function useBillingStore() {
+  const [state, setState] = useState<BillingStoreState>(loadInitialState);
+  // Session kept strictly in memory (not stored in localStorage)
+  const [currentUser, setCurrentUser] = useState<SystemUser | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota errors gracefully
+    }
+  }, [state]);
+
+  const hasAdminAccount = useMemo(
+    () => state.users.some((u) => u.role === 'ADMIN' && u.passwordHash.length > 0),
+    [state.users]
+  );
+
+  // Scoped permissions from currentUser
+  const permissions = useMemo(() => {
+    const role = currentUser?.role;
+    return {
+      isAdmin: role === 'ADMIN',
+      isBranchManager: role === 'GERENTE_FILIAL',
+      isSeller: role === 'VENDEDOR',
+      isStaff: role === 'FUNCIONARIO',
+      canSwitchCompanies: role === 'ADMIN',
+      canSwitchBranches: role === 'ADMIN',
+      canAccessDashboard: role === 'ADMIN' || role === 'GERENTE_FILIAL',
+      canManageProducts: role === 'ADMIN' || role === 'GERENTE_FILIAL',
+      canAdjustStock:
+        role === 'ADMIN' || role === 'GERENTE_FILIAL' || role === 'FUNCIONARIO',
+      canAccessSuppliers: role === 'ADMIN' || role === 'GERENTE_FILIAL',
+      canAccessFinance: role === 'ADMIN' || role === 'GERENTE_FILIAL',
+      canManageBranchesAndTeam: role === 'ADMIN' || role === 'GERENTE_FILIAL',
+      canAccessSaft: role === 'ADMIN',
+      canAccessCompanySettings: role === 'ADMIN',
+    };
+  }, [currentUser]);
+
+  const activeCompany = useMemo(() => {
+    if (currentUser && currentUser.role !== 'ADMIN') {
+      return (
+        state.companies.find((c) => c.id === currentUser.companyId) ??
+        state.companies[0]
+      );
+    }
+    return (
+      state.companies.find((c) => c.id === state.activeCompanyId) ?? state.companies[0]
+    );
+  }, [state.companies, state.activeCompanyId, currentUser]);
+
+  const availableCompanies = useMemo(() => {
+    if (!currentUser) return state.companies;
+    if (currentUser.role === 'ADMIN') return state.companies;
+    return state.companies.filter((c) => c.id === currentUser.companyId);
+  }, [state.companies, currentUser]);
+
+  const companyBranches = useMemo(
+    () => state.branches.filter((b) => b.companyId === activeCompany.id),
+    [state.branches, activeCompany.id]
+  );
+
+  const activeBranch = useMemo(() => {
+    if (currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId) {
+      return (
+        companyBranches.find((b) => b.id === currentUser.branchId) ?? companyBranches[0]
+      );
+    }
+    return (
+      companyBranches.find((b) => b.id === state.activeBranchId) ??
+      companyBranches.find((b) => b.isHeadquarters) ??
+      companyBranches[0]
+    );
+  }, [companyBranches, state.activeBranchId, currentUser]);
+
+  const companyUsers = useMemo(
+    () => state.users.filter((u) => u.companyId === activeCompany.id),
+    [state.users, activeCompany.id]
+  );
+
+  const companySellers = useMemo(
+    () =>
+      companyUsers.filter(
+        (u) => u.role === 'VENDEDOR' || u.role === 'GERENTE_FILIAL'
+      ),
+    [companyUsers]
+  );
+
+  const companySuppliers = useMemo(
+    () => state.suppliers.filter((s) => s.companyId === activeCompany.id),
+    [state.suppliers, activeCompany.id]
+  );
+
+  const companyClients = useMemo(
+    () => state.clients.filter((c) => c.companyId === activeCompany.id),
+    [state.clients, activeCompany.id]
+  );
+
+  // Branch-aware product catalog
+  const companyProducts = useMemo(() => {
+    const all = state.products.filter((p) => p.companyId === activeCompany.id);
+    if (!currentUser || currentUser.role === 'ADMIN') return all;
+    if (currentUser.branchId) {
+      return all.filter((p) => !p.branchId || p.branchId === currentUser.branchId);
+    }
+    return all;
+  }, [state.products, activeCompany.id, currentUser]);
+
+  const companyStockMovements = useMemo(() => {
+    const all = state.stockMovements.filter((m) => m.companyId === activeCompany.id);
+    const scoped =
+      currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId
+        ? all.filter((m) => !m.branchId || m.branchId === currentUser.branchId)
+        : all;
+    return scoped.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [state.stockMovements, activeCompany.id, currentUser]);
+
+  const companyInvoices = useMemo(() => {
+    const today = getTodayISO();
+    return state.invoices
+      .filter((inv) => {
+        if (inv.companyId !== activeCompany.id) return false;
+        if (currentUser?.role === 'VENDEDOR') {
+          return inv.sellerId === currentUser.id || inv.branchId === currentUser.branchId;
+        }
+        if (currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId) {
+          return !inv.branchId || inv.branchId === currentUser.branchId;
+        }
+        return true;
+      })
+      .map((inv) => {
+        if (
+          inv.docType === 'FT' &&
+          (inv.status === 'EMITIDA' || inv.status === 'PARCIAL') &&
+          inv.dueDate < today &&
+          inv.paidAmount < inv.totalPayable
+        ) {
+          return { ...inv, status: 'VENCIDA' as InvoiceStatus };
+        }
+        return inv;
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [state.invoices, activeCompany.id, currentUser]);
+
+  const companyReceipts = useMemo(
+    () =>
+      state.receipts
+        .filter((r) => {
+          if (r.companyId !== activeCompany.id) return false;
+          if (currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId) {
+            return !r.branchId || r.branchId === currentUser.branchId;
+          }
+          return true;
+        })
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [state.receipts, activeCompany.id, currentUser]
+  );
+
+  const companyFinancialAccounts = useMemo(() => {
+    const all = (state.financialAccounts || []).filter(
+      (a) => a.companyId === activeCompany.id
+    );
+    if (!currentUser || currentUser.role === 'ADMIN') return all;
+    if (currentUser.branchId) {
+      return all.filter((a) => !a.branchId || a.branchId === currentUser.branchId);
+    }
+    return all;
+  }, [state.financialAccounts, activeCompany.id, currentUser]);
+
+  const companyFinancialTransactions = useMemo(() => {
+    const all = (state.financialTransactions || []).filter(
+      (t) => t.companyId === activeCompany.id
+    );
+    const scoped =
+      currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId
+        ? all.filter((t) => !t.branchId || t.branchId === currentUser.branchId)
+        : all;
+    return scoped.sort((a, b) => {
+      if (b.date !== a.date) return b.date.localeCompare(a.date);
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+  }, [state.financialTransactions, activeCompany.id, currentUser]);
+
+  // Authentication Actions
+  const setupInitialAdmin = async (params: {
+    adminName: string;
+    email: string;
+    password: string;
+    companyName?: string;
+    companyNif?: string;
+    province?: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (hasAdminAccount) {
+      return { ok: false, error: 'Já existe uma conta de Administrador configurada.' };
+    }
+    const cleanEmail = params.email.trim().toLowerCase();
+    if (!cleanEmail || !params.password || params.password.length < 6) {
+      return {
+        ok: false,
+        error: 'Indique um email válido e uma senha com pelo menos 6 caracteres.',
+      };
+    }
+
+    const passwordHash = await hashPassword(params.password);
+    const adminId = `usr-admin-${Date.now()}`;
+    const targetCompanyId = state.companies[0].id;
+
+    const newAdmin: SystemUser = {
+      id: adminId,
+      companyId: targetCompanyId,
+      allowedCompanyIds: state.companies.map((c) => c.id),
+      code: 'ADM-01',
+      name: params.adminName.trim() || 'Administrador',
+      email: cleanEmail,
+      passwordHash,
+      role: 'ADMIN',
+      phone: '',
+      commissionPercent: 0,
+      active: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      activeCompanyId: targetCompanyId,
+      companies: prev.companies.map((c, idx) =>
+        idx === 0
+          ? {
+              ...c,
+              name: params.companyName?.trim() || c.name,
+              nif: params.companyNif?.trim() || c.nif,
+              province: params.province || c.province,
+              email: cleanEmail,
+            }
+          : c
+      ),
+      users: [...prev.users, newAdmin],
+    }));
+
+    setCurrentUser(newAdmin);
+    return { ok: true };
+  };
+
+  const loginWithEmailPassword = async (
+    email: string,
+    password: string
+  ): Promise<{ ok: boolean; user?: SystemUser; error?: string }> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      return { ok: false, error: 'Preencha o email e a senha.' };
+    }
+
+    const found = state.users.find(
+      (u) => u.email.toLowerCase() === cleanEmail
+    );
+    if (!found) {
+      return { ok: false, error: 'Email ou senha incorrectos.' };
+    }
+    if (!found.active) {
+      return {
+        ok: false,
+        error: 'Esta conta de acesso encontra-se desactivada pelo administrador.',
+      };
+    }
+    if (!found.passwordHash) {
+      return {
+        ok: false,
+        error: 'Esta conta ainda não possui senha definida. Peça ao administrador para definir uma senha.',
+      };
+    }
+
+    const valid = await verifyPassword(password, found.passwordHash);
+    if (!valid) {
+      return { ok: false, error: 'Email ou senha incorrectos.' };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      activeCompanyId: found.companyId,
+      activeBranchId:
+        found.branchId ||
+        prev.branches.find((b) => b.companyId === found.companyId)?.id,
+    }));
+    setCurrentUser(found);
+    return { ok: true, user: found };
+  };
+
+  const logout = () => {
+    setCurrentUser(null);
+  };
+
+  // Users / Team CRUD (Admin or Branch Manager)
+  const saveUser = async (
+    payload: SaveUserPayload
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!permissions.canManageBranchesAndTeam) {
+      return { ok: false, error: 'Sem permissão para gerir utilizadores.' };
+    }
+    const cleanEmail = payload.email.trim().toLowerCase();
+    if (!cleanEmail) {
+      return { ok: false, error: 'O email de acesso é obrigatório.' };
+    }
+
+    const duplicate = state.users.find(
+      (u) => u.email.toLowerCase() === cleanEmail && u.id !== payload.id
+    );
+    if (duplicate) {
+      return {
+        ok: false,
+        error: 'Já existe um utilizador registado com este email.',
+      };
+    }
+
+    // Branch manager cannot escalate roles to ADMIN and stays locked to their branch
+    const enforcedRole: UserRole =
+      currentUser?.role === 'GERENTE_FILIAL' && payload.role === 'ADMIN'
+        ? 'FUNCIONARIO'
+        : payload.role;
+    const enforcedBranchId =
+      currentUser?.role === 'GERENTE_FILIAL'
+        ? currentUser.branchId
+        : payload.branchId;
+
+    if (payload.id) {
+      const existing = state.users.find((u) => u.id === payload.id);
+      if (!existing) return { ok: false, error: 'Utilizador não encontrado.' };
+
+      const nextHash =
+        payload.password && payload.password.trim().length > 0
+          ? await hashPassword(payload.password.trim())
+          : existing.passwordHash;
+
+      const updated: SystemUser = {
+        ...existing,
+        code: payload.code.trim() || existing.code,
+        name: payload.name.trim(),
+        email: cleanEmail,
+        passwordHash: nextHash,
+        role: enforcedRole,
+        branchId: enforcedRole === 'ADMIN' ? undefined : enforcedBranchId,
+        phone: payload.phone.trim(),
+        commissionPercent: payload.commissionPercent,
+        active: payload.active,
+      };
+
+      setState((prev) => ({
+        ...prev,
+        users: prev.users.map((u) => (u.id === updated.id ? updated : u)),
+      }));
+      if (currentUser?.id === updated.id) {
+        setCurrentUser(updated);
+      }
+      return { ok: true };
+    }
+
+    if (!payload.password || payload.password.trim().length < 6) {
+      return {
+        ok: false,
+        error: 'Defina uma senha inicial com pelo menos 6 caracteres.',
+      };
+    }
+
+    const passwordHash = await hashPassword(payload.password.trim());
+    const newUser: SystemUser = {
+      id: `usr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      branchId: enforcedRole === 'ADMIN' ? undefined : enforcedBranchId,
+      code: payload.code.trim() || `USR-${companyUsers.length + 1}`,
+      name: payload.name.trim(),
+      email: cleanEmail,
+      passwordHash,
+      role: enforcedRole,
+      phone: payload.phone.trim(),
+      commissionPercent: payload.commissionPercent,
+      active: payload.active,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      users: [newUser, ...prev.users],
+    }));
+    return { ok: true };
+  };
+
+  const deleteUser = (userId: string) => {
+    if (!permissions.canManageBranchesAndTeam) return;
+    if (currentUser?.id === userId) return; // Never delete active logged-in user
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.filter((u) => u.id !== userId),
+    }));
+  };
+
+  // Company & Branch Actions
+  const switchCompany = (companyId: string) => {
+    if (!permissions.canSwitchCompanies) return;
+    setState((prev) => {
+      const nextBranch = prev.branches.find((b) => b.companyId === companyId);
+      return {
+        ...prev,
+        activeCompanyId: companyId,
+        activeBranchId: nextBranch?.id,
+      };
+    });
+  };
+
+  const switchBranch = (branchId: string) => {
+    if (!permissions.canSwitchBranches) return;
+    setState((prev) => ({ ...prev, activeBranchId: branchId }));
+  };
+
+  const updateActiveCompany = (updates: Partial<CompanyProfile>) => {
+    if (!permissions.canAccessCompanySettings) return;
+    setState((prev) => ({
+      ...prev,
+      companies: prev.companies.map((c) =>
+        c.id === prev.activeCompanyId ? { ...c, ...updates } : c
+      ),
+    }));
+  };
+
+  const createNewCompany = (profileInput: Omit<CompanyProfile, 'id' | 'nextNumbers'>) => {
+    if (!permissions.isAdmin) return null;
+    const id = `comp-${Date.now()}`;
+    const newCompany: CompanyProfile = {
+      ...DEFAULT_COMPANY_PROFILE,
+      ...profileInput,
+      id,
+      nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1 },
+    };
+
+    const hqBranch: Branch = {
+      id: `br-${Date.now()}`,
+      companyId: id,
+      code: 'SEDE',
+      name: `Sede ${profileInput.province || 'Luanda'}`,
+      isHeadquarters: true,
+      province: profileInput.province || 'Luanda',
+      municipality: profileInput.municipality || profileInput.province || 'Luanda',
+      address: profileInput.address || '',
+      phone: profileInput.phone || '',
+      email: profileInput.email || '',
+      seriesSuffix: profileInput.invoiceSeries || '2026',
+      active: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    const defaultConsumer: Client = {
+      id: `cli-cf-${Date.now()}`,
+      companyId: id,
+      name: 'Consumidor Final',
+      nif: '999999999',
+      type: 'PARTICULAR',
+      email: '',
+      phone: '',
+      address: profileInput.address || profileInput.province,
+      province: profileInput.province || 'Luanda',
+      city: profileInput.municipality || profileInput.province || 'Luanda',
+      createdAt: new Date().toISOString(),
+    };
+
+    const defaultCashAccount: FinancialAccount = {
+      id: `acc-${Date.now()}`,
+      companyId: id,
+      branchId: hqBranch.id,
+      name: profileInput.bankName
+        ? `${profileInput.bankName.split('—')[0].trim()} — Conta Principal`
+        : 'Caixa Central Principal',
+      type: profileInput.iban ? 'BANCO' : 'CAIXA',
+      bankName: profileInput.bankName || undefined,
+      iban: profileInput.iban || undefined,
+      initialBalance: 0,
+      active: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      activeCompanyId: id,
+      activeBranchId: hqBranch.id,
+      companies: [...prev.companies, newCompany],
+      branches: [...prev.branches, hqBranch],
+      clients: [...prev.clients, defaultConsumer],
+      financialAccounts: [...(prev.financialAccounts || []), defaultCashAccount],
+    }));
+
+    return newCompany;
+  };
+
+  // Branches CRUD
+  const saveBranch = (
+    data: Omit<Branch, 'id' | 'companyId' | 'createdAt'> & { id?: string }
+  ): Branch | null => {
+    if (!permissions.isAdmin) return null;
+    if (data.id) {
+      let updated!: Branch;
+      setState((prev) => ({
+        ...prev,
+        branches: prev.branches.map((b) => {
+          if (b.id === data.id) {
+            updated = { ...b, ...data };
+            return updated;
+          }
+          return data.isHeadquarters && b.companyId === prev.activeCompanyId
+            ? { ...b, isHeadquarters: false }
+            : b;
+        }),
+      }));
+      return updated!;
+    }
+
+    const newBranch: Branch = {
+      ...data,
+      id: `br-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      activeBranchId: prev.activeBranchId || newBranch.id,
+      branches: [
+        ...prev.branches.map((b) =>
+          data.isHeadquarters && b.companyId === prev.activeCompanyId
+            ? { ...b, isHeadquarters: false }
+            : b
+        ),
+        newBranch,
+      ],
+    }));
+
+    return newBranch;
+  };
+
+  const deleteBranch = (branchId: string) => {
+    if (!permissions.isAdmin) return;
+    setState((prev) => {
+      const remaining = prev.branches.filter((b) => b.id !== branchId);
+      const nextActive =
+        prev.activeBranchId === branchId
+          ? remaining.find((b) => b.companyId === prev.activeCompanyId)?.id
+          : prev.activeBranchId;
+      return {
+        ...prev,
+        activeBranchId: nextActive,
+        branches: remaining,
+      };
+    });
+  };
+
+  // Suppliers CRUD
+  const saveSupplier = (
+    data: Omit<Supplier, 'id' | 'companyId' | 'createdAt'> & { id?: string }
+  ): Supplier | null => {
+    if (!permissions.canAccessSuppliers) return null;
+    if (data.id) {
+      let updated!: Supplier;
+      setState((prev) => ({
+        ...prev,
+        suppliers: prev.suppliers.map((s) => {
+          if (s.id === data.id) {
+            updated = { ...s, ...data };
+            return updated;
+          }
+          return s;
+        }),
+      }));
+      return updated!;
+    }
+
+    const newSup: Supplier = {
+      ...data,
+      id: `sup-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      suppliers: [newSup, ...prev.suppliers],
+    }));
+    return newSup;
+  };
+
+  const deleteSupplier = (supplierId: string) => {
+    if (!permissions.canAccessSuppliers) return;
+    setState((prev) => ({
+      ...prev,
+      suppliers: prev.suppliers.filter((s) => s.id !== supplierId),
+    }));
+  };
+
+  // Client Actions
+  const saveClient = (
+    data: Omit<Client, 'id' | 'companyId' | 'createdAt'> & { id?: string }
+  ): Client => {
+    if (data.id) {
+      let updatedClient!: Client;
+      setState((prev) => ({
+        ...prev,
+        clients: prev.clients.map((c) => {
+          if (c.id === data.id) {
+            updatedClient = { ...c, ...data };
+            return updatedClient;
+          }
+          return c;
+        }),
+      }));
+      return updatedClient!;
+    }
+
+    const newClient: Client = {
+      ...data,
+      id: `cli-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      clients: [newClient, ...prev.clients],
+    }));
+    return newClient;
+  };
+
+  const deleteClient = (clientId: string) => {
+    if (!permissions.canManageProducts) return; // Sellers & staff don't delete clients
+    setState((prev) => ({
+      ...prev,
+      clients: prev.clients.filter((c) => c.id !== clientId),
+    }));
+  };
+
+  // Product Actions (STRICTLY BLOCKED for VENDEDOR & FUNCIONARIO; Branch-locked for GERENTE_FILIAL)
+  const saveProduct = (
+    data: Omit<Product, 'id' | 'companyId'> & { id?: string }
+  ): Product | null => {
+    if (!permissions.canManageProducts) {
+      return null;
+    }
+
+    // If GERENTE_FILIAL, force branchId to their own branch
+    const enforcedBranchId =
+      currentUser?.role === 'GERENTE_FILIAL' ? currentUser.branchId : data.branchId;
+
+    if (data.id) {
+      const existing = state.products.find((p) => p.id === data.id);
+      if (
+        currentUser?.role === 'GERENTE_FILIAL' &&
+        existing &&
+        existing.branchId !== currentUser.branchId
+      ) {
+        return null; // Branch managers cannot modify global or other branches' products
+      }
+
+      let updated!: Product;
+      setState((prev) => ({
+        ...prev,
+        products: prev.products.map((p) => {
+          if (p.id === data.id) {
+            updated = { ...p, ...data, branchId: enforcedBranchId };
+            return updated;
+          }
+          return p;
+        }),
+      }));
+      return updated!;
+    }
+
+    const newProd: Product = {
+      ...data,
+      branchId: enforcedBranchId,
+      id: `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+    };
+    setState((prev) => ({
+      ...prev,
+      products: [newProd, ...prev.products],
+    }));
+    return newProd;
+  };
+
+  const deleteProduct = (productId: string) => {
+    if (!permissions.canManageProducts) return;
+    const existing = state.products.find((p) => p.id === productId);
+    if (
+      currentUser?.role === 'GERENTE_FILIAL' &&
+      existing &&
+      existing.branchId !== currentUser.branchId
+    ) {
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      products: prev.products.filter((p) => p.id !== productId),
+    }));
+  };
+
+  // Stock Movement Registration
+  const recordStockMovement = (params: {
+    productId: string;
+    type: StockMovementType;
+    quantity: number;
+    branchId?: string;
+    supplierId?: string;
+    unitCost?: number;
+    reference: string;
+    notes: string;
+    date: string;
+  }) => {
+    if (!permissions.canAdjustStock) return;
+    setState((prev) => {
+      const prod = prev.products.find((p) => p.id === params.productId);
+      if (!prod) return prev;
+
+      const delta =
+        params.type === 'ENTRADA' || params.type === 'DEVOLUCAO'
+          ? Math.abs(params.quantity)
+          : params.type === 'SAIDA' || params.type === 'VENDA'
+          ? -Math.abs(params.quantity)
+          : params.quantity - prod.stockQuantity;
+
+      const previousStock = prod.stockQuantity;
+      const newStock =
+        params.type === 'AJUSTE'
+          ? Math.max(0, params.quantity)
+          : Math.max(0, Number((previousStock + delta).toFixed(2)));
+
+      const branch = prev.branches.find((b) => b.id === params.branchId);
+      const supplier = prev.suppliers.find((s) => s.id === params.supplierId);
+
+      const movement: StockMovement = {
+        id: `mov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        companyId: prev.activeCompanyId,
+        productId: prod.id,
+        productCode: prod.code,
+        productName: prod.name,
+        branchId: branch?.id,
+        branchName: branch?.name,
+        supplierId: supplier?.id,
+        supplierName: supplier?.name,
+        type: params.type,
+        quantityDelta: newStock - previousStock,
+        previousStock,
+        newStock,
+        unitCost: params.unitCost ?? prod.costPrice,
+        reference: params.reference || 'MOV-MANUAL',
+        notes: params.notes,
+        date: params.date,
+        createdAt: new Date().toISOString(),
+      };
+
+      return {
+        ...prev,
+        products: prev.products.map((p) =>
+          p.id === prod.id
+            ? {
+                ...p,
+                trackStock: true,
+                stockQuantity: newStock,
+                costPrice:
+                  params.type === 'ENTRADA' && params.unitCost !== undefined && params.unitCost > 0
+                    ? params.unitCost
+                    : p.costPrice,
+              }
+            : p
+        ),
+        stockMovements: [movement, ...prev.stockMovements],
+      };
+    });
+  };
+
+  // Invoice Actions
+  const createInvoice = (payload: CreateInvoicePayload): Invoice => {
+    const client =
+      state.clients.find((c) => c.id === payload.clientId) ?? {
+        id: 'unknown',
+        companyId: activeCompany.id,
+        name: 'Consumidor Final',
+        nif: '999999999',
+        type: 'PARTICULAR' as const,
+        email: '',
+        phone: '',
+        address: activeCompany.province,
+        province: activeCompany.province,
+        city: activeCompany.municipality || activeCompany.province,
+        createdAt: new Date().toISOString(),
+      };
+
+    const effectiveBranchId =
+      currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId
+        ? currentUser.branchId
+        : payload.branchId;
+    const branch =
+      state.branches.find((b) => b.id === effectiveBranchId) ?? activeBranch;
+
+    const effectiveSellerId =
+      currentUser?.role === 'VENDEDOR' ? currentUser.id : payload.sellerId;
+    const seller = state.users.find((u) => u.id === effectiveSellerId);
+
+    const docNumber = activeCompany.nextNumbers[payload.docType] ?? 1;
+    const series =
+      branch?.seriesSuffix ||
+      activeCompany.invoiceSeries ||
+      String(new Date().getFullYear());
+    const fullNumber = `${payload.docType} ${series}/${docNumber}`;
+
+    const subtotalGross = payload.lines.reduce((sum, l) => sum + l.grossTotal, 0);
+    const totalDiscount = payload.lines.reduce((sum, l) => sum + l.discountAmount, 0);
+    const taxableBase = payload.lines.reduce((sum, l) => sum + l.taxableBase, 0);
+    const totalTax = payload.lines.reduce((sum, l) => sum + l.taxAmount, 0);
+    const withholdingTaxAmount = Number(
+      ((taxableBase * (payload.withholdingTaxRate || 0)) / 100).toFixed(2)
+    );
+    const totalPayable = Number(
+      (taxableBase + totalTax - withholdingTaxAmount).toFixed(2)
+    );
+
+    const isPaidImmediately = payload.docType === 'FR' && !payload.asDraft;
+    const status: InvoiceStatus = payload.asDraft
+      ? 'RASCUNHO'
+      : isPaidImmediately
+      ? 'PAGA'
+      : 'EMITIDA';
+
+    const hashCode = computeHashCode(
+      `${activeCompany.nif}|${fullNumber}|${payload.issueDate}|${totalPayable.toFixed(2)}`
+    );
+
+    const newInvoice: Invoice = {
+      id: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      branchId: branch?.id,
+      branchName: branch?.name,
+      sellerId: seller?.id,
+      sellerName: seller?.name || currentUser?.name,
+      docType: payload.docType,
+      series,
+      number: docNumber,
+      fullNumber,
+      issueDate: payload.issueDate,
+      dueDate: payload.dueDate,
+      clientId: client.id,
+      clientSnapshot: {
+        name: client.name,
+        nif: client.nif,
+        address: client.address,
+        province: client.province,
+        city: client.city,
+        phone: client.phone,
+        email: client.email,
+      },
+      lines: payload.lines,
+      currency: 'AOA',
+      subtotalGross,
+      totalDiscount,
+      taxableBase,
+      totalTax,
+      withholdingTaxRate: payload.withholdingTaxRate,
+      withholdingTaxAmount,
+      totalPayable,
+      paidAmount: isPaidImmediately ? totalPayable : 0,
+      status,
+      paymentMethod: payload.paymentMethod,
+      referenceDocNumber: payload.referenceDocNumber,
+      reason: payload.reason,
+      notes: payload.notes,
+      hashCode,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => {
+      let updatedProducts = prev.products;
+      const newMovements: StockMovement[] = [];
+
+      const affectsStock =
+        !payload.asDraft &&
+        (payload.docType === 'FT' || payload.docType === 'FR' || payload.docType === 'NC');
+
+      if (affectsStock) {
+        const direction = payload.docType === 'NC' ? 1 : -1;
+        updatedProducts = prev.products.map((prod) => {
+          if (!prod.trackStock) return prod;
+          const matchingQty = payload.lines
+            .filter((l) => l.productId === prod.id)
+            .reduce((sum, l) => sum + l.quantity, 0);
+          if (matchingQty <= 0) return prod;
+
+          const prevStock = prod.stockQuantity;
+          const nextStock = Math.max(0, Number((prevStock + direction * matchingQty).toFixed(2)));
+
+          newMovements.push({
+            id: `mov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            companyId: prev.activeCompanyId,
+            productId: prod.id,
+            productCode: prod.code,
+            productName: prod.name,
+            branchId: branch?.id,
+            branchName: branch?.name,
+            type: payload.docType === 'NC' ? 'DEVOLUCAO' : 'VENDA',
+            quantityDelta: nextStock - prevStock,
+            previousStock: prevStock,
+            newStock: nextStock,
+            reference: fullNumber,
+            notes:
+              payload.docType === 'NC'
+                ? `Reposição de stock por Nota de Crédito ${fullNumber}.`
+                : `Saída automática por emissão de ${fullNumber}.`,
+            date: payload.issueDate,
+            createdAt: new Date().toISOString(),
+          });
+
+          return { ...prod, stockQuantity: nextStock };
+        });
+      }
+
+      // Auto-sync immediate FR payment into Financial Transactions
+      let nextFinTransactions = prev.financialTransactions || [];
+      if (isPaidImmediately && totalPayable > 0) {
+        const companyAccs = (prev.financialAccounts || []).filter(
+          (a) => a.companyId === prev.activeCompanyId && a.active
+        );
+        const preferredType: FinancialAccountType =
+          payload.paymentMethod === 'NUMERARIO'
+            ? 'CAIXA'
+            : payload.paymentMethod === 'TPA' || payload.paymentMethod === 'MULTICAIXA'
+            ? 'TPA_MULTICAIXA'
+            : 'BANCO';
+        const matchedAccount =
+          companyAccs.find(
+            (a) => a.type === preferredType && (!branch || !a.branchId || a.branchId === branch.id)
+          ) ??
+          companyAccs.find((a) => !branch || !a.branchId || a.branchId === branch.id) ??
+          companyAccs[0];
+
+        if (matchedAccount) {
+          const finEntry: FinancialTransaction = {
+            id: `fin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            companyId: prev.activeCompanyId,
+            branchId: branch?.id,
+            branchName: branch?.name,
+            accountId: matchedAccount.id,
+            accountName: matchedAccount.name,
+            type: 'RECEITA',
+            category: 'VENDAS_RECEBIMENTOS',
+            description: `Venda Imediata ${fullNumber}`,
+            entityName: client.name,
+            invoiceId: newInvoice.id,
+            amount: totalPayable,
+            date: payload.issueDate,
+            status: 'PAGO',
+            paymentMethod: payload.paymentMethod,
+            reference: fullNumber,
+            createdAt: new Date().toISOString(),
+          };
+          nextFinTransactions = [finEntry, ...nextFinTransactions];
+        }
+      }
+
+      return {
+        ...prev,
+        products: updatedProducts,
+        stockMovements: [...newMovements, ...prev.stockMovements],
+        invoices: [newInvoice, ...prev.invoices],
+        financialTransactions: nextFinTransactions,
+        companies: prev.companies.map((c) =>
+          c.id === prev.activeCompanyId
+            ? {
+                ...c,
+                nextNumbers: {
+                  ...c.nextNumbers,
+                  [payload.docType]: docNumber + 1,
+                },
+              }
+            : c
+        ),
+      };
+    });
+
+    return newInvoice;
+  };
+
+  const finalizeDraftInvoice = (invoiceId: string) => {
+    setState((prev) => ({
+      ...prev,
+      invoices: prev.invoices.map((inv) => {
+        if (inv.id !== invoiceId || inv.status !== 'RASCUNHO') return inv;
+        const isFR = inv.docType === 'FR';
+        return {
+          ...inv,
+          status: isFR ? 'PAGA' : 'EMITIDA',
+          paidAmount: isFR ? inv.totalPayable : inv.paidAmount,
+        };
+      }),
+    }));
+  };
+
+  const cancelInvoice = (invoiceId: string, reason: string) => {
+    setState((prev) => ({
+      ...prev,
+      invoices: prev.invoices.map((inv) =>
+        inv.id === invoiceId
+          ? {
+              ...inv,
+              status: 'ANULADA',
+              reason: reason || 'Anulado a pedido do emitente',
+            }
+          : inv
+      ),
+    }));
+  };
+
+  // Receipt Actions
+  const issueReceipt = (params: {
+    invoiceId: string;
+    amount: number;
+    issueDate: string;
+    paymentMethod: PaymentMethod;
+    reference: string;
+    notes: string;
+  }): Receipt | null => {
+    const targetInv = state.invoices.find((i) => i.id === params.invoiceId);
+    if (!targetInv) return null;
+
+    const rcNum = activeCompany.nextNumbers.RC ?? 1;
+    const series = activeCompany.invoiceSeries || String(new Date().getFullYear());
+    const fullNumber = `RC ${series}/${rcNum}`;
+
+    const newReceipt: Receipt = {
+      id: `rc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      branchId: targetInv.branchId,
+      series,
+      number: rcNum,
+      fullNumber,
+      invoiceId: targetInv.id,
+      invoiceFullNumber: targetInv.fullNumber,
+      clientId: targetInv.clientId,
+      clientName: targetInv.clientSnapshot.name,
+      clientNif: targetInv.clientSnapshot.nif,
+      issueDate: params.issueDate,
+      amount: params.amount,
+      paymentMethod: params.paymentMethod,
+      reference: params.reference,
+      notes: params.notes,
+      createdAt: new Date().toISOString(),
+    };
+
+    const newPaid = Math.min(
+      targetInv.totalPayable,
+      Number((targetInv.paidAmount + params.amount).toFixed(2))
+    );
+    const newStatus: InvoiceStatus =
+      newPaid >= targetInv.totalPayable - 0.01 ? 'PAGA' : 'PARCIAL';
+
+    setState((prev) => {
+      const companyAccs = (prev.financialAccounts || []).filter(
+        (a) => a.companyId === prev.activeCompanyId && a.active
+      );
+      const preferredType: FinancialAccountType =
+        params.paymentMethod === 'NUMERARIO'
+          ? 'CAIXA'
+          : params.paymentMethod === 'TPA' || params.paymentMethod === 'MULTICAIXA'
+          ? 'TPA_MULTICAIXA'
+          : 'BANCO';
+      const matchedAccount =
+        companyAccs.find(
+          (a) =>
+            a.type === preferredType &&
+            (!targetInv.branchId || !a.branchId || a.branchId === targetInv.branchId)
+        ) ??
+        companyAccs.find(
+          (a) => !targetInv.branchId || !a.branchId || a.branchId === targetInv.branchId
+        ) ??
+        companyAccs[0];
+
+      let nextFinTransactions = prev.financialTransactions || [];
+      if (matchedAccount && params.amount > 0) {
+        const finEntry: FinancialTransaction = {
+          id: `fin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          companyId: prev.activeCompanyId,
+          branchId: targetInv.branchId,
+          branchName: targetInv.branchName,
+          accountId: matchedAccount.id,
+          accountName: matchedAccount.name,
+          type: 'RECEITA',
+          category: 'VENDAS_RECEBIMENTOS',
+          description: `Recebimento ${fullNumber} (Ref. ${targetInv.fullNumber})`,
+          entityName: targetInv.clientSnapshot.name,
+          invoiceId: targetInv.id,
+          amount: params.amount,
+          date: params.issueDate,
+          status: 'PAGO',
+          paymentMethod: params.paymentMethod,
+          reference: params.reference || fullNumber,
+          notes: params.notes || undefined,
+          createdAt: new Date().toISOString(),
+        };
+        nextFinTransactions = [finEntry, ...nextFinTransactions];
+      }
+
+      return {
+        ...prev,
+        receipts: [newReceipt, ...prev.receipts],
+        financialTransactions: nextFinTransactions,
+        invoices: prev.invoices.map((inv) =>
+          inv.id === targetInv.id
+            ? {
+                ...inv,
+                paidAmount: newPaid,
+                status: newStatus,
+              }
+            : inv
+        ),
+        companies: prev.companies.map((c) =>
+          c.id === prev.activeCompanyId
+            ? {
+                ...c,
+                nextNumbers: {
+                  ...c.nextNumbers,
+                  RC: rcNum + 1,
+                },
+              }
+            : c
+        ),
+      };
+    });
+
+    return newReceipt;
+  };
+
+  // Financial Management Actions (Accounts, Transactions, Settlements)
+  const saveFinancialAccount = (
+    data: Omit<FinancialAccount, 'id' | 'companyId' | 'createdAt'> & { id?: string }
+  ): FinancialAccount | null => {
+    if (!permissions.canAccessFinance) return null;
+    const enforcedBranchId =
+      currentUser?.role === 'GERENTE_FILIAL' ? currentUser.branchId : data.branchId;
+
+    if (data.id) {
+      let updated!: FinancialAccount;
+      setState((prev) => ({
+        ...prev,
+        financialAccounts: (prev.financialAccounts || []).map((a) => {
+          if (a.id === data.id) {
+            updated = { ...a, ...data, branchId: enforcedBranchId };
+            return updated;
+          }
+          return a;
+        }),
+      }));
+      return updated!;
+    }
+
+    const newAcc: FinancialAccount = {
+      ...data,
+      branchId: enforcedBranchId,
+      id: `acc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      financialAccounts: [...(prev.financialAccounts || []), newAcc],
+    }));
+    return newAcc;
+  };
+
+  const deleteFinancialAccount = (accountId: string) => {
+    if (!permissions.canAccessFinance) return;
+    setState((prev) => ({
+      ...prev,
+      financialAccounts: (prev.financialAccounts || []).filter((a) => a.id !== accountId),
+    }));
+  };
+
+  const saveFinancialTransaction = (
+    data: Omit<
+      FinancialTransaction,
+      'id' | 'companyId' | 'branchName' | 'accountName' | 'createdAt'
+    > & { id?: string }
+  ): FinancialTransaction | null => {
+    if (!permissions.canAccessFinance) return null;
+
+    const enforcedBranchId =
+      currentUser?.role === 'GERENTE_FILIAL' ? currentUser.branchId : data.branchId;
+    const branch = state.branches.find((b) => b.id === enforcedBranchId);
+    const account = (state.financialAccounts || []).find((a) => a.id === data.accountId);
+
+    if (data.id) {
+      let updated!: FinancialTransaction;
+      setState((prev) => ({
+        ...prev,
+        financialTransactions: (prev.financialTransactions || []).map((t) => {
+          if (t.id === data.id) {
+            updated = {
+              ...t,
+              ...data,
+              branchId: enforcedBranchId,
+              branchName: branch?.name,
+              accountName: account?.name || t.accountName,
+            };
+            return updated;
+          }
+          return t;
+        }),
+      }));
+      return updated!;
+    }
+
+    const newTx: FinancialTransaction = {
+      ...data,
+      id: `fin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      branchId: enforcedBranchId,
+      branchName: branch?.name,
+      accountName: account?.name || 'Conta Financeira',
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      financialTransactions: [newTx, ...(prev.financialTransactions || [])],
+    }));
+    return newTx;
+  };
+
+  const settleFinancialTransaction = (params: {
+    transactionId: string;
+    accountId: string;
+    paymentMethod: PaymentMethod;
+    reference: string;
+    date: string;
+  }) => {
+    if (!permissions.canAccessFinance) return;
+    const account = (state.financialAccounts || []).find((a) => a.id === params.accountId);
+    setState((prev) => ({
+      ...prev,
+      financialTransactions: (prev.financialTransactions || []).map((t) =>
+        t.id === params.transactionId
+          ? {
+              ...t,
+              status: 'PAGO' as FinancialTransactionStatus,
+              accountId: params.accountId || t.accountId,
+              accountName: account?.name || t.accountName,
+              paymentMethod: params.paymentMethod,
+              reference: params.reference || t.reference,
+              date: params.date || t.date,
+            }
+          : t
+      ),
+    }));
+  };
+
+  const deleteFinancialTransaction = (transactionId: string) => {
+    if (!permissions.canAccessFinance) return;
+    setState((prev) => ({
+      ...prev,
+      financialTransactions: (prev.financialTransactions || []).filter(
+        (t) => t.id !== transactionId
+      ),
+    }));
+  };
+
+  // Backup / Reset Utilities
+  const exportFullBackupJson = () => JSON.stringify(state, null, 2);
+
+  const importFullBackupJson = (jsonText: string): boolean => {
+    if (!permissions.isAdmin) return false;
+    try {
+      const parsed = JSON.parse(jsonText) as BillingStoreState;
+      if (
+        !parsed ||
+        !Array.isArray(parsed.companies) ||
+        parsed.companies.length === 0 ||
+        !Array.isArray(parsed.invoices)
+      ) {
+        return false;
+      }
+      setState({
+        ...parsed,
+        financialAccounts: Array.isArray(parsed.financialAccounts)
+          ? parsed.financialAccounts
+          : [],
+        financialTransactions: Array.isArray(parsed.financialTransactions)
+          ? parsed.financialTransactions
+          : [],
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const resetToDemoData = () => {
+    if (!permissions.isAdmin) return;
+    const fresh = createInitialSeedState();
+    setState({
+      ...fresh,
+      users: state.users, // preserve registered user accounts on reset
+    });
+  };
+
+  const clearCompanyDocuments = () => {
+    if (!permissions.isAdmin) return;
+    setState((prev) => ({
+      ...prev,
+      invoices: prev.invoices.filter((i) => i.companyId !== prev.activeCompanyId),
+      receipts: prev.receipts.filter((r) => r.companyId !== prev.activeCompanyId),
+      stockMovements: prev.stockMovements.filter((m) => m.companyId !== prev.activeCompanyId),
+      financialTransactions: (prev.financialTransactions || []).filter(
+        (t) => t.companyId !== prev.activeCompanyId
+      ),
+      companies: prev.companies.map((c) =>
+        c.id === prev.activeCompanyId
+          ? {
+              ...c,
+              nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1 },
+            }
+          : c
+      ),
+    }));
+  };
+
+  return {
+    state,
+    currentUser,
+    hasAdminAccount,
+    permissions,
+    activeCompany,
+    activeBranch,
+    companies: availableCompanies,
+    branches: companyBranches,
+    users: companyUsers,
+    sellers: companySellers,
+    suppliers: companySuppliers,
+    clients: companyClients,
+    products: companyProducts,
+    allCompanyProducts: state.products.filter((p) => p.companyId === activeCompany.id),
+    stockMovements: companyStockMovements,
+    invoices: companyInvoices,
+    receipts: companyReceipts,
+    financialAccounts: companyFinancialAccounts,
+    financialTransactions: companyFinancialTransactions,
+    setupInitialAdmin,
+    loginWithEmailPassword,
+    logout,
+    saveUser,
+    deleteUser,
+    switchCompany,
+    switchBranch,
+    updateActiveCompany,
+    createNewCompany,
+    saveBranch,
+    deleteBranch,
+    saveSupplier,
+    deleteSupplier,
+    saveClient,
+    deleteClient,
+    saveProduct,
+    deleteProduct,
+    recordStockMovement,
+    createInvoice,
+    finalizeDraftInvoice,
+    cancelInvoice,
+    issueReceipt,
+    saveFinancialAccount,
+    deleteFinancialAccount,
+    saveFinancialTransaction,
+    settleFinancialTransaction,
+    deleteFinancialTransaction,
+    exportFullBackupJson,
+    importFullBackupJson,
+    resetToDemoData,
+    clearCompanyDocuments,
+  };
+}

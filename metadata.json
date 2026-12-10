@@ -1,0 +1,6 @@
+{
+  "name": "BA FACTURA",
+  "description": "Software de facturação e gestão fiscal para empresas angolanas com emissão de faturas AGT, cálculo de IVA, retenção na fonte e exportação SAF-T (AO).",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

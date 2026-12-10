@@ -1,0 +1,329 @@
+export type TaxRegime = 'GERAL' | 'SIMPLIFICADO' | 'EXCLUSAO';
+
+export type InvoiceDocType = 'FT' | 'FR' | 'FP' | 'NC' | 'ND';
+
+export type InvoiceStatus =
+  | 'EMITIDA'
+  | 'PAGA'
+  | 'PARCIAL'
+  | 'VENCIDA'
+  | 'ANULADA'
+  | 'RASCUNHO';
+
+export type PaymentMethod =
+  | 'MULTICAIXA'
+  | 'TRANSFERENCIA'
+  | 'TPA'
+  | 'NUMERARIO'
+  | 'CHEQUE';
+
+export type UnitOfMeasure = 'UN' | 'HR' | 'DIA' | 'MES' | 'KG' | 'LT' | 'M2' | 'CX' | 'SERV';
+
+export type ProductType = 'P' | 'S'; // P = Produto, S = Serviço (SAF-T AO)
+
+export type UserRole = 'ADMIN' | 'GERENTE_FILIAL' | 'VENDEDOR' | 'FUNCIONARIO';
+
+export interface SystemUser {
+  id: string;
+  companyId: string; // Empty or '*' only if multi-company global admin, otherwise primary company
+  allowedCompanyIds?: string[]; // For ADMIN managing multiple companies
+  branchId?: string; // Assigned branch for GERENTE_FILIAL, VENDEDOR, FUNCIONARIO
+  code: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  role: UserRole;
+  phone: string;
+  commissionPercent: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface CompanyProfile {
+  id: string;
+  name: string;
+  nif: string;
+  taxRegime: TaxRegime;
+  conservatoria: string;
+  matricula: string;
+  capitalSocial: string;
+  province: string;
+  municipality: string;
+  address: string;
+  phone: string;
+  email: string;
+  website: string;
+  bankName: string;
+  iban: string;
+  bankAccount: string;
+  invoiceSeries: string;
+  defaultPaymentDays: number;
+  defaultNotes: string;
+  logoDataUrl?: string;
+  nextNumbers: {
+    FT: number;
+    FR: number;
+    FP: number;
+    NC: number;
+    ND: number;
+    RC: number;
+  };
+}
+
+export interface Branch {
+  id: string;
+  companyId: string;
+  code: string;
+  name: string;
+  isHeadquarters: boolean;
+  province: string;
+  municipality: string;
+  address: string;
+  phone: string;
+  email: string;
+  seriesSuffix: string;
+  managerName?: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface Supplier {
+  id: string;
+  companyId: string;
+  name: string;
+  nif: string;
+  category: string;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  province: string;
+  address: string;
+  bankName: string;
+  iban: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface Client {
+  id: string;
+  companyId: string;
+  name: string;
+  nif: string;
+  type: 'EMPRESA' | 'PARTICULAR';
+  email: string;
+  phone: string;
+  address: string;
+  province: string;
+  city: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface Product {
+  id: string;
+  companyId: string;
+  branchId?: string; // undefined = Global (all branches), set = exclusive to that Branch
+  code: string;
+  name: string;
+  description: string;
+  type: ProductType;
+  unit: UnitOfMeasure;
+  unitPrice: number;
+  costPrice: number;
+  taxRate: number; // 14, 7, 5, 2, 0
+  exemptionCode?: string; // Mandatory when taxRate === 0
+  trackStock: boolean;
+  stockQuantity: number;
+  minStock: number;
+  supplierId?: string;
+  active: boolean;
+}
+
+export type StockMovementType = 'ENTRADA' | 'SAIDA' | 'VENDA' | 'DEVOLUCAO' | 'AJUSTE';
+
+export interface StockMovement {
+  id: string;
+  companyId: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  branchId?: string;
+  branchName?: string;
+  supplierId?: string;
+  supplierName?: string;
+  type: StockMovementType;
+  quantityDelta: number;
+  previousStock: number;
+  newStock: number;
+  unitCost?: number;
+  reference: string;
+  notes: string;
+  date: string;
+  createdAt: string;
+}
+
+export interface InvoiceLine {
+  id: string;
+  productId?: string;
+  code: string;
+  description: string;
+  type: ProductType;
+  unit: UnitOfMeasure;
+  quantity: number;
+  unitPrice: number;
+  discountPercent: number;
+  taxRate: number;
+  exemptionCode?: string;
+  grossTotal: number;
+  discountAmount: number;
+  taxableBase: number;
+  taxAmount: number;
+  total: number;
+}
+
+export interface ClientSnapshot {
+  name: string;
+  nif: string;
+  address: string;
+  province: string;
+  city: string;
+  phone: string;
+  email: string;
+}
+
+export interface Invoice {
+  id: string;
+  companyId: string;
+  branchId?: string;
+  branchName?: string;
+  sellerId?: string;
+  sellerName?: string;
+  docType: InvoiceDocType;
+  series: string;
+  number: number;
+  fullNumber: string;
+  issueDate: string;
+  dueDate: string;
+  clientId: string;
+  clientSnapshot: ClientSnapshot;
+  lines: InvoiceLine[];
+  currency: 'AOA';
+  subtotalGross: number;
+  totalDiscount: number;
+  taxableBase: number;
+  totalTax: number;
+  withholdingTaxRate: number;
+  withholdingTaxAmount: number;
+  totalPayable: number;
+  paidAmount: number;
+  status: InvoiceStatus;
+  paymentMethod: PaymentMethod;
+  referenceDocNumber?: string;
+  reason?: string;
+  notes: string;
+  hashCode: string;
+  createdAt: string;
+}
+
+export interface Receipt {
+  id: string;
+  companyId: string;
+  branchId?: string;
+  series: string;
+  number: number;
+  fullNumber: string;
+  invoiceId: string;
+  invoiceFullNumber: string;
+  clientId: string;
+  clientName: string;
+  clientNif: string;
+  issueDate: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  reference: string;
+  notes: string;
+  createdAt: string;
+}
+
+export type FinancialAccountType = 'BANCO' | 'CAIXA' | 'TPA_MULTICAIXA';
+
+export interface FinancialAccount {
+  id: string;
+  companyId: string;
+  branchId?: string;
+  name: string;
+  type: FinancialAccountType;
+  bankName?: string;
+  iban?: string;
+  initialBalance: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export type FinancialTransactionType = 'RECEITA' | 'DESPESA';
+
+export type FinancialTransactionStatus = 'PAGO' | 'PENDENTE';
+
+export type FinancialCategory =
+  | 'VENDAS_RECEBIMENTOS'
+  | 'OUTRAS_RECEITAS'
+  | 'FORNECEDORES'
+  | 'SALARIOS'
+  | 'RENDA_ENERGIA'
+  | 'IMPOSTOS_AGT'
+  | 'LOGISTICA'
+  | 'SERVICOS_TERCEIROS'
+  | 'MARKETING'
+  | 'OUTRAS_DESPESAS';
+
+export interface FinancialTransaction {
+  id: string;
+  companyId: string;
+  branchId?: string;
+  branchName?: string;
+  accountId: string;
+  accountName: string;
+  type: FinancialTransactionType;
+  category: FinancialCategory;
+  description: string;
+  entityName?: string;
+  supplierId?: string;
+  invoiceId?: string;
+  amount: number;
+  date: string;
+  dueDate?: string;
+  status: FinancialTransactionStatus;
+  paymentMethod: PaymentMethod;
+  reference: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface BillingStoreState {
+  activeCompanyId: string;
+  activeBranchId?: string;
+  companies: CompanyProfile[];
+  users: SystemUser[];
+  branches: Branch[];
+  suppliers: Supplier[];
+  clients: Client[];
+  products: Product[];
+  stockMovements: StockMovement[];
+  invoices: Invoice[];
+  receipts: Receipt[];
+  financialAccounts: FinancialAccount[];
+  financialTransactions: FinancialTransaction[];
+}
+
+export type ActiveRoute =
+  | 'dashboard'
+  | 'invoices'
+  | 'receipts'
+  | 'finance'
+  | 'clients'
+  | 'products'
+  | 'stock'
+  | 'suppliers'
+  | 'branches_sellers'
+  | 'saft'
+  | 'settings';
