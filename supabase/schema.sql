@@ -345,6 +345,20 @@ set search_path = public
 as $$
 declare
   assigned_role text;
+  v_full_name text;
+  v_phone text;
+  v_company_id text;
+  v_branch_id text;
+  v_company_name text;
+  v_company_nif text;
+  v_tax_regime text;
+  v_province text;
+  v_municipality text;
+  v_address text;
+  v_company_phone text;
+  v_company_email text;
+  v_series text;
+  v_now_iso text;
 begin
   if lower(coalesce(new.email, '')) = 'bernardoariano@gmail.com' then
     assigned_role := 'SUPER_ADMIN';
@@ -352,18 +366,144 @@ begin
     assigned_role := 'ADMIN';
   end if;
 
-  insert into public.user_profiles (id, email, full_name, role)
+  v_full_name := coalesce(
+    nullif(trim(coalesce(new.raw_user_meta_data ->> 'full_name', '')), ''),
+    split_part(coalesce(new.email, 'Administrador'), '@', 1)
+  );
+  v_phone := trim(coalesce(new.raw_user_meta_data ->> 'phone', ''));
+  v_company_id := nullif(trim(coalesce(new.raw_user_meta_data ->> 'assigned_company_id', '')), '');
+  v_branch_id := case when v_company_id is not null then 'br-' || v_company_id else null end;
+
+  insert into public.user_profiles (id, email, full_name, role, phone, active_company_id, active_branch_id)
   values (
     new.id,
     coalesce(new.email, ''),
-    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(coalesce(new.email, 'Administrador'), '@', 1)),
-    assigned_role
+    v_full_name,
+    assigned_role,
+    v_phone,
+    case when assigned_role = 'SUPER_ADMIN' then null else v_company_id end,
+    case when assigned_role = 'SUPER_ADMIN' then null else v_branch_id end
   )
   on conflict (id) do update
     set role = case
       when lower(coalesce(excluded.email, '')) = 'bernardoariano@gmail.com' then 'SUPER_ADMIN'
       else public.user_profiles.role
+    end,
+    active_company_id = coalesce(public.user_profiles.active_company_id, excluded.active_company_id),
+    active_branch_id = coalesce(public.user_profiles.active_branch_id, excluded.active_branch_id);
+
+  -- Quando criado pelo Super Administrador, associa automaticamente a empresa e a sede ao novo Administrador
+  if assigned_role <> 'SUPER_ADMIN' and v_company_id is not null then
+    begin
+      v_company_name := trim(coalesce(new.raw_user_meta_data ->> 'company_name', ''));
+      v_company_nif := trim(coalesce(new.raw_user_meta_data ->> 'company_nif', ''));
+      v_tax_regime := upper(trim(coalesce(new.raw_user_meta_data ->> 'company_tax_regime', 'GERAL')));
+      if v_tax_regime not in ('GERAL', 'SIMPLIFICADO', 'EXCLUSAO') then
+        v_tax_regime := 'GERAL';
+      end if;
+      v_province := coalesce(nullif(trim(coalesce(new.raw_user_meta_data ->> 'company_province', '')), ''), 'Luanda');
+      v_municipality := coalesce(nullif(trim(coalesce(new.raw_user_meta_data ->> 'company_municipality', '')), ''), v_province);
+      v_address := trim(coalesce(new.raw_user_meta_data ->> 'company_address', v_province));
+      v_company_phone := trim(coalesce(new.raw_user_meta_data ->> 'company_phone', v_phone));
+      v_company_email := coalesce(nullif(trim(coalesce(new.raw_user_meta_data ->> 'company_email', '')), ''), coalesce(new.email, ''));
+      v_series := coalesce(nullif(trim(coalesce(new.raw_user_meta_data ->> 'company_invoice_series', '')), ''), to_char(timezone('utc', now()), 'YYYY'));
+      v_now_iso := to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
+
+      if char_length(v_company_name) > 0 and char_length(v_company_nif) >= 5 then
+        insert into public.companies (owner_id, id, name, nif, tax_regime, province, payload)
+        values (
+          new.id,
+          v_company_id,
+          v_company_name,
+          v_company_nif,
+          v_tax_regime,
+          v_province,
+          jsonb_build_object(
+            'id', v_company_id,
+            'name', v_company_name,
+            'nif', v_company_nif,
+            'taxRegime', v_tax_regime,
+            'conservatoria', coalesce(new.raw_user_meta_data ->> 'company_conservatoria', ''),
+            'matricula', coalesce(new.raw_user_meta_data ->> 'company_matricula', ''),
+            'capitalSocial', coalesce(new.raw_user_meta_data ->> 'company_capital_social', ''),
+            'province', v_province,
+            'municipality', v_municipality,
+            'address', v_address,
+            'phone', v_company_phone,
+            'email', v_company_email,
+            'website', '',
+            'bankName', coalesce(new.raw_user_meta_data ->> 'company_bank_name', ''),
+            'iban', coalesce(new.raw_user_meta_data ->> 'company_iban', ''),
+            'bankAccount', '',
+            'invoiceSeries', v_series,
+            'defaultPaymentDays', coalesce((new.raw_user_meta_data ->> 'company_default_payment_days')::int, 15),
+            'defaultNotes', coalesce(new.raw_user_meta_data ->> 'company_default_notes', 'Pagamento por transferência bancária para o IBAN indicado.'),
+            'nextNumbers', jsonb_build_object('FT', 1, 'FR', 1, 'FP', 1, 'NC', 1, 'ND', 1, 'RC', 1, 'GR', 1)
+          )
+        )
+        on conflict (owner_id, id) do nothing;
+
+        insert into public.branches (owner_id, id, company_id, code, name, is_headquarters, province, active, payload)
+        values (
+          new.id,
+          v_branch_id,
+          v_company_id,
+          'SEDE',
+          'Sede ' || v_province,
+          true,
+          v_province,
+          true,
+          jsonb_build_object(
+            'id', v_branch_id,
+            'companyId', v_company_id,
+            'code', 'SEDE',
+            'name', 'Sede ' || v_province,
+            'isHeadquarters', true,
+            'province', v_province,
+            'municipality', v_municipality,
+            'address', v_address,
+            'phone', v_company_phone,
+            'email', v_company_email,
+            'seriesSuffix', v_series,
+            'active', true,
+            'createdAt', v_now_iso
+          )
+        )
+        on conflict (owner_id, id) do nothing;
+
+        insert into public.team_members (owner_id, id, company_id, branch_id, code, name, email, role, active, payload)
+        values (
+          new.id,
+          'usr-adm-' || new.id::text,
+          v_company_id,
+          null,
+          'ADM-01',
+          v_full_name,
+          lower(coalesce(new.email, '')),
+          'ADMIN',
+          true,
+          jsonb_build_object(
+            'id', 'usr-adm-' || new.id::text,
+            'companyId', v_company_id,
+            'code', 'ADM-01',
+            'name', v_full_name,
+            'email', lower(coalesce(new.email, '')),
+            'passwordHash', '',
+            'role', 'ADMIN',
+            'phone', v_phone,
+            'commissionPercent', 0,
+            'active', true,
+            'createdAt', v_now_iso
+          )
+        )
+        on conflict (owner_id, id) do nothing;
+      end if;
+    exception when others then
+      -- Nunca bloqueia o registo de autenticação caso algum metadado opcional falhe
+      null;
     end;
+  end if;
+
   return new;
 end;
 $$;

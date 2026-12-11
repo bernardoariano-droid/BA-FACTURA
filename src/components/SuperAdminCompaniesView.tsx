@@ -7,6 +7,8 @@ import {
   Database,
   Download,
   Edit3,
+  Eye,
+  EyeOff,
   KeyRound,
   Mail,
   MapPin,
@@ -32,10 +34,10 @@ import {
 } from '../data/angolaConstants';
 import type {
   CloudSyncState,
+  CreateCompanyResult,
   SaveCompanyAdminPayload,
 } from '../hooks/useBillingStore';
 import type { CompanyProfile, SystemUser, TaxRegime } from '../types/billing';
-import { hashPassword } from '../utils/authCrypto';
 import { triggerFileDownload, validateAngolanNif } from '../utils/formatters';
 
 interface SuperAdminCompaniesViewProps {
@@ -53,15 +55,15 @@ interface SuperAdminCompaniesViewProps {
         name: string;
         email: string;
         phone?: string;
-        passwordHash?: string;
+        password: string;
       };
     }
-  ) => CompanyProfile | null;
+  ) => Promise<CreateCompanyResult>;
   onUpdateCompany: (companyId: string, updates: Partial<CompanyProfile>) => void;
   onDeleteCompany: (companyId: string) => { ok: boolean; error?: string };
   onSaveCompanyAdmin: (
     payload: SaveCompanyAdminPayload
-  ) => Promise<{ ok: boolean; error?: string }>;
+  ) => Promise<{ ok: boolean; needsEmailConfirmation?: boolean; error?: string }>;
   onDeleteCompanyAdmin: (userId: string) => { ok: boolean; error?: string };
 }
 
@@ -87,6 +89,7 @@ interface CompanyFormState {
   adminEmail: string;
   adminPhone: string;
   adminPassword: string;
+  adminPasswordConfirm: string;
 }
 
 interface AdminFormState {
@@ -97,6 +100,7 @@ interface AdminFormState {
   email: string;
   phone: string;
   password: string;
+  passwordConfirm: string;
   active: boolean;
 }
 
@@ -122,6 +126,7 @@ function createEmptyCompanyForm(): CompanyFormState {
     adminEmail: '',
     adminPhone: '',
     adminPassword: '',
+    adminPasswordConfirm: '',
   };
 }
 
@@ -133,6 +138,7 @@ function createEmptyAdminForm(defaultCompanyId: string): AdminFormState {
     email: '',
     phone: '',
     password: '',
+    passwordConfirm: '',
     active: true,
   };
 }
@@ -161,6 +167,7 @@ export function SuperAdminCompaniesView({
   const [companyForm, setCompanyForm] = useState<CompanyFormState>(createEmptyCompanyForm);
   const [companyFormError, setCompanyFormError] = useState('');
   const [savingCompany, setSavingCompany] = useState(false);
+  const [showCompanyAdminPass, setShowCompanyAdminPass] = useState(false);
 
   // Company Admin modal state
   const [adminModalOpen, setAdminModalOpen] = useState(false);
@@ -169,6 +176,7 @@ export function SuperAdminCompaniesView({
   );
   const [adminFormError, setAdminFormError] = useState('');
   const [savingAdmin, setSavingAdmin] = useState(false);
+  const [showAdminModalPass, setShowAdminModalPass] = useState(false);
 
   // Delete confirmation modals
   const [deleteCompanyTarget, setDeleteCompanyTarget] = useState<CompanyProfile | null>(null);
@@ -264,6 +272,7 @@ export function SuperAdminCompaniesView({
   const openCreateCompanyModal = () => {
     setCompanyForm(createEmptyCompanyForm());
     setCompanyFormError('');
+    setShowCompanyAdminPass(false);
     setCompanyModalOpen(true);
   };
 
@@ -290,8 +299,10 @@ export function SuperAdminCompaniesView({
       adminEmail: '',
       adminPhone: '',
       adminPassword: '',
+      adminPasswordConfirm: '',
     });
     setCompanyFormError('');
+    setShowCompanyAdminPass(false);
     setCompanyModalOpen(true);
   };
 
@@ -299,6 +310,7 @@ export function SuperAdminCompaniesView({
     const targetCompId = preselectedCompanyId || companies[0]?.id || '';
     setAdminForm(createEmptyAdminForm(targetCompId));
     setAdminFormError('');
+    setShowAdminModalPass(false);
     setAdminModalOpen(true);
   };
 
@@ -311,9 +323,11 @@ export function SuperAdminCompaniesView({
       email: admin.email,
       phone: admin.phone,
       password: '',
+      passwordConfirm: '',
       active: admin.active,
     });
     setAdminFormError('');
+    setShowAdminModalPass(false);
     setAdminModalOpen(true);
   };
 
@@ -344,10 +358,13 @@ export function SuperAdminCompaniesView({
       return;
     }
 
-    if (!companyForm.id && (companyForm.adminEmail.trim() || companyForm.adminName.trim())) {
+    if (!companyForm.id) {
+      const cleanAdminName = companyForm.adminName.trim();
       const cleanAdminEmail = companyForm.adminEmail.trim().toLowerCase();
-      if (!companyForm.adminName.trim()) {
-        setCompanyFormError('Indique o nome completo do Administrador da empresa.');
+      const cleanAdminPassword = companyForm.adminPassword;
+
+      if (!cleanAdminName) {
+        setCompanyFormError('O nome completo do Administrador da empresa é obrigatório.');
         return;
       }
       if (!cleanAdminEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanAdminEmail)) {
@@ -369,10 +386,14 @@ export function SuperAdminCompaniesView({
         );
         return;
       }
-      if (companyForm.adminPassword.trim() && companyForm.adminPassword.trim().length < 6) {
+      if (!cleanAdminPassword || cleanAdminPassword.length < 6) {
         setCompanyFormError(
-          'A palavra-passe inicial do Administrador deve ter pelo menos 6 caracteres.'
+          'A senha de acesso do Administrador é obrigatória e deve ter pelo menos 6 caracteres.'
         );
+        return;
+      }
+      if (cleanAdminPassword !== companyForm.adminPasswordConfirm) {
+        setCompanyFormError('A confirmação da senha do Administrador não coincide.');
         return;
       }
     }
@@ -403,12 +424,10 @@ export function SuperAdminCompaniesView({
 
     setSavingCompany(true);
     try {
-      const adminPasswordHash =
-        companyForm.adminPassword.trim().length >= 6
-          ? await hashPassword(companyForm.adminPassword.trim())
-          : undefined;
+      const cleanAdminName = companyForm.adminName.trim();
+      const cleanAdminEmail = companyForm.adminEmail.trim().toLowerCase();
 
-      const created = onCreateCompany(
+      const res = await onCreateCompany(
         {
           name: cleanName,
           nif: cleanNif,
@@ -422,7 +441,7 @@ export function SuperAdminCompaniesView({
           municipality: companyForm.municipality.trim() || companyForm.province,
           address: companyForm.address.trim() || companyForm.province,
           phone: companyForm.phone.trim(),
-          email: companyForm.email.trim(),
+          email: companyForm.email.trim() || cleanAdminEmail,
           website: '',
           bankName: companyForm.bankName,
           iban: companyForm.iban.trim(),
@@ -435,26 +454,27 @@ export function SuperAdminCompaniesView({
         },
         {
           activateImmediately: false,
-          companyAdmin:
-            companyForm.adminName.trim() && companyForm.adminEmail.trim()
-              ? {
-                  name: companyForm.adminName.trim(),
-                  email: companyForm.adminEmail.trim().toLowerCase(),
-                  phone: companyForm.adminPhone.trim(),
-                  passwordHash: adminPasswordHash,
-                }
-              : undefined,
+          companyAdmin: {
+            name: cleanAdminName,
+            email: cleanAdminEmail,
+            phone: companyForm.adminPhone.trim(),
+            password: companyForm.adminPassword,
+          },
         }
       );
 
-      if (created) {
-        setFeedback(
-          companyForm.adminEmail.trim()
-            ? `Empresa "${created.name}" e Administrador "${companyForm.adminName.trim()}" cadastrados com sucesso.`
-            : `Empresa "${created.name}" (NIF ${created.nif}) cadastrada com sucesso.`
-        );
-        setCompanyModalOpen(false);
+      if (!res.ok) {
+        setCompanyFormError(res.error || 'Não foi possível cadastrar a empresa e o administrador.');
+        return;
       }
+
+      setFeedback(
+        res.needsEmailConfirmation
+          ? `Empresa "${cleanName}" e conta do Administrador (${cleanAdminEmail}) criadas com sucesso. O administrador deve confirmar o link enviado para o seu email para entrar.`
+          : `Empresa "${cleanName}" e Administrador "${cleanAdminName}" (${cleanAdminEmail}) cadastrados com sucesso! O administrador já pode iniciar sessão com o email e senha definidos.`
+      );
+      setCompanyForm(createEmptyCompanyForm());
+      setCompanyModalOpen(false);
     } finally {
       setSavingCompany(false);
     }
@@ -463,6 +483,20 @@ export function SuperAdminCompaniesView({
   const handleSubmitAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAdminFormError('');
+
+    if (!adminForm.id) {
+      if (!adminForm.password || adminForm.password.length < 6) {
+        setAdminFormError(
+          'A senha de acesso do Administrador é obrigatória (mínimo 6 caracteres).'
+        );
+        return;
+      }
+      if (adminForm.password !== adminForm.passwordConfirm) {
+        setAdminFormError('A confirmação da senha não coincide.');
+        return;
+      }
+    }
+
     setSavingAdmin(true);
     try {
       const res = await onSaveCompanyAdmin({
@@ -472,7 +506,7 @@ export function SuperAdminCompaniesView({
         name: adminForm.name,
         email: adminForm.email,
         phone: adminForm.phone,
-        password: adminForm.password,
+        password: adminForm.id ? undefined : adminForm.password,
         active: adminForm.active,
       });
 
@@ -485,8 +519,11 @@ export function SuperAdminCompaniesView({
       setFeedback(
         adminForm.id
           ? `Administrador "${adminForm.name.trim()}" actualizado com sucesso.`
-          : `Administrador "${adminForm.name.trim()}" cadastrado para ${compName}.`
+          : res.needsEmailConfirmation
+          ? `Administrador "${adminForm.name.trim()}" (${adminForm.email.trim().toLowerCase()}) cadastrado para ${compName}. Deve confirmar o email recebido para activar o acesso.`
+          : `Administrador "${adminForm.name.trim()}" (${adminForm.email.trim().toLowerCase()}) cadastrado para ${compName}! Já pode iniciar sessão com o email e senha definidos.`
       );
+      setAdminForm(createEmptyAdminForm(companies[0]?.id || ''));
       setAdminModalOpen(false);
     } finally {
       setSavingAdmin(false);
@@ -1295,54 +1332,121 @@ export function SuperAdminCompaniesView({
               </div>
 
               {!companyForm.id && (
-                <div className="pt-4 border-t border-slate-200 space-y-3 bg-emerald-50/50 -mx-6 px-6 py-4">
+                <div className="pt-4 border-t border-slate-200 space-y-3 bg-emerald-50/70 -mx-6 px-6 py-4">
                   <div>
                     <div className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                       <UserCheck className="w-4 h-4 text-emerald-700" />
-                      <span>Administrador Responsável da Empresa</span>
+                      <span>Administrador da Empresa (Credenciais de Acesso Obrigatórias)</span>
                     </div>
                     <p className="text-[11px] text-slate-600 mt-0.5">
-                      O Administrador cadastrado terá autonomia para gerir produtos, funcionários, stock e faturação desta empresa.
+                      Defina o email e a senha do Administrador associado a esta empresa. Esta conta terá acesso imediato para gerir produtos, funcionários, stock e faturação da empresa.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      value={companyForm.adminName}
-                      onChange={(e) =>
-                        setCompanyForm({ ...companyForm, adminName: e.target.value })
-                      }
-                      placeholder="Nome completo do Administrador"
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
-                    <input
-                      type="email"
-                      value={companyForm.adminEmail}
-                      onChange={(e) =>
-                        setCompanyForm({ ...companyForm, adminEmail: e.target.value })
-                      }
-                      placeholder="admin@empresa.co.ao"
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
-                    <input
-                      type="text"
-                      value={companyForm.adminPhone}
-                      onChange={(e) =>
-                        setCompanyForm({ ...companyForm, adminPhone: e.target.value })
-                      }
-                      placeholder="Telefone do Administrador"
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
-                    <input
-                      type="password"
-                      value={companyForm.adminPassword}
-                      onChange={(e) =>
-                        setCompanyForm({ ...companyForm, adminPassword: e.target.value })
-                      }
-                      placeholder="Palavra-passe inicial (opcional, mín. 6)"
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Nome Completo do Administrador *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={companyForm.adminName}
+                        onChange={(e) =>
+                          setCompanyForm({ ...companyForm, adminName: e.target.value })
+                        }
+                        placeholder="Ex.: António Manuel Pedro"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Email de Acesso do Administrador *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={companyForm.adminEmail}
+                        onChange={(e) =>
+                          setCompanyForm({ ...companyForm, adminEmail: e.target.value })
+                        }
+                        placeholder="admin@empresa.co.ao"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Senha de Acesso *
+                      </label>
+                      <div className="relative">
+                        <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type={showCompanyAdminPass ? 'text' : 'password'}
+                          required
+                          minLength={6}
+                          autoComplete="new-password"
+                          value={companyForm.adminPassword}
+                          onChange={(e) =>
+                            setCompanyForm({ ...companyForm, adminPassword: e.target.value })
+                          }
+                          placeholder="Mínimo 6 caracteres"
+                          className="w-full pl-8 pr-9 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowCompanyAdminPass((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                          aria-label={showCompanyAdminPass ? 'Ocultar senha' : 'Mostrar senha'}
+                        >
+                          {showCompanyAdminPass ? (
+                            <EyeOff className="w-4 h-4" />
+                          ) : (
+                            <Eye className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Confirmar Senha *
+                      </label>
+                      <div className="relative">
+                        <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type={showCompanyAdminPass ? 'text' : 'password'}
+                          required
+                          minLength={6}
+                          autoComplete="new-password"
+                          value={companyForm.adminPasswordConfirm}
+                          onChange={(e) =>
+                            setCompanyForm({
+                              ...companyForm,
+                              adminPasswordConfirm: e.target.value,
+                            })
+                          }
+                          placeholder="Repita a senha"
+                          className="w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Telefone do Administrador (Opcional)
+                      </label>
+                      <input
+                        type="text"
+                        value={companyForm.adminPhone}
+                        onChange={(e) =>
+                          setCompanyForm({ ...companyForm, adminPhone: e.target.value })
+                        }
+                        placeholder="+244 923 000 000"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -1361,10 +1465,10 @@ export function SuperAdminCompaniesView({
                   className="px-5 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg cursor-pointer"
                 >
                   {savingCompany
-                    ? 'A guardar...'
+                    ? 'A criar empresa e conta...'
                     : companyForm.id
                     ? 'Guardar Alterações'
-                    : 'Cadastrar Empresa'}
+                    : 'Cadastrar Empresa e Administrador'}
                 </button>
               </div>
             </form>
@@ -1465,44 +1569,87 @@ export function SuperAdminCompaniesView({
                 <input
                   type="email"
                   required
+                  disabled={Boolean(adminForm.id)}
                   value={adminForm.email}
                   onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
                   placeholder="admin@empresa.co.ao"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Telefone
+                </label>
+                <input
+                  type="text"
+                  value={adminForm.phone}
+                  onChange={(e) => setAdminForm({ ...adminForm, phone: e.target.value })}
+                  placeholder="+244 923 000 000"
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Telefone
-                  </label>
-                  <input
-                    type="text"
-                    value={adminForm.phone}
-                    onChange={(e) => setAdminForm({ ...adminForm, phone: e.target.value })}
-                    placeholder="+244 923 000 000"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    {adminForm.id ? 'Nova Palavra-passe (opcional)' : 'Palavra-passe Inicial'}
-                  </label>
-                  <div className="relative">
-                    <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="password"
-                      value={adminForm.password}
-                      onChange={(e) =>
-                        setAdminForm({ ...adminForm, password: e.target.value })
-                      }
-                      placeholder={adminForm.id ? 'Deixar vazio para manter' : 'Mín. 6 caract.'}
-                      className="w-full pl-8 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
+              {!adminForm.id ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Senha de Acesso *
+                    </label>
+                    <div className="relative">
+                      <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type={showAdminModalPass ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        value={adminForm.password}
+                        onChange={(e) =>
+                          setAdminForm({ ...adminForm, password: e.target.value })
+                        }
+                        placeholder="Mín. 6 caracteres"
+                        className="w-full pl-8 pr-9 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAdminModalPass((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        aria-label={showAdminModalPass ? 'Ocultar senha' : 'Mostrar senha'}
+                      >
+                        {showAdminModalPass ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Confirmar Senha *
+                    </label>
+                    <div className="relative">
+                      <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type={showAdminModalPass ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        value={adminForm.passwordConfirm}
+                        onChange={(e) =>
+                          setAdminForm({ ...adminForm, passwordConfirm: e.target.value })
+                        }
+                        placeholder="Repita a senha"
+                        className="w-full pl-8 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-600">
+                  Para redefinir a senha deste administrador, utilize a opção <strong>Recuperar Palavra-passe</strong> no ecrã de login.
+                </div>
+              )}
 
               <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
                 <input

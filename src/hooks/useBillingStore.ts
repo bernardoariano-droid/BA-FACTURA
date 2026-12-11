@@ -8,6 +8,7 @@ import {
 } from '../data/angolaConstants';
 import {
   isSupabaseConfigured,
+  provisionCompanyAdminAuthAccount,
   supabase,
   translateSupabaseError,
 } from '../lib/supabaseClient';
@@ -230,6 +231,197 @@ export interface SaveCompanyAdminPayload {
   phone: string;
   password?: string;
   active: boolean;
+}
+
+export interface CreateCompanyResult {
+  ok: boolean;
+  company?: CompanyProfile;
+  needsEmailConfirmation?: boolean;
+  error?: string;
+}
+
+function buildAssignedCompanyWorkspaceFromAuthUser(
+  authUser: SupabaseAuthUser
+): BillingStoreState | null {
+  const meta = authUser.user_metadata || {};
+  const assignedCompanyId =
+    typeof meta.assigned_company_id === 'string' ? meta.assigned_company_id.trim() : '';
+  const companyName =
+    typeof meta.company_name === 'string' ? meta.company_name.trim() : '';
+  const companyNif =
+    typeof meta.company_nif === 'string' ? meta.company_nif.trim() : '';
+
+  if (!assignedCompanyId || !companyName || companyNif.length < 5) {
+    return null;
+  }
+
+  const rawRegime =
+    typeof meta.company_tax_regime === 'string'
+      ? meta.company_tax_regime.trim().toUpperCase()
+      : 'GERAL';
+  const taxRegime =
+    rawRegime === 'SIMPLIFICADO' || rawRegime === 'EXCLUSAO' ? rawRegime : 'GERAL';
+
+  const province =
+    typeof meta.company_province === 'string' && meta.company_province.trim()
+      ? meta.company_province.trim()
+      : 'Luanda';
+  const municipality =
+    typeof meta.company_municipality === 'string' && meta.company_municipality.trim()
+      ? meta.company_municipality.trim()
+      : province;
+  const address =
+    typeof meta.company_address === 'string' && meta.company_address.trim()
+      ? meta.company_address.trim()
+      : province;
+  const companyPhone =
+    typeof meta.company_phone === 'string' ? meta.company_phone.trim() : '';
+  const companyEmail =
+    typeof meta.company_email === 'string' && meta.company_email.trim()
+      ? meta.company_email.trim()
+      : authUser.email || '';
+  const bankName =
+    typeof meta.company_bank_name === 'string' ? meta.company_bank_name.trim() : '';
+  const iban = typeof meta.company_iban === 'string' ? meta.company_iban.trim() : '';
+  const invoiceSeries =
+    typeof meta.company_invoice_series === 'string' && meta.company_invoice_series.trim()
+      ? meta.company_invoice_series.trim()
+      : String(new Date().getFullYear());
+  const defaultPaymentDays =
+    typeof meta.company_default_payment_days === 'number' &&
+    Number.isFinite(meta.company_default_payment_days)
+      ? Math.max(0, meta.company_default_payment_days)
+      : 15;
+  const defaultNotes =
+    typeof meta.company_default_notes === 'string' && meta.company_default_notes.trim()
+      ? meta.company_default_notes.trim()
+      : 'Pagamento por transferência bancária para o IBAN indicado.';
+
+  const nowIso = new Date().toISOString();
+  const branchId = `br-${assignedCompanyId}`;
+
+  const company: CompanyProfile = {
+    ...DEFAULT_COMPANY_PROFILE,
+    id: assignedCompanyId,
+    name: companyName,
+    nif: companyNif,
+    taxRegime,
+    conservatoria:
+      typeof meta.company_conservatoria === 'string' ? meta.company_conservatoria.trim() : '',
+    matricula: typeof meta.company_matricula === 'string' ? meta.company_matricula.trim() : '',
+    capitalSocial:
+      typeof meta.company_capital_social === 'string' ? meta.company_capital_social.trim() : '',
+    province,
+    municipality,
+    address,
+    phone: companyPhone,
+    email: companyEmail,
+    website: '',
+    bankName,
+    iban,
+    bankAccount: '',
+    invoiceSeries,
+    defaultPaymentDays,
+    defaultNotes,
+    nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1, GR: 1 },
+  };
+
+  const hqBranch: Branch = {
+    id: branchId,
+    companyId: assignedCompanyId,
+    code: 'SEDE',
+    name: `Sede ${province}`,
+    isHeadquarters: true,
+    province,
+    municipality,
+    address,
+    phone: companyPhone,
+    email: companyEmail,
+    seriesSuffix: invoiceSeries,
+    active: true,
+    createdAt: nowIso,
+  };
+
+  const adminName =
+    typeof meta.full_name === 'string' && meta.full_name.trim()
+      ? meta.full_name.trim()
+      : authUser.email?.split('@')[0] || 'Administrador';
+  const adminPhone = typeof meta.phone === 'string' ? meta.phone.trim() : companyPhone;
+
+  const adminMember: SystemUser = {
+    id: `usr-adm-${authUser.id}`,
+    companyId: assignedCompanyId,
+    code: 'ADM-01',
+    name: adminName,
+    email: (authUser.email || '').toLowerCase(),
+    passwordHash: '',
+    role: 'ADMIN',
+    phone: adminPhone,
+    commissionPercent: 0,
+    active: true,
+    createdAt: authUser.created_at || nowIso,
+  };
+
+  const defaultClient: Client = {
+    id: `cli-cf-${assignedCompanyId}`,
+    companyId: assignedCompanyId,
+    name: 'Consumidor Final',
+    nif: '999999999',
+    type: 'PARTICULAR',
+    province,
+    city: municipality,
+    address: province,
+    phone: '',
+    email: '',
+    createdAt: nowIso,
+  };
+
+  const defaultAccounts: FinancialAccount[] = [
+    {
+      id: `acc-caixa-${assignedCompanyId}`,
+      companyId: assignedCompanyId,
+      branchId,
+      name: 'Caixa Geral (Sede)',
+      type: 'CAIXA',
+      initialBalance: 0,
+      active: true,
+      createdAt: nowIso,
+    },
+  ];
+
+  if (bankName) {
+    defaultAccounts.push({
+      id: `acc-banco-${assignedCompanyId}`,
+      companyId: assignedCompanyId,
+      branchId,
+      name: bankName,
+      type: 'BANCO',
+      bankName,
+      iban,
+      initialBalance: 0,
+      active: true,
+      createdAt: nowIso,
+    });
+  }
+
+  return {
+    activeCompanyId: assignedCompanyId,
+    activeBranchId: branchId,
+    companies: [company],
+    users: [adminMember],
+    branches: [hqBranch],
+    suppliers: [],
+    clients: [defaultClient],
+    products: [],
+    stockMovements: [],
+    invoices: [],
+    receipts: [],
+    financialAccounts: defaultAccounts,
+    financialTransactions: [],
+    employees: [],
+    attendanceRecords: [],
+    payrollRuns: [],
+  };
 }
 
 function buildSystemUserFromSupabase(
@@ -458,41 +650,53 @@ export function useBillingStore() {
             : user.email?.split('@')[0] || 'Administrador';
 
         if (res.status === 'empty' || forcePushLocal) {
-          // Preserve existing local data (from user cache or pre-Supabase localStorage) and migrate cleanly to Supabase
-          const localBase = loadInitialState(`${USER_CACHE_PREFIX}${user.id}`);
-          const metaCompanyName =
-            typeof user.user_metadata?.company_name === 'string' &&
-            user.user_metadata.company_name.trim()
-              ? user.user_metadata.company_name.trim()
-              : undefined;
-          const metaCompanyNif =
-            typeof user.user_metadata?.company_nif === 'string' &&
-            user.user_metadata.company_nif.trim()
-              ? user.user_metadata.company_nif.trim()
-              : undefined;
-          const metaProvince =
-            typeof user.user_metadata?.province === 'string' &&
-            user.user_metadata.province.trim()
-              ? user.user_metadata.province.trim()
-              : undefined;
+          // If this account was provisioned by the Super Administrator for a specific company,
+          // initialize a clean workspace bound exclusively to that assigned company.
+          const assignedWorkspace =
+            !superAdmin && !forcePushLocal
+              ? buildAssignedCompanyWorkspaceFromAuthUser(user)
+              : null;
 
-          const migratedState: BillingStoreState =
-            metaCompanyName || metaCompanyNif || metaProvince
-              ? {
-                  ...localBase,
-                  companies: localBase.companies.map((c, idx) =>
-                    idx === 0
-                      ? {
-                          ...c,
-                          name: metaCompanyName || c.name,
-                          nif: metaCompanyNif || c.nif,
-                          province: metaProvince || c.province,
-                          email: user.email || c.email,
-                        }
-                      : c
-                  ),
-                }
-              : localBase;
+          let migratedState: BillingStoreState;
+          if (assignedWorkspace) {
+            migratedState = assignedWorkspace;
+          } else {
+            // Preserve existing local data (from user cache or pre-Supabase localStorage) and migrate cleanly to Supabase
+            const localBase = loadInitialState(`${USER_CACHE_PREFIX}${user.id}`);
+            const metaCompanyName =
+              typeof user.user_metadata?.company_name === 'string' &&
+              user.user_metadata.company_name.trim()
+                ? user.user_metadata.company_name.trim()
+                : undefined;
+            const metaCompanyNif =
+              typeof user.user_metadata?.company_nif === 'string' &&
+              user.user_metadata.company_nif.trim()
+                ? user.user_metadata.company_nif.trim()
+                : undefined;
+            const metaProvince =
+              typeof user.user_metadata?.province === 'string' &&
+              user.user_metadata.province.trim()
+                ? user.user_metadata.province.trim()
+                : undefined;
+
+            migratedState =
+              metaCompanyName || metaCompanyNif || metaProvince
+                ? {
+                    ...localBase,
+                    companies: localBase.companies.map((c, idx) =>
+                      idx === 0
+                        ? {
+                            ...c,
+                            name: metaCompanyName || c.name,
+                            nif: metaCompanyNif || c.nif,
+                            province: metaProvince || c.province,
+                            email: user.email || c.email,
+                          }
+                        : c
+                    ),
+                  }
+                : localBase;
+          }
 
           setState(migratedState);
 
@@ -1221,7 +1425,7 @@ export function useBillingStore() {
   // Super Admin Exclusive: Company Administrators CRUD (role strictly locked to 'ADMIN')
   const saveCompanyAdmin = async (
     payload: SaveCompanyAdminPayload
-  ): Promise<{ ok: boolean; error?: string }> => {
+  ): Promise<{ ok: boolean; needsEmailConfirmation?: boolean; error?: string }> => {
     if (!permissions.canManageCompanyAdmins) {
       return {
         ok: false,
@@ -1229,8 +1433,8 @@ export function useBillingStore() {
       };
     }
 
-    const companyExists = state.companies.some((c) => c.id === payload.companyId);
-    if (!companyExists) {
+    const targetCompany = state.companies.find((c) => c.id === payload.companyId);
+    if (!targetCompany) {
       return { ok: false, error: 'Seleccione uma empresa válida.' };
     }
 
@@ -1265,18 +1469,13 @@ export function useBillingStore() {
         return { ok: false, error: 'Administrador da empresa não encontrado.' };
       }
 
-      const nextHash =
-        payload.password && payload.password.trim().length > 0
-          ? await hashPassword(payload.password.trim())
-          : existing.passwordHash;
-
       const updated: SystemUser = {
         ...existing,
         companyId: payload.companyId,
         code: payload.code?.trim() || existing.code,
         name: cleanName,
-        email: cleanEmail,
-        passwordHash: nextHash,
+        email: existing.email,
+        passwordHash: '',
         role: 'ADMIN',
         branchId: undefined,
         phone: payload.phone.trim(),
@@ -1290,31 +1489,45 @@ export function useBillingStore() {
       return { ok: true };
     }
 
-    if (payload.password && payload.password.trim().length > 0 && payload.password.trim().length < 6) {
+    const cleanPassword = payload.password || '';
+    if (cleanPassword.length < 6) {
       return {
         ok: false,
-        error: 'A palavra-passe inicial deve ter pelo menos 6 caracteres.',
+        error: 'A senha de acesso do Administrador é obrigatória (mínimo 6 caracteres).',
       };
     }
 
-    const passwordHash =
-      payload.password && payload.password.trim().length >= 6
-        ? await hashPassword(payload.password.trim())
-        : '';
+    // Provision a real Supabase Auth account (email + password) associated with this company
+    const authRes = await provisionCompanyAdminAuthAccount({
+      adminName: cleanName,
+      adminEmail: cleanEmail,
+      adminPassword: cleanPassword,
+      adminPhone: payload.phone.trim(),
+      company: targetCompany,
+    });
+
+    if (!authRes.ok) {
+      return {
+        ok: false,
+        error: authRes.error || 'Não foi possível criar a conta de acesso do Administrador.',
+      };
+    }
 
     const companyAdminCount = state.users.filter(
       (u) => u.companyId === payload.companyId && u.role === 'ADMIN'
     ).length;
 
     const newAdmin: SystemUser = {
-      id: `usr-adm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: authRes.authUserId
+        ? `usr-adm-${authRes.authUserId}`
+        : `usr-adm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       companyId: payload.companyId,
       code:
         payload.code?.trim() ||
         `ADM-${String(companyAdminCount + 1).padStart(2, '0')}`,
       name: cleanName,
       email: cleanEmail,
-      passwordHash,
+      passwordHash: '',
       role: 'ADMIN',
       branchId: undefined,
       phone: payload.phone.trim(),
@@ -1327,7 +1540,7 @@ export function useBillingStore() {
       ...prev,
       users: [newAdmin, ...prev.users],
     }));
-    return { ok: true };
+    return { ok: true, needsEmailConfirmation: authRes.needsEmailConfirmation };
   };
 
   const deleteCompanyAdmin = (userId: string): { ok: boolean; error?: string } => {
@@ -1376,7 +1589,7 @@ export function useBillingStore() {
     }));
   };
 
-  const createNewCompany = (
+  const createNewCompany = async (
     profileInput: Omit<CompanyProfile, 'id' | 'nextNumbers'>,
     options?: {
       activateImmediately?: boolean;
@@ -1384,11 +1597,55 @@ export function useBillingStore() {
         name: string;
         email: string;
         phone?: string;
-        passwordHash?: string;
+        password: string;
       };
     }
-  ) => {
-    if (!permissions.canManageCompanies) return null;
+  ): Promise<CreateCompanyResult> => {
+    if (!permissions.canManageCompanies) {
+      return {
+        ok: false,
+        error: 'Apenas o Super Administrador pode cadastrar novas empresas.',
+      };
+    }
+
+    const adminName = options?.companyAdmin?.name?.trim() || '';
+    const adminEmail = options?.companyAdmin?.email?.trim().toLowerCase() || '';
+    const adminPassword = options?.companyAdmin?.password || '';
+    const adminPhone = options?.companyAdmin?.phone?.trim() || '';
+
+    if (!adminName) {
+      return {
+        ok: false,
+        error: 'O nome completo do Administrador da empresa é obrigatório.',
+      };
+    }
+    if (!adminEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) {
+      return {
+        ok: false,
+        error: 'Indique um endereço de email válido para o Administrador da empresa.',
+      };
+    }
+    if (isSuperAdminEmail(adminEmail)) {
+      return {
+        ok: false,
+        error: 'O email do Super Administrador não pode ser atribuído como Administrador de uma empresa.',
+      };
+    }
+    if (adminPassword.length < 6) {
+      return {
+        ok: false,
+        error: 'A senha de acesso do Administrador é obrigatória (mínimo 6 caracteres).',
+      };
+    }
+
+    const duplicateAdmin = state.users.find((u) => u.email.toLowerCase() === adminEmail);
+    if (duplicateAdmin) {
+      return {
+        ok: false,
+        error: `Já existe um administrador cadastrado com o email ${adminEmail}.`,
+      };
+    }
+
     const now = Date.now();
     const id = `comp-${now}`;
     const newCompany: CompanyProfile = {
@@ -1398,8 +1655,24 @@ export function useBillingStore() {
       nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1, GR: 1 },
     };
 
+    // Provision real Supabase Auth credentials (email + password) associated with this company
+    const authRes = await provisionCompanyAdminAuthAccount({
+      adminName,
+      adminEmail,
+      adminPassword,
+      adminPhone: adminPhone || profileInput.phone || '',
+      company: newCompany,
+    });
+
+    if (!authRes.ok) {
+      return {
+        ok: false,
+        error: authRes.error || 'Não foi possível criar a conta de acesso do Administrador.',
+      };
+    }
+
     const hqBranch: Branch = {
-      id: `br-${now}`,
+      id: `br-${id}`,
       companyId: id,
       code: 'SEDE',
       name: `Sede ${profileInput.province || 'Luanda'}`,
@@ -1414,24 +1687,19 @@ export function useBillingStore() {
       createdAt: new Date().toISOString(),
     };
 
-    const initialAdminUser: SystemUser | null =
-      options?.companyAdmin?.email?.trim() &&
-      options?.companyAdmin?.name?.trim() &&
-      !isSuperAdminEmail(options.companyAdmin.email)
-        ? {
-            id: `usr-adm-${now}`,
-            companyId: id,
-            code: 'ADM-01',
-            name: options.companyAdmin.name.trim(),
-            email: options.companyAdmin.email.trim().toLowerCase(),
-            passwordHash: options.companyAdmin.passwordHash || '',
-            role: 'ADMIN',
-            phone: options.companyAdmin.phone?.trim() || profileInput.phone || '',
-            commissionPercent: 0,
-            active: true,
-            createdAt: new Date().toISOString(),
-          }
-        : null;
+    const initialAdminUser: SystemUser = {
+      id: authRes.authUserId ? `usr-adm-${authRes.authUserId}` : `usr-adm-${now}`,
+      companyId: id,
+      code: 'ADM-01',
+      name: adminName,
+      email: adminEmail,
+      passwordHash: '',
+      role: 'ADMIN',
+      phone: adminPhone || profileInput.phone || '',
+      commissionPercent: 0,
+      active: true,
+      createdAt: new Date().toISOString(),
+    };
 
     const shouldActivate = options?.activateImmediately !== false;
 
@@ -1441,10 +1709,14 @@ export function useBillingStore() {
       activeBranchId: shouldActivate ? hqBranch.id : prev.activeBranchId,
       companies: [...prev.companies, newCompany],
       branches: [...prev.branches, hqBranch],
-      users: initialAdminUser ? [initialAdminUser, ...prev.users] : prev.users,
+      users: [initialAdminUser, ...prev.users],
     }));
 
-    return newCompany;
+    return {
+      ok: true,
+      company: newCompany,
+      needsEmailConfirmation: authRes.needsEmailConfirmation,
+    };
   };
 
   const updateCompanyById = (

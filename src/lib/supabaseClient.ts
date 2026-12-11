@@ -87,6 +87,143 @@ export function getSupabaseClient(): SupabaseClient | null {
 
 export const supabase = getSupabaseClient();
 
+export interface ProvisionCompanyAdminParams {
+  adminName: string;
+  adminEmail: string;
+  adminPassword: string;
+  adminPhone?: string;
+  company: {
+    id: string;
+    name: string;
+    nif: string;
+    taxRegime: string;
+    province: string;
+    municipality: string;
+    address: string;
+    phone: string;
+    email: string;
+    conservatoria?: string;
+    matricula?: string;
+    capitalSocial?: string;
+    bankName?: string;
+    iban?: string;
+    invoiceSeries?: string;
+    defaultPaymentDays?: number;
+    defaultNotes?: string;
+  };
+}
+
+export interface ProvisionCompanyAdminResult {
+  ok: boolean;
+  authUserId?: string;
+  needsEmailConfirmation?: boolean;
+  error?: string;
+}
+
+/**
+ * Provisions a real Supabase Auth account (email + password) for a Company Administrator
+ * associated with a specific company, using an isolated non-persistent client so the
+ * currently logged-in Super Administrator session is never overwritten or signed out.
+ */
+export async function provisionCompanyAdminAuthAccount(
+  params: ProvisionCompanyAdminParams
+): Promise<ProvisionCompanyAdminResult> {
+  if (!isSupabaseConfigured || !SUPABASE_PROJECT_URL || !SUPABASE_PUBLISHABLE_KEY) {
+    return {
+      ok: false,
+      error: 'Ligação ao Supabase não configurada.',
+    };
+  }
+
+  const cleanEmail = params.adminEmail.trim().toLowerCase();
+  const cleanName = params.adminName.trim();
+  const cleanPassword = params.adminPassword;
+
+  if (!cleanName) {
+    return { ok: false, error: 'Indique o nome completo do Administrador da empresa.' };
+  }
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return { ok: false, error: 'Indique um endereço de email válido para o Administrador.' };
+  }
+  if (!cleanPassword || cleanPassword.length < 6) {
+    return {
+      ok: false,
+      error: 'A palavra-passe do Administrador deve ter pelo menos 6 caracteres.',
+    };
+  }
+
+  try {
+    const ephemeralClient = createClient(SUPABASE_PROJECT_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storage: {
+          getItem: () => null,
+          setItem: () => {},
+          removeItem: () => {},
+        },
+      },
+    });
+
+    const { data, error } = await ephemeralClient.auth.signUp({
+      email: cleanEmail,
+      password: cleanPassword,
+      options: {
+        emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+        data: {
+          full_name: cleanName,
+          role: 'ADMIN',
+          phone: (params.adminPhone || '').trim(),
+          assigned_company_id: params.company.id,
+          company_name: params.company.name.trim(),
+          company_nif: params.company.nif.trim(),
+          company_tax_regime: params.company.taxRegime,
+          company_province: params.company.province || 'Luanda',
+          company_municipality: params.company.municipality || params.company.province || 'Luanda',
+          company_address: params.company.address || '',
+          company_phone: params.company.phone || '',
+          company_email: params.company.email || cleanEmail,
+          company_conservatoria: params.company.conservatoria || '',
+          company_matricula: params.company.matricula || '',
+          company_capital_social: params.company.capitalSocial || '',
+          company_bank_name: params.company.bankName || '',
+          company_iban: params.company.iban || '',
+          company_invoice_series: params.company.invoiceSeries || String(new Date().getFullYear()),
+          company_default_payment_days: params.company.defaultPaymentDays ?? 15,
+          company_default_notes: params.company.defaultNotes || '',
+        },
+      },
+    });
+
+    // Ensure no ephemeral token lingers in memory
+    await ephemeralClient.auth.signOut().catch(() => {});
+
+    if (error) {
+      return { ok: false, error: translateSupabaseError(error) };
+    }
+
+    // Supabase returns an empty identities array when email already exists and confirmation is enabled
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      return {
+        ok: false,
+        error: 'Já existe uma conta registada com este endereço de email.',
+      };
+    }
+
+    return {
+      ok: true,
+      authUserId: data.user?.id,
+      needsEmailConfirmation: Boolean(data.user && !data.session),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: translateSupabaseError(err),
+    };
+  }
+}
+
 /**
  * Translates common Supabase Auth & PostgREST error messages into clear Angolan Portuguese.
  */
