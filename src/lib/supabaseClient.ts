@@ -59,6 +59,58 @@ export const isSupabaseConfigured = Boolean(
   SUPABASE_PROJECT_URL && SUPABASE_PUBLISHABLE_KEY
 );
 
+function createSafeBrowserStorage() {
+  const memoryFallback = new Map<string, string>();
+  const getLocalStorage = (): Storage | null => {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return null;
+      const testKey = '__ba_factura_storage_test__';
+      window.localStorage.setItem(testKey, '1');
+      window.localStorage.removeItem(testKey);
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  };
+
+  return {
+    getItem: (key: string): string | null => {
+      const storage = getLocalStorage();
+      if (storage) {
+        try {
+          return storage.getItem(key);
+        } catch {
+          return memoryFallback.get(key) ?? null;
+        }
+      }
+      return memoryFallback.get(key) ?? null;
+    },
+    setItem: (key: string, value: string): void => {
+      const storage = getLocalStorage();
+      if (storage) {
+        try {
+          storage.setItem(key, value);
+          return;
+        } catch {
+          // Fall back to in-memory storage on quota/privacy error
+        }
+      }
+      memoryFallback.set(key, value);
+    },
+    removeItem: (key: string): void => {
+      const storage = getLocalStorage();
+      if (storage) {
+        try {
+          storage.removeItem(key);
+        } catch {
+          // Ignore storage error
+        }
+      }
+      memoryFallback.delete(key);
+    },
+  };
+}
+
 let clientInstance: SupabaseClient | null = null;
 
 export function getSupabaseClient(): SupabaseClient | null {
@@ -71,6 +123,7 @@ export function getSupabaseClient(): SupabaseClient | null {
           autoRefreshToken: true,
           detectSessionInUrl: true,
           storageKey: 'ba_factura_supabase_auth',
+          storage: createSafeBrowserStorage(),
         },
         realtime: {
           params: {

@@ -748,11 +748,15 @@ export function useBillingStore() {
     }
 
     let mounted = true;
+    const loadingGuard = window.setTimeout(() => {
+      if (mounted) setAuthLoading(false);
+    }, 4000);
 
     supabase.auth
       .getSession()
       .then(({ data }) => {
         if (!mounted) return;
+        window.clearTimeout(loadingGuard);
         const sessionUser = data.session?.user ?? null;
         setAuthUser(sessionUser);
         setAuthLoading(false);
@@ -761,7 +765,10 @@ export function useBillingStore() {
         }
       })
       .catch(() => {
-        if (mounted) setAuthLoading(false);
+        if (mounted) {
+          window.clearTimeout(loadingGuard);
+          setAuthLoading(false);
+        }
       });
 
     const { data: authSub } = supabase.auth.onAuthStateChange((event, session) => {
@@ -797,6 +804,7 @@ export function useBillingStore() {
 
     return () => {
       mounted = false;
+      window.clearTimeout(loadingGuard);
       authSub.subscription.unsubscribe();
     };
   }, [hydrateWorkspaceFromCloud]);

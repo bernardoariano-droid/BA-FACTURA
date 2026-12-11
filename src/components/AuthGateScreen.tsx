@@ -23,6 +23,7 @@ import {
   isSuperAdminEmail,
   SUPER_ADMIN_EMAIL,
 } from '../data/angolaConstants';
+import { isSupabaseConfigured } from '../lib/supabaseClient';
 import type { CompanyProfile } from '../types/billing';
 import { DesktopInstallButton, OfflineIndicator } from './DesktopControls';
 import { BaFacturaLogo } from './Sidebar';
@@ -534,6 +535,16 @@ export function AuthGateScreen({
               </div>
 
               {/* Alerts */}
+              {!isSupabaseConfigured && (
+                <div
+                  role="alert"
+                  className="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-lg leading-relaxed"
+                >
+                  <strong className="font-semibold">Ligação Supabase por configurar neste domínio:</strong>{' '}
+                  adicione as variáveis <span className="font-mono">VITE_SUPABASE_URL</span> e{' '}
+                  <span className="font-mono">VITE_SUPABASE_ANON_KEY</span> nas definições do projecto (Vercel) e faça um novo deploy.
+                </div>
+              )}
               {error && (
                 <div
                   role="alert"
