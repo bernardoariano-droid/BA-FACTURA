@@ -10,6 +10,7 @@ import {
   OfflineIndicator,
 } from './components/DesktopControls';
 import { FinanceView } from './components/FinanceView';
+import { HrPayrollView } from './components/HrPayrollView';
 import { InvoiceEditorModal } from './components/InvoiceEditorModal';
 import { InvoicePreviewModal } from './components/InvoicePreviewModal';
 import { InvoicesView } from './components/InvoicesView';
@@ -17,9 +18,11 @@ import { ProductsView } from './components/ProductsView';
 import { ReceiptModal } from './components/ReceiptModal';
 import { ReceiptPreviewModal } from './components/ReceiptPreviewModal';
 import { ReceiptsView } from './components/ReceiptsView';
+import { ReportsExportView } from './components/ReportsExportView';
 import { SaftExportView } from './components/SaftExportView';
 import { MobileBottomNav, Sidebar } from './components/Sidebar';
 import { StockView } from './components/StockView';
+import { SuperAdminCompaniesView } from './components/SuperAdminCompaniesView';
 import { SuppliersView } from './components/SuppliersView';
 import { TopHeader } from './components/TopHeader';
 import { useBillingStore } from './hooks/useBillingStore';
@@ -45,6 +48,8 @@ export default function App() {
 
   const isRouteAllowed = (route: ActiveRoute): boolean => {
     switch (route) {
+      case 'super_admin_companies':
+        return store.permissions.canManageCompanies;
       case 'dashboard':
         return store.permissions.canAccessDashboard;
       case 'finance':
@@ -53,6 +58,10 @@ export default function App() {
         return store.permissions.canManageProducts;
       case 'suppliers':
         return store.permissions.canAccessSuppliers;
+      case 'hr':
+        return store.permissions.canAccessHR;
+      case 'reports':
+        return store.permissions.canAccessReports;
       case 'branches_sellers':
         return store.permissions.canManageBranchesAndTeam;
       case 'saft':
@@ -75,10 +84,18 @@ export default function App() {
   useEffect(() => {
     if (store.currentUser) {
       setActiveRoute(
-        store.permissions.canAccessDashboard ? 'dashboard' : 'invoices'
+        store.permissions.isSuperAdmin
+          ? 'super_admin_companies'
+          : store.permissions.canAccessDashboard
+          ? 'dashboard'
+          : 'invoices'
       );
     }
-  }, [store.currentUser?.id, store.permissions.canAccessDashboard]);
+  }, [
+    store.currentUser?.id,
+    store.permissions.isSuperAdmin,
+    store.permissions.canAccessDashboard,
+  ]);
 
   // Desktop keyboard shortcuts (F2 / Alt+N, Alt+1..6, Alt+K, Escape)
   useEffect(() => {
@@ -178,14 +195,33 @@ export default function App() {
     [store.invoices]
   );
 
-  if (!store.currentUser) {
+  const [dismissedSchemaNotice, setDismissedSchemaNotice] = useState(false);
+
+  if (store.authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F1F5F9] p-6">
+        <div className="bg-white border border-slate-200 rounded-2xl px-8 py-7 shadow-sm text-center space-y-2.5 max-w-sm w-full">
+          <div className="font-display text-xl font-extrabold tracking-tight">
+            <span className="text-[#16A34A]">BA</span>{' '}
+            <span className="text-[#0A1E36]">FACTURA</span>
+          </div>
+          <p className="text-xs text-slate-600">
+            A verificar sessão segura e sincronização de dados...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!store.currentUser || store.passwordRecoveryMode) {
     return (
       <AuthGateScreen
-        hasAdminAccount={store.hasAdminAccount}
         defaultCompany={store.activeCompany}
-        onSetupAdmin={store.setupInitialAdmin}
+        passwordRecoveryMode={store.passwordRecoveryMode}
         onLogin={store.loginWithEmailPassword}
-        onResetAdminPassword={store.resetAdminPasswordByNif}
+        onRegister={store.registerWithSupabase}
+        onRequestPasswordReset={store.requestPasswordResetEmail}
+        onCompletePasswordRecovery={store.completePasswordRecovery}
       />
     );
   }
@@ -249,10 +285,61 @@ export default function App() {
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8 max-w-[1440px] w-full mx-auto no-print">
+          {store.permissions.isAdmin &&
+            store.cloudSyncStatus === 'schema_missing' &&
+            !dismissedSchemaNotice && (
+              <div className="mb-5 p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
+                <div className="min-w-0">
+                  <strong className="font-semibold text-amber-950">
+                    Configuração Supabase pendente:
+                  </strong>{' '}
+                  execute o script SQL de tabelas e Row Level Security (RLS) no Supabase SQL Editor para activar a sincronização em tempo real entre dispositivos.
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveRoute('settings')}
+                    className="px-3 py-1.5 bg-[#0A1E36] hover:bg-[#102A49] text-white font-semibold rounded-lg cursor-pointer"
+                  >
+                    Abrir Script SQL
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDismissedSchemaNotice(true)}
+                    className="px-2 py-1.5 text-amber-800 hover:bg-amber-100 rounded-lg cursor-pointer"
+                  >
+                    Ocultar
+                  </button>
+                </div>
+              </div>
+            )}
+
+          {effectiveRoute === 'super_admin_companies' &&
+            store.permissions.canManageCompanies && (
+              <SuperAdminCompaniesView
+                superAdminEmail={store.currentUser.email}
+                companies={store.companies}
+                activeCompanyId={store.activeCompany.id}
+                allBranches={store.state.branches}
+                allUsers={store.state.users}
+                allInvoices={store.state.invoices}
+                onCreateCompany={store.createNewCompany}
+                onUpdateCompany={store.updateCompanyById}
+                onDeleteCompany={store.deleteCompany}
+                onSelectCompany={(companyId) => {
+                  store.switchCompany(companyId);
+                  setActiveRoute('dashboard');
+                }}
+              />
+            )}
+
           {effectiveRoute === 'dashboard' && store.permissions.canAccessDashboard && (
             <DashboardView
               company={store.activeCompany}
               activeBranch={store.activeBranch}
+              branches={store.branches}
+              users={store.users}
+              isAdmin={store.permissions.isAdmin}
               invoices={store.invoices}
               products={store.products}
               financialAccounts={store.financialAccounts}
@@ -276,6 +363,7 @@ export default function App() {
             <InvoicesView
               invoices={store.invoices}
               receipts={store.receipts}
+              company={store.activeCompany}
               companyName={store.activeCompany.name}
               onCreateInvoice={openNewInvoiceEditor}
               onCreateCreditNote={openCreditNoteEditor}
@@ -360,6 +448,41 @@ export default function App() {
             />
           )}
 
+          {effectiveRoute === 'hr' && store.permissions.canAccessHR && (
+            <HrPayrollView
+              currentUser={store.currentUser}
+              company={store.activeCompany}
+              branches={store.branches}
+              activeBranchId={store.activeBranch?.id}
+              employees={store.employees}
+              attendanceRecords={store.attendanceRecords}
+              payrollRuns={store.payrollRuns}
+              financialAccounts={store.financialAccounts}
+              onSaveEmployee={store.saveEmployee}
+              onDeleteEmployee={store.deleteEmployee}
+              onRecordAttendance={store.recordAttendance}
+              onDeleteAttendance={store.deleteAttendance}
+              onSavePayrollRun={store.savePayrollRun}
+              onPayPayrollRun={store.payPayrollRun}
+              onDeletePayrollRun={store.deletePayrollRun}
+            />
+          )}
+
+          {effectiveRoute === 'reports' && store.permissions.canAccessReports && (
+            <ReportsExportView
+              currentUser={store.currentUser}
+              company={store.activeCompany}
+              branches={store.branches}
+              activeBranchId={store.activeBranch?.id}
+              invoices={store.invoices}
+              products={store.products}
+              stockMovements={store.stockMovements}
+              financialTransactions={store.financialTransactions}
+              suppliers={store.suppliers}
+              payrollRuns={store.payrollRuns}
+            />
+          )}
+
           {effectiveRoute === 'branches_sellers' &&
             store.permissions.canManageBranchesAndTeam && (
               <BranchesSellersView
@@ -405,6 +528,13 @@ export default function App() {
             <CompanySettingsView
               company={store.activeCompany}
               companies={store.companies}
+              canManageCompanies={store.permissions.canManageCompanies}
+              onOpenSuperAdminCompanies={() => setActiveRoute('super_admin_companies')}
+              cloudSyncStatus={store.cloudSyncStatus}
+              cloudSyncError={store.cloudSyncError}
+              hasLegacyLocalData={store.hasLegacyLocalData}
+              onSyncNow={store.syncNowWithCloud}
+              onImportLegacyLocal={store.importLegacyLocalDataToCloud}
               onUpdateCompany={store.updateActiveCompany}
               onCreateCompany={store.createNewCompany}
               onSwitchCompany={store.switchCompany}
@@ -501,6 +631,7 @@ export default function App() {
 
       <KeyboardShortcutsModal
         open={shortcutsOpen}
+        permissions={store.permissions}
         onClose={() => setShortcutsOpen(false)}
       />
       <OfflineIndicator />

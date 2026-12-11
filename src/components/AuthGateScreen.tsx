@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Building2,
+  CheckCircle2,
   Eye,
   EyeOff,
   FileText,
@@ -14,35 +15,46 @@ import {
   ShoppingCart,
   TrendingUp,
   User,
+  UserPlus,
 } from 'lucide-react';
 import { useState } from 'react';
-import { ANGOLA_PROVINCES } from '../data/angolaConstants';
+import {
+  ANGOLA_PROVINCES,
+  isSuperAdminEmail,
+  SUPER_ADMIN_EMAIL,
+} from '../data/angolaConstants';
 import type { CompanyProfile } from '../types/billing';
 import { DesktopInstallButton, OfflineIndicator } from './DesktopControls';
 import { BaFacturaLogo } from './Sidebar';
 
 interface AuthGateScreenProps {
-  hasAdminAccount: boolean;
   defaultCompany: CompanyProfile;
-  onSetupAdmin: (params: {
+  passwordRecoveryMode: boolean;
+  onLogin: (
+    identifier: string,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onRegister: (params: {
     adminName: string;
     email: string;
     password: string;
     companyName?: string;
     companyNif?: string;
     province?: string;
-  }) => Promise<{ ok: boolean; error?: string }>;
-  onLogin: (
-    identifier: string,
-    password: string,
-    rememberSession?: boolean
+  }) => Promise<{
+    ok: boolean;
+    needsEmailConfirmation?: boolean;
+    error?: string;
+  }>;
+  onRequestPasswordReset: (
+    email: string
   ) => Promise<{ ok: boolean; error?: string }>;
-  onResetAdminPassword: (params: {
-    email: string;
-    companyNif: string;
-    newPassword: string;
-  }) => Promise<{ ok: boolean; error?: string }>;
+  onCompletePasswordRecovery: (
+    newPassword: string
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
+
+type AuthScreenMode = 'login' | 'register' | 'forgot';
 
 const CAPABILITIES = [
   {
@@ -91,7 +103,10 @@ function AngolaFlagBadge({ className = 'w-6 h-4' }: { className?: string }) {
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-      <polygon points="18,8.7 18.5,10 19.8,10 18.8,10.8 19.2,12 18,11.2 16.8,12 17.2,10.8 16.2,10 17.5,10" fill="#FACC15" />
+      <polygon
+        points="18,8.7 18.5,10 19.8,10 18.8,10.8 19.2,12 18,11.2 16.8,12 17.2,10.8 16.2,10 17.5,10"
+        fill="#FACC15"
+      />
     </svg>
   );
 }
@@ -124,7 +139,7 @@ function LuandaScenicBackdrop() {
       <div className="absolute inset-0 bg-gradient-to-br from-[#F0F7FF] via-[#DCEEFF] to-[#93C5FD]" />
       <div className="absolute inset-0 bg-gradient-to-r from-white/75 via-white/30 to-transparent" />
 
-      {/* Subtle architectural Luanda Memorial & skyline silhouette on the middle-left/center */}
+      {/* Subtle architectural Luanda Memorial & skyline silhouette */}
       <svg
         viewBox="0 0 1440 820"
         preserveAspectRatio="xMidYMax slice"
@@ -169,13 +184,10 @@ function LuandaScenicBackdrop() {
 
         {/* Agostinho Neto Memorial Monument silhouette (Luanda landmark) */}
         <g transform="translate(615, 75)" opacity="0.72">
-          {/* Central rocket/spire */}
           <polygon points="75,0 105,270 45,270" fill="url(#memorialStone)" />
           <polygon points="75,18 92,270 58,270" fill="#B89260" fillOpacity="0.45" />
-          {/* Colonnade drum */}
           <rect x="20" y="270" width="110" height="24" rx="2" fill="#E8D2AE" />
           <rect x="6" y="294" width="138" height="175" rx="3" fill="url(#memorialStone)" />
-          {/* Columns */}
           <g fill="#8C6D46" fillOpacity="0.32">
             <rect x="16" y="304" width="11" height="155" />
             <rect x="35" y="304" width="11" height="155" />
@@ -185,7 +197,6 @@ function LuandaScenicBackdrop() {
             <rect x="111" y="304" width="11" height="155" />
             <rect x="128" y="304" width="10" height="155" />
           </g>
-          {/* Base plinth */}
           <rect x="-24" y="465" width="198" height="45" rx="2" fill="#D5B88E" />
         </g>
 
@@ -221,7 +232,7 @@ function LuandaScenicBackdrop() {
         />
       </svg>
 
-      {/* Stylized Angolan flag banner swoosh at bottom-left matching reference */}
+      {/* Stylized Angolan flag banner swoosh at bottom-left */}
       <svg
         viewBox="0 0 380 240"
         className="hidden lg:block absolute bottom-8 left-0 w-72 xl:w-80 drop-shadow-xl"
@@ -254,41 +265,49 @@ function LuandaScenicBackdrop() {
 }
 
 export function AuthGateScreen({
-  hasAdminAccount,
   defaultCompany,
-  onSetupAdmin,
+  passwordRecoveryMode,
   onLogin,
-  onResetAdminPassword,
+  onRegister,
+  onRequestPasswordReset,
+  onCompletePasswordRecovery,
 }: AuthGateScreenProps) {
-  // Login state
-  const [identifier, setIdentifier] = useState('');
+  const [mode, setMode] = useState<AuthScreenMode>('login');
+
+  // Login / shared email & password state
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberSession, setRememberSession] = useState(true);
 
-  // Password recovery state
-  const [forgotMode, setForgotMode] = useState(false);
-  const [recoveryEmail, setRecoveryEmail] = useState('');
-  const [recoveryNif, setRecoveryNif] = useState('');
-  const [recoveryPassword, setRecoveryPassword] = useState('');
-  const [recoverySuccess, setRecoverySuccess] = useState('');
-
-  // First-run admin setup state
+  // Registration fields
   const [adminName, setAdminName] = useState('');
   const [companyName, setCompanyName] = useState(defaultCompany.name);
   const [companyNif, setCompanyNif] = useState(defaultCompany.nif);
   const [province, setProvince] = useState(defaultCompany.province || 'Luanda');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [registrationNotice, setRegistrationNotice] = useState('');
+
+  // Password reset / recovery state
+  const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const resetMessages = () => {
+    setError('');
+    setSuccessMessage('');
+    setRegistrationNotice('');
+  };
+
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    resetMessages();
     setSubmitting(true);
     try {
-      const res = await onLogin(identifier, password, rememberSession);
+      const res = await onLogin(email, password);
       if (!res.ok) {
         setError(res.error || 'Não foi possível iniciar sessão.');
       }
@@ -297,11 +316,16 @@ export function AuthGateScreen({
     }
   };
 
-  const handleSetupSubmit = async (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    resetMessages();
+
     if (!adminName.trim()) {
       setError('Indique o seu nome completo.');
+      return;
+    }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Indique um endereço de email válido.');
       return;
     }
     if (password.length < 6) {
@@ -312,48 +336,84 @@ export function AuthGateScreen({
       setError('As palavras-passe digitadas não coincidem.');
       return;
     }
+
     setSubmitting(true);
     try {
-      const res = await onSetupAdmin({
+      const res = await onRegister({
         adminName,
-        email: identifier,
+        email,
         password,
         companyName,
         companyNif,
         province,
       });
       if (!res.ok) {
-        setError(res.error || 'Erro ao configurar a conta de administrador.');
+        setError(res.error || 'Erro ao criar a conta.');
+      } else if (res.needsEmailConfirmation) {
+        setRegistrationNotice(
+          `Conta criada para ${email.trim().toLowerCase()}! Enviámos um link de confirmação para o seu email. Confirme a sua caixa de entrada (ou spam) antes de iniciar sessão.`
+        );
+        setPassword('');
+        setConfirmPassword('');
       }
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleRecoverySubmit = async (e: React.FormEvent) => {
+  const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setRecoverySuccess('');
+    resetMessages();
     setSubmitting(true);
     try {
-      const res = await onResetAdminPassword({
-        email: recoveryEmail,
-        companyNif: recoveryNif,
-        newPassword: recoveryPassword,
-      });
+      const res = await onRequestPasswordReset(recoveryEmail);
       if (!res.ok) {
-        setError(res.error || 'Não foi possível redefinir a palavra-passe.');
+        setError(res.error || 'Não foi possível enviar o email de recuperação.');
       } else {
-        setRecoverySuccess(
-          'Palavra-passe do Administrador redefinida com sucesso! Já pode iniciar sessão.'
+        setSuccessMessage(
+          `Enviámos instruções de recuperação para ${recoveryEmail.trim().toLowerCase()}. Abra o link recebido no seu email para definir uma nova palavra-passe.`
         );
-        setIdentifier(recoveryEmail);
-        setPassword('');
       }
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleCompleteRecoverySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    resetMessages();
+
+    if (newPassword.length < 6) {
+      setError('A nova palavra-passe deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setError('As palavras-passe digitadas não coincidem.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await onCompletePasswordRecovery(newPassword);
+      if (!res.ok) {
+        setError(res.error || 'Não foi possível actualizar a palavra-passe.');
+      } else {
+        setSuccessMessage('Palavra-passe actualizada com sucesso!');
+        setNewPassword('');
+        setConfirmNewPassword('');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const cardTitle = passwordRecoveryMode
+    ? 'Nova Palavra-passe'
+    : mode === 'register'
+    ? 'Criar Nova Conta'
+    : mode === 'forgot'
+    ? 'Recuperar Acesso'
+    : 'Acesse a sua Conta';
 
   return (
     <div className="min-h-screen flex flex-col justify-between relative overflow-hidden bg-[#DCEEFF]">
@@ -364,7 +424,6 @@ export function AuthGateScreen({
         <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* LEFT HERO SHOWCASE */}
           <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
-            {/* Brand Lockup */}
             <div className="inline-flex items-center gap-3.5 justify-center lg:justify-start">
               <BaFacturaLogo size={52} />
               <div className="text-left">
@@ -376,7 +435,11 @@ export function AuthGateScreen({
                   <span className="text-sm sm:text-base font-semibold italic text-[#0A1E36]">
                     Facturar é Crescer o Seu Negócio!
                   </span>
-                  <svg viewBox="0 0 240 12" className="w-48 sm:w-56 h-2.5 -mt-0.5 text-[#16A34A]" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 240 12"
+                    className="w-48 sm:w-56 h-2.5 -mt-0.5 text-[#16A34A]"
+                    aria-hidden="true"
+                  >
                     <path
                       d="M4 9 C70 2, 165 2, 236 8"
                       fill="none"
@@ -389,18 +452,16 @@ export function AuthGateScreen({
               </div>
             </div>
 
-            {/* Hero Headline & Subtitle */}
             <div className="space-y-2.5 max-w-xl mx-auto lg:mx-0">
               <h1 className="font-display text-2xl sm:text-3xl lg:text-[34px] font-bold text-[#0A1E36] leading-[1.18] text-balance">
                 Solução Completa de Facturação e Gestão Empresarial{' '}
                 <span className="text-[#047857]">em Angola</span>
               </h1>
               <p className="text-sm sm:text-[15px] font-medium text-[#1E3A5F] leading-relaxed">
-                Organize, Controle e Faça Crescer o seu Negócio com Simplicidade e Segurança.
+                Organize, Controle e Faça Crescer o seu Negócio com Simplicidade, Segurança na Nuvem e Sincronização em Tempo Real.
               </p>
             </div>
 
-            {/* 5 White Pill-Icon Feature Rows (matching the reference left panel) */}
             <div className="hidden lg:flex flex-col gap-2.5 max-w-[295px]">
               {CAPABILITIES.map((cap) => {
                 const Icon = cap.icon;
@@ -420,7 +481,6 @@ export function AuthGateScreen({
               })}
             </div>
 
-            {/* Bottom-Left Script Slogan over Wave */}
             <div className="hidden lg:block pt-8 pl-40 xl:pl-48">
               <div className="inline-block text-center">
                 <p className="font-display text-xl xl:text-2xl font-bold italic text-white drop-shadow-sm leading-tight">
@@ -428,7 +488,11 @@ export function AuthGateScreen({
                   <br />
                   Desenvolvimento de Angola!
                 </p>
-                <svg viewBox="0 0 220 14" className="w-48 h-3 mx-auto -mt-0.5 text-[#FACC15]" aria-hidden="true">
+                <svg
+                  viewBox="0 0 220 14"
+                  className="w-48 h-3 mx-auto -mt-0.5 text-[#FACC15]"
+                  aria-hidden="true"
+                >
                   <path
                     d="M6 10 C75 2, 148 2, 214 9"
                     fill="none"
@@ -441,7 +505,7 @@ export function AuthGateScreen({
             </div>
           </div>
 
-          {/* RIGHT FLOATING WHITE LOGIN / SETUP CARD */}
+          {/* RIGHT FLOATING WHITE LOGIN / REGISTER / RECOVERY CARD */}
           <div className="lg:col-span-6 w-full max-w-[445px] mx-auto space-y-4">
             <div className="bg-white text-slate-900 border border-white/90 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
               {/* Centered Logo Inside White Card */}
@@ -463,47 +527,140 @@ export function AuthGateScreen({
                 <div className="w-full flex items-center gap-3 mt-5">
                   <div className="flex-1 h-px bg-emerald-600/45" />
                   <h2 className="font-display text-base sm:text-lg font-bold text-[#0A1E36] whitespace-nowrap shrink-0">
-                    {!hasAdminAccount
-                      ? 'Configuração Inicial'
-                      : forgotMode
-                      ? 'Recuperar Acesso'
-                      : 'Acesse a sua Conta'}
+                    {cardTitle}
                   </h2>
                   <div className="flex-1 h-px bg-emerald-600/45" />
                 </div>
               </div>
 
-              {/* Error / Success Alerts */}
+              {/* Alerts */}
               {error && (
-                <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
+                <div
+                  role="alert"
+                  className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg leading-relaxed"
+                >
                   {error}
                 </div>
               )}
-              {recoverySuccess && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg">
-                  {recoverySuccess}
+              {successMessage && (
+                <div
+                  role="status"
+                  className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg leading-relaxed flex items-start gap-2"
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
+                  <span>{successMessage}</span>
+                </div>
+              )}
+              {registrationNotice && (
+                <div
+                  role="status"
+                  className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs rounded-xl space-y-2.5 leading-relaxed"
+                >
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
+                    <span>{registrationNotice}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetMessages();
+                      setMode('login');
+                    }}
+                    className="w-full py-2 px-3 bg-[#15803D] hover:bg-[#166534] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  >
+                    Ir para Iniciar Sessão
+                  </button>
                 </div>
               )}
 
-              {!hasAdminAccount ? (
-                /* FIRST RUN ADMIN SETUP */
-                <form onSubmit={handleSetupSubmit} className="space-y-3.5">
-                  <p className="text-xs text-slate-500 text-center -mt-2">
-                    Configure a conta principal de Administrador para começar a emitir faturas e gerir filiais.
+              {passwordRecoveryMode ? (
+                /* SET NEW PASSWORD AFTER EMAIL RECOVERY LINK */
+                <form onSubmit={handleCompleteRecoverySubmit} className="space-y-3.5">
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Defina abaixo a sua nova palavra-passe segura para aceder à sua conta BA FACTURA.
                   </p>
 
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Nome do Administrador *
+                      Nova Palavra-passe (mín. 6 caracteres) *
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={adminName}
-                      onChange={(e) => setAdminName(e.target.value)}
-                      placeholder="Ex.: Bernardo Ariano"
-                      className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
+                    <div className="relative">
+                      <KeyRound className="w-4 h-4 text-[#0A1E36] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Nova palavra-passe"
+                        className="w-full pl-10 pr-10 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
+                        aria-label="Mostrar ou ocultar palavra-passe"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Confirmar Nova Palavra-passe *
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-[#0A1E36] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        value={confirmNewPassword}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                        placeholder="Repetir nova palavra-passe"
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-3 px-4 bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+                  >
+                    {submitting ? 'A guardar palavra-passe...' : 'Guardar Nova Palavra-passe'}
+                  </button>
+                </form>
+              ) : mode === 'register' ? (
+                /* CREATE NEW ACCOUNT VIA SUPABASE AUTH */
+                <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
+                  <p className="text-xs text-slate-500 text-center -mt-1">
+                    Registe a sua conta segura para sincronizar faturas, stock e finanças em todos os dispositivos.
+                  </p>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Nome Completo *
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        required
+                        autoComplete="name"
+                        value={adminName}
+                        onChange={(e) => setAdminName(e.target.value)}
+                        placeholder="Ex.: Bernardo Ariano"
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
+                      />
+                    </div>
                   </div>
 
                   <div>
@@ -515,12 +672,21 @@ export function AuthGateScreen({
                       <input
                         type="email"
                         required
-                        value={identifier}
-                        onChange={(e) => setIdentifier(e.target.value)}
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
                         placeholder="admin@suaempresa.co.ao"
-                        className="w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
                       />
                     </div>
+                    {isSuperAdminEmail(email) && (
+                      <div className="mt-1.5 px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-[11px] font-medium text-emerald-800 flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>
+                          Conta reconhecida como Super Administrador (permissão exclusiva para cadastrar empresas).
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -532,10 +698,11 @@ export function AuthGateScreen({
                         type="password"
                         required
                         minLength={6}
+                        autoComplete="new-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Mín. 6 caract."
-                        className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
                       />
                     </div>
                     <div>
@@ -546,24 +713,25 @@ export function AuthGateScreen({
                         type="password"
                         required
                         minLength={6}
+                        autoComplete="new-password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Repetir senha"
-                        className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
                       />
                     </div>
                   </div>
 
                   <div className="pt-2 border-t border-slate-100 space-y-2.5">
                     <div className="text-[11px] font-semibold text-slate-600">
-                      Dados Iniciais da Empresa
+                      Dados Iniciais da Empresa (Opcional)
                     </div>
                     <input
                       type="text"
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
                       placeholder="Denominação Social"
-                      className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full px-3.5 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
                     />
                     <div className="grid grid-cols-2 gap-2.5">
                       <input
@@ -571,12 +739,12 @@ export function AuthGateScreen({
                         value={companyNif}
                         onChange={(e) => setCompanyNif(e.target.value)}
                         placeholder="NIF"
-                        className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
                       />
                       <select
                         value={province}
                         onChange={(e) => setProvince(e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                       >
                         {ANGOLA_PROVINCES.map((p) => (
                           <option key={p} value={p}>
@@ -592,66 +760,45 @@ export function AuthGateScreen({
                     disabled={submitting}
                     className="w-full py-3 px-4 bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <LogIn className="w-4 h-4" />
+                    <UserPlus className="w-4 h-4" />
                     <span>
-                      {submitting
-                        ? 'A configurar acesso...'
-                        : 'Criar Administrador e Entrar'}
+                      {submitting ? 'A criar conta...' : 'Criar Conta'}
                     </span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetMessages();
+                      setMode('login');
+                    }}
+                    className="w-full py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Já tem conta? Iniciar Sessão</span>
+                  </button>
                 </form>
-              ) : forgotMode ? (
-                /* ADMIN PASSWORD RECOVERY FLOW */
-                <form onSubmit={handleRecoverySubmit} className="space-y-3.5">
+              ) : mode === 'forgot' ? (
+                /* PASSWORD RECOVERY EMAIL FLOW */
+                <form onSubmit={handleForgotSubmit} className="space-y-3.5">
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Para redefinir a palavra-passe do <strong>Administrador</strong>, confirme o email e o NIF da empresa. Vendedores e gerentes devem solicitar a reposição ao Administrador da empresa.
+                    Indique o endereço de email associado à sua conta. Enviaremos um link seguro para redefinir a sua palavra-passe.
                   </p>
 
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Email do Administrador *
+                      Email da Conta *
                     </label>
                     <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Mail className="w-4 h-4 text-[#0A1E36] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="email"
                         required
+                        autoComplete="email"
                         value={recoveryEmail}
                         onChange={(e) => setRecoveryEmail(e.target.value)}
                         placeholder="admin@empresa.co.ao"
-                        className="w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
-                      NIF da Empresa *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={recoveryNif}
-                      onChange={(e) => setRecoveryNif(e.target.value)}
-                      placeholder="Ex.: 5417209481"
-                      className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Nova Palavra-passe (mín. 6 caract.) *
-                    </label>
-                    <div className="relative">
-                      <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="password"
-                        required
-                        minLength={6}
-                        value={recoveryPassword}
-                        onChange={(e) => setRecoveryPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
                       />
                     </div>
                   </div>
@@ -661,17 +808,18 @@ export function AuthGateScreen({
                     disabled={submitting}
                     className="w-full py-3 px-4 bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
                   >
-                    {submitting ? 'A verificar...' : 'Redefinir Palavra-passe'}
+                    {submitting
+                      ? 'A enviar link de recuperação...'
+                      : 'Enviar Link de Recuperação'}
                   </button>
 
                   <button
                     type="button"
                     onClick={() => {
-                      setForgotMode(false);
-                      setError('');
-                      setRecoverySuccess('');
+                      resetMessages();
+                      setMode('login');
                     }}
-                    className="w-full py-2 text-xs font-medium text-slate-600 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Voltar para Iniciar Sessão</span>
@@ -684,13 +832,13 @@ export function AuthGateScreen({
                     <div className="relative">
                       <User className="w-4 h-4 text-[#0A1E36] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
-                        type="text"
+                        type="email"
                         required
-                        autoComplete="username"
-                        aria-label="Utilizador ou Email"
-                        value={identifier}
-                        onChange={(e) => setIdentifier(e.target.value)}
-                        placeholder="Utilizador ou Email"
+                        autoComplete="email"
+                        aria-label="Email de Acesso"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Email de Acesso"
                         className="w-full pl-10 pr-3.5 py-3 bg-[#F8FAFC] border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-colors"
                       />
                     </div>
@@ -725,25 +873,19 @@ export function AuthGateScreen({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <label className="inline-flex items-center gap-2 text-slate-700 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={rememberSession}
-                        onChange={(e) => setRememberSession(e.target.checked)}
-                        className="w-4 h-4 rounded border-slate-300 text-[#15803D] focus:ring-emerald-600 cursor-pointer"
-                      />
-                      <span>Manter sessão activa</span>
-                    </label>
+                    <span className="inline-flex items-center gap-1.5 text-slate-600">
+                      <ShieldCheck className="w-4 h-4 text-[#15803D]" />
+                      <span>Sessão encriptada</span>
+                    </span>
 
                     <button
                       type="button"
                       onClick={() => {
-                        setForgotMode(true);
-                        setError('');
-                        setRecoverySuccess('');
-                        if (identifier.includes('@')) {
-                          setRecoveryEmail(identifier);
+                        resetMessages();
+                        if (email.includes('@')) {
+                          setRecoveryEmail(email);
                         }
+                        setMode('forgot');
                       }}
                       className="font-medium text-[#15803D] hover:text-[#166534] hover:underline whitespace-nowrap cursor-pointer"
                     >
@@ -759,6 +901,36 @@ export function AuthGateScreen({
                     <LogIn className="w-4 h-4" />
                     <span>{submitting ? 'A validar acesso...' : 'Entrar'}</span>
                   </button>
+
+                  <div className="text-center pt-1 space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetMessages();
+                        setMode('register');
+                      }}
+                      className="text-xs font-semibold text-[#0A1E36] hover:text-[#15803D] transition-colors cursor-pointer block w-full"
+                    >
+                      Ainda não tem conta?{' '}
+                      <span className="text-[#15803D] underline underline-offset-2">
+                        Criar Conta Gratuita
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetMessages();
+                        setAdminName('Bernardo Ariano');
+                        setEmail(SUPER_ADMIN_EMAIL);
+                        setMode('register');
+                      }}
+                      className="text-[11px] font-medium text-slate-500 hover:text-[#0A1E36] transition-colors cursor-pointer inline-flex items-center gap-1"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Primeiro acesso do Super Administrador ({SUPER_ADMIN_EMAIL})</span>
+                    </button>
+                  </div>
                 </form>
               )}
 
@@ -774,7 +946,7 @@ export function AuthGateScreen({
                 <DesktopInstallButton />
               </div>
 
-              {/* Technical Support Strip inside bottom of Card (matching reference) */}
+              {/* Technical Support Strip inside bottom of Card */}
               <div className="bg-[#ECFDF5] border border-[#BBF7D0] rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-7 h-7 rounded-full bg-white text-[#15803D] flex items-center justify-center shrink-0">
@@ -799,7 +971,9 @@ export function AuthGateScreen({
                     <div className="font-mono font-bold text-[#0A1E36] tabular-nums leading-tight">
                       +244 923 000 000
                     </div>
-                    <div className="text-[10px] text-slate-500 text-right">(Angola)</div>
+                    <div className="text-[10px] text-slate-500 text-right">
+                      (Angola)
+                    </div>
                   </div>
                 </a>
               </div>
@@ -808,7 +982,7 @@ export function AuthGateScreen({
         </div>
       </main>
 
-      {/* Bottom Dark Navy Trust Footer matching the reference bar */}
+      {/* Bottom Dark Navy Trust Footer */}
       <footer className="relative z-10 bg-[#071A30] text-slate-200 border-t border-white/10 px-4 sm:px-8 py-3">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">

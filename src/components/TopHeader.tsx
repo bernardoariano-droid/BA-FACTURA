@@ -26,6 +26,7 @@ interface TopHeaderProps {
 }
 
 const ROUTE_TITLES: Record<ActiveRoute, string> = {
+  super_admin_companies: 'Empresas (Super Administrador)',
   dashboard: 'Painel Principal',
   invoices: 'Faturação',
   receipts: 'Recibos e Recebimentos',
@@ -34,6 +35,8 @@ const ROUTE_TITLES: Record<ActiveRoute, string> = {
   products: 'Produtos e Serviços',
   stock: 'Controlo de Stock',
   suppliers: 'Fornecedores',
+  hr: 'Recursos Humanos & Salários',
+  reports: 'Centro de Relatórios & PDF',
   branches_sellers: 'Filiais e Utilizadores',
   saft: 'Relatórios SAF-T (AO)',
   settings: 'Configurações da Empresa',

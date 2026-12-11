@@ -1,23 +1,28 @@
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  Award,
+  Boxes,
   Calculator,
   Coins,
   Eye,
   FilePlus2,
   FileText,
+  Filter,
   GitBranch,
   Package,
   Plus,
   Receipt,
+  RotateCcw,
   ShoppingBag,
   ShoppingCart,
   TrendingUp,
   Truck,
   Users,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   ActiveRoute,
   Branch,
@@ -27,13 +32,17 @@ import type {
   Invoice,
   InvoiceDocType,
   Product,
+  SystemUser,
 } from '../types/billing';
-import { formatDateAO, formatKz, getTodayISO } from '../utils/formatters';
+import { formatDateAO, formatKz, formatNumber, getTodayISO } from '../utils/formatters';
 import { StatusText } from './StatusText';
 
 interface DashboardViewProps {
   company: CompanyProfile;
   activeBranch?: Branch;
+  branches: Branch[];
+  users: SystemUser[];
+  isAdmin?: boolean;
   invoices: Invoice[];
   products: Product[];
   financialAccounts: FinancialAccount[];
@@ -86,6 +95,9 @@ const SHORT_MONTH_NAMES = [
 
 export function DashboardView({
   company,
+  branches,
+  users,
+  isAdmin = false,
   invoices,
   products,
   financialAccounts,
@@ -101,11 +113,69 @@ export function DashboardView({
   onIssueReceipt,
 }: DashboardViewProps) {
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(5);
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('ALL');
+  const [selectedSellerId, setSelectedSellerId] = useState<string>('ALL');
+
+  useEffect(() => {
+    setSelectedBranchId('ALL');
+    setSelectedSellerId('ALL');
+  }, [company.id]);
 
   const todayISO = getTodayISO();
 
+  const sellersList = useMemo(
+    () =>
+      users.filter(
+        (u) =>
+          (u.role === 'VENDEDOR' ||
+            u.role === 'GERENTE_FILIAL' ||
+            u.role === 'ADMIN' ||
+            u.role === 'SUPER_ADMIN') &&
+          (selectedBranchId === 'ALL' || !u.branchId || u.branchId === selectedBranchId)
+      ),
+    [users, selectedBranchId]
+  );
+
+  // Scoped Invoices, Products, Financial data according to Admin branch/seller filter
+  const scopedInvoices = useMemo(
+    () =>
+      invoices.filter((inv) => {
+        if (selectedBranchId !== 'ALL' && inv.branchId !== selectedBranchId) return false;
+        if (selectedSellerId !== 'ALL' && inv.sellerId !== selectedSellerId) return false;
+        return true;
+      }),
+    [invoices, selectedBranchId, selectedSellerId]
+  );
+
+  const scopedProducts = useMemo(
+    () =>
+      products.filter((p) => {
+        if (selectedBranchId === 'ALL') return true;
+        return !p.branchId || p.branchId === selectedBranchId;
+      }),
+    [products, selectedBranchId]
+  );
+
+  const scopedAccounts = useMemo(
+    () =>
+      financialAccounts.filter((a) => {
+        if (selectedBranchId === 'ALL') return true;
+        return !a.branchId || a.branchId === selectedBranchId;
+      }),
+    [financialAccounts, selectedBranchId]
+  );
+
+  const scopedTransactions = useMemo(
+    () =>
+      financialTransactions.filter((t) => {
+        if (selectedBranchId === 'ALL') return true;
+        return !t.branchId || t.branchId === selectedBranchId;
+      }),
+    [financialTransactions, selectedBranchId]
+  );
+
   const stats = useMemo(() => {
-    const fiscalDocs = invoices.filter(
+    const fiscalDocs = scopedInvoices.filter(
       (i) =>
         i.docType !== 'FP' &&
         i.docType !== 'GR' &&
@@ -138,14 +208,14 @@ export function DashboardView({
       0
     );
 
-    const lowStockCount = products.filter(
+    const trackedProducts = scopedProducts.filter((p) => p.type === 'P' || p.trackStock);
+    const lowStockCount = trackedProducts.filter(
       (p) => p.trackStock && p.stockQuantity <= p.minStock
     ).length;
 
-    // Treasury balances from active accounts + paid financial transactions
-    const activeAccounts = financialAccounts.filter((a) => a.active);
+    const activeAccounts = scopedAccounts.filter((a) => a.active);
     const totalInitial = activeAccounts.reduce((acc, a) => acc + a.initialBalance, 0);
-    const paidTxs = financialTransactions.filter((t) => t.status === 'PAGO');
+    const paidTxs = scopedTransactions.filter((t) => t.status === 'PAGO');
     const totalReceitas = paidTxs
       .filter((t) => t.type === 'RECEITA')
       .reduce((acc, t) => acc + t.amount, 0);
@@ -168,9 +238,216 @@ export function DashboardView({
       totalDespesas,
       netFlow: totalReceitas - totalDespesas,
     };
-  }, [invoices, products, financialAccounts, financialTransactions, todayISO]);
+  }, [scopedInvoices, scopedProducts, scopedAccounts, scopedTransactions, todayISO]);
 
-  // 6-Month Sales & Collection Series
+  // Company-wide & Branch-level Stock Breakdown
+  const stockControl = useMemo(() => {
+    const tracked = products.filter((p) => p.type === 'P' || p.trackStock);
+    const scopedTracked = scopedProducts.filter((p) => p.type === 'P' || p.trackStock);
+
+    let scopedUnits = 0;
+    let scopedCost = 0;
+    let scopedRetail = 0;
+    let scopedLowCount = 0;
+
+    for (const p of scopedTracked) {
+      scopedUnits += p.stockQuantity;
+      scopedCost += p.stockQuantity * (p.costPrice || 0);
+      scopedRetail += p.stockQuantity * p.unitPrice;
+      if (p.trackStock && p.stockQuantity <= p.minStock) scopedLowCount += 1;
+    }
+
+    type BranchStockRow = {
+      id: string;
+      name: string;
+      code: string;
+      isGlobal?: boolean;
+      itemCount: number;
+      totalUnits: number;
+      costValue: number;
+      retailValue: number;
+      lowCount: number;
+    };
+
+    const branchRows: BranchStockRow[] = [];
+
+    const globalItems = tracked.filter((p) => !p.branchId);
+    if (globalItems.length > 0 || branches.length === 0) {
+      branchRows.push({
+        id: 'GLOBAL',
+        name: 'Catálogo Global (Todas as Filiais)',
+        code: 'GLOBAL',
+        isGlobal: true,
+        itemCount: globalItems.length,
+        totalUnits: globalItems.reduce((s, p) => s + p.stockQuantity, 0),
+        costValue: globalItems.reduce((s, p) => s + p.stockQuantity * (p.costPrice || 0), 0),
+        retailValue: globalItems.reduce((s, p) => s + p.stockQuantity * p.unitPrice, 0),
+        lowCount: globalItems.filter((p) => p.trackStock && p.stockQuantity <= p.minStock).length,
+      });
+    }
+
+    for (const b of branches) {
+      const bItems = tracked.filter((p) => p.branchId === b.id);
+      branchRows.push({
+        id: b.id,
+        name: b.name,
+        code: b.code,
+        itemCount: bItems.length,
+        totalUnits: bItems.reduce((s, p) => s + p.stockQuantity, 0),
+        costValue: bItems.reduce((s, p) => s + p.stockQuantity * (p.costPrice || 0), 0),
+        retailValue: bItems.reduce((s, p) => s + p.stockQuantity * p.unitPrice, 0),
+        lowCount: bItems.filter((p) => p.trackStock && p.stockQuantity <= p.minStock).length,
+      });
+    }
+
+    const lowStockItems = scopedTracked
+      .filter((p) => p.trackStock && p.stockQuantity <= p.minStock)
+      .sort((a, b) => a.stockQuantity - b.stockQuantity)
+      .slice(0, 6);
+
+    return {
+      scopedTrackedCount: scopedTracked.length,
+      scopedUnits,
+      scopedCost,
+      scopedRetail,
+      scopedLowCount,
+      branchRows,
+      lowStockItems,
+    };
+  }, [products, scopedProducts, branches]);
+
+  // Sales Breakdown by Branch (Always computed on company invoices so Admin can compare branches)
+  const branchSalesBreakdown = useMemo(() => {
+    const fiscal = invoices.filter(
+      (i) =>
+        i.docType !== 'FP' &&
+        i.docType !== 'GR' &&
+        i.status !== 'ANULADA' &&
+        i.status !== 'RASCUNHO'
+    );
+
+    const map = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        code: string;
+        docCount: number;
+        totalBilled: number;
+        totalCollected: number;
+        totalOpen: number;
+      }
+    >();
+
+    for (const b of branches) {
+      map.set(b.id, {
+        id: b.id,
+        name: b.name,
+        code: b.code,
+        docCount: 0,
+        totalBilled: 0,
+        totalCollected: 0,
+        totalOpen: 0,
+      });
+    }
+
+    for (const inv of fiscal) {
+      const key = inv.branchId || 'UNASSIGNED';
+      const entry = map.get(key) ?? {
+        id: key,
+        name: inv.branchName || 'Sede / Geral',
+        code: 'SEDE',
+        docCount: 0,
+        totalBilled: 0,
+        totalCollected: 0,
+        totalOpen: 0,
+      };
+      const sign = inv.docType === 'NC' ? -1 : 1;
+      entry.docCount += 1;
+      entry.totalBilled += sign * inv.totalPayable;
+      entry.totalCollected += sign * inv.paidAmount;
+      if (inv.docType === 'FT' || inv.docType === 'ND') {
+        entry.totalOpen += Math.max(0, inv.totalPayable - inv.paidAmount);
+      }
+      map.set(key, entry);
+    }
+
+    const rows = Array.from(map.values()).sort((a, b) => b.totalBilled - a.totalBilled);
+    const maxBilled = Math.max(1, ...rows.map((r) => r.totalBilled));
+    return { rows, maxBilled };
+  }, [invoices, branches]);
+
+  // Sales Breakdown by Seller (Filtered by selectedBranchId when a branch is active)
+  const sellerSalesBreakdown = useMemo(() => {
+    const fiscal = invoices.filter(
+      (i) =>
+        i.docType !== 'FP' &&
+        i.docType !== 'GR' &&
+        i.status !== 'ANULADA' &&
+        i.status !== 'RASCUNHO' &&
+        (selectedBranchId === 'ALL' || i.branchId === selectedBranchId)
+    );
+
+    const map = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        code: string;
+        branchName: string;
+        commissionPercent: number;
+        docCount: number;
+        totalBilled: number;
+        totalPaid: number;
+      }
+    >();
+
+    for (const u of users) {
+      if (u.role !== 'VENDEDOR' && u.role !== 'GERENTE_FILIAL') continue;
+      if (selectedBranchId !== 'ALL' && u.branchId && u.branchId !== selectedBranchId) continue;
+      const bName = branches.find((b) => b.id === u.branchId)?.name || 'Todas as Filiais';
+      map.set(u.id, {
+        id: u.id,
+        name: u.name,
+        code: u.code,
+        branchName: bName,
+        commissionPercent: u.commissionPercent || 0,
+        docCount: 0,
+        totalBilled: 0,
+        totalPaid: 0,
+      });
+    }
+
+    for (const inv of fiscal) {
+      const key = inv.sellerId || 'DIRECT';
+      const userObj = users.find((u) => u.id === inv.sellerId);
+      const bName =
+        branches.find((b) => b.id === (userObj?.branchId || inv.branchId))?.name ||
+        inv.branchName ||
+        'Sede';
+      const entry = map.get(key) ?? {
+        id: key,
+        name: inv.sellerName || 'Venda Directa / Administração',
+        code: userObj?.code || 'GERAL',
+        branchName: bName,
+        commissionPercent: userObj?.commissionPercent || 0,
+        docCount: 0,
+        totalBilled: 0,
+        totalPaid: 0,
+      };
+      const sign = inv.docType === 'NC' ? -1 : 1;
+      entry.docCount += 1;
+      entry.totalBilled += sign * inv.totalPayable;
+      entry.totalPaid += sign * inv.paidAmount;
+      map.set(key, entry);
+    }
+
+    const rows = Array.from(map.values()).sort((a, b) => b.totalBilled - a.totalBilled);
+    const maxSellerBilled = Math.max(1, ...rows.map((r) => r.totalBilled));
+    return { rows, maxSellerBilled };
+  }, [invoices, users, branches, selectedBranchId]);
+
+  // 6-Month Sales & Collection Series (Scoped)
   const monthlySeries = useMemo(() => {
     const now = new Date();
     const buckets: {
@@ -194,7 +471,7 @@ export function DashboardView({
       });
     }
 
-    for (const inv of invoices) {
+    for (const inv of scopedInvoices) {
       if (
         inv.docType === 'FP' ||
         inv.docType === 'GR' ||
@@ -214,9 +491,8 @@ export function DashboardView({
 
     const maxVal = Math.max(100000, ...buckets.map((b) => b.billed));
     return { buckets, maxVal };
-  }, [invoices]);
+  }, [scopedInvoices]);
 
-  // SVG Line Chart coordinates (viewBox 560 x 210)
   const chartGeometry = useMemo(() => {
     const W = 560;
     const H = 200;
@@ -260,11 +536,10 @@ export function DashboardView({
     return { W, H, padL, padR, baselineY, points, linePath, areaPath, yTicks };
   }, [monthlySeries]);
 
-  // Donut Chart breakdown ("Por Categoria") from real invoiced lines
   const categoryBreakdown = useMemo(() => {
     const totals = new Map<string, number>();
 
-    for (const inv of invoices) {
+    for (const inv of scopedInvoices) {
       if (
         inv.docType === 'FP' ||
         inv.docType === 'GR' ||
@@ -312,11 +587,11 @@ export function DashboardView({
     });
 
     return { segments, grandTotal };
-  }, [invoices]);
+  }, [scopedInvoices]);
 
   const topClients = useMemo(() => {
     const map = new Map<string, { name: string; nif: string; total: number; count: number }>();
-    for (const inv of invoices) {
+    for (const inv of scopedInvoices) {
       if (
         inv.docType === 'FP' ||
         inv.docType === 'GR' ||
@@ -338,17 +613,101 @@ export function DashboardView({
     return Array.from(map.values())
       .sort((a, b) => b.total - a.total)
       .slice(0, 3);
-  }, [invoices]);
+  }, [scopedInvoices]);
 
-  const recentInvoices = invoices.slice(0, 5);
+  const recentInvoices = scopedInvoices.slice(0, 5);
   const activeBucket = monthlySeries.buckets[selectedMonthIdx] || monthlySeries.buckets[5];
+  const hasActiveFilter = selectedBranchId !== 'ALL' || selectedSellerId !== 'ALL';
 
   const donutRadius = 46;
   const donutCircumference = 2 * Math.PI * donutRadius;
 
+  const selectedBranchName =
+    selectedBranchId === 'ALL'
+      ? 'Todas as Filiais (Visão Geral)'
+      : branches.find((b) => b.id === selectedBranchId)?.name || 'Filial';
+  const selectedSellerName =
+    selectedSellerId === 'ALL'
+      ? 'Todos os Vendedores'
+      : users.find((u) => u.id === selectedSellerId)?.name || 'Vendedor';
+
   return (
     <div className="space-y-6">
-      {/* 4 Vibrant Color-Coded KPI Cards (Matching Reference Screenshot) */}
+      {/* Admin / Manager Control Scope Bar */}
+      {(isAdmin || branches.length > 0) && (
+        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-[#0A1E36] text-emerald-400 flex items-center justify-center shrink-0">
+              <Filter className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-900 truncate">
+                {isAdmin ? 'Controlo Geral do Administrador' : 'Controlo Operacional'}
+              </div>
+              <div className="text-[11px] text-slate-500 truncate">
+                {selectedBranchName} · {selectedSellerName}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {branches.length > 0 && (
+              <select
+                value={selectedBranchId}
+                onChange={(e) => {
+                  const nextBranch = e.target.value;
+                  setSelectedBranchId(nextBranch);
+                  if (nextBranch !== 'ALL' && selectedSellerId !== 'ALL') {
+                    const sellerObj = users.find((u) => u.id === selectedSellerId);
+                    if (sellerObj?.branchId && sellerObj.branchId !== nextBranch) {
+                      setSelectedSellerId('ALL');
+                    }
+                  }
+                }}
+                aria-label="Filtrar painel por filial"
+                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
+              >
+                <option value="ALL">Todas as Filiais (Geral)</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    Filial: {b.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <select
+              value={selectedSellerId}
+              onChange={(e) => setSelectedSellerId(e.target.value)}
+              aria-label="Filtrar painel por vendedor"
+              className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
+            >
+              <option value="ALL">Todos os Vendedores</option>
+              {sellersList.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.code})
+                </option>
+              ))}
+            </select>
+
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedBranchId('ALL');
+                  setSelectedSellerId('ALL');
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Visão Geral</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 4 Vibrant Color-Coded KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* 1. Emerald Card */}
         <button
@@ -514,16 +873,16 @@ export function DashboardView({
 
         <button
           type="button"
-          onClick={() => onNavigate('products')}
+          onClick={() => onNavigate('stock')}
           className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
         >
           <span className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-            <Package className="w-4 h-4 text-slate-700" />
+            <Boxes className="w-4 h-4 text-slate-700" />
           </span>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-slate-900 truncate">Catálogo</div>
+            <div className="text-xs font-semibold text-slate-900 truncate">Controlo Stock</div>
             <div className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
-              {products.length} artigos
+              {formatNumber(stockControl.scopedUnits, 0)} un. em armazém
             </div>
           </div>
         </button>
@@ -559,7 +918,9 @@ export function DashboardView({
                   Vendas dos Últimos 6 Meses
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Clique ou passe sobre um mês para ver o detalhe
+                  {hasActiveFilter
+                    ? `${selectedBranchName} · ${selectedSellerName}`
+                    : 'Clique ou passe sobre um mês para ver o detalhe'}
                 </p>
               </div>
             </div>
@@ -590,7 +951,6 @@ export function DashboardView({
                 </linearGradient>
               </defs>
 
-              {/* Horizontal Gridlines & Y Labels */}
               {chartGeometry.yTicks.map((tick) => (
                 <g key={tick.label + tick.y}>
                   <line
@@ -612,7 +972,6 @@ export function DashboardView({
                 </g>
               ))}
 
-              {/* Area + Line */}
               {chartGeometry.areaPath && (
                 <path d={chartGeometry.areaPath} fill="url(#baEmeraldArea)" />
               )}
@@ -627,7 +986,6 @@ export function DashboardView({
                 />
               )}
 
-              {/* Interactive Month Nodes & Labels */}
               {chartGeometry.points.map((pt, idx) => {
                 const isSelected = idx === selectedMonthIdx;
                 return (
@@ -637,7 +995,6 @@ export function DashboardView({
                     onMouseEnter={() => setSelectedMonthIdx(idx)}
                     onClick={() => setSelectedMonthIdx(idx)}
                   >
-                    {/* Vertical highlight line on selected */}
                     {isSelected && (
                       <line
                         x1={pt.x}
@@ -650,7 +1007,6 @@ export function DashboardView({
                         opacity="0.5"
                       />
                     )}
-                    {/* Wide invisible hit column for easy pointer/touch interaction */}
                     <rect
                       x={pt.x - 35}
                       y={0}
@@ -703,7 +1059,7 @@ export function DashboardView({
 
           {categoryBreakdown.segments.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center py-10 text-center text-sm text-slate-500">
-              Sem faturas emitidas para agrupar por categoria.
+              Sem faturas emitidas para agrupar por categoria neste filtro.
             </div>
           ) : (
             <div className="flex flex-col sm:flex-row items-center justify-center gap-6 my-auto py-2">
@@ -776,6 +1132,382 @@ export function DashboardView({
         </div>
       </div>
 
+      {/* ADMIN COMMAND SECTION: CONTROLO DE VENDAS POR FILIAL E POR VENDEDOR */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Vendas por Filial */}
+        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                <GitBranch className="w-4 h-4 text-[#0A1E36]" />
+              </span>
+              <div>
+                <h2 className="font-display font-bold text-base text-slate-900">
+                  Vendas por Filial
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Comparativo de facturação e cobrança por estabelecimento
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('branches_sellers')}
+              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Filiais</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {branchSalesBreakdown.rows.length === 0 ? (
+            <div className="px-6 py-10 text-center text-xs text-slate-500">
+              Sem filiais registadas.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {branchSalesBreakdown.rows.map((row) => {
+                const isSelected = selectedBranchId === row.id;
+                const sharePct = Math.max(
+                  0,
+                  Math.min(100, Math.round((row.totalBilled / branchSalesBreakdown.maxBilled) * 100))
+                );
+                return (
+                  <div
+                    key={row.id}
+                    className={`px-5 py-3.5 space-y-2 transition-colors ${
+                      isSelected ? 'bg-emerald-50/60' : 'hover:bg-slate-50/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] font-semibold text-slate-500">
+                            {row.code}
+                          </span>
+                          <span className="font-semibold text-sm text-slate-900 truncate">
+                            {row.name}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono tabular-nums mt-0.5">
+                          {row.docCount} {row.docCount === 1 ? 'documento' : 'documentos'} · Cobrado:{' '}
+                          <span className="text-emerald-700">{formatKz(row.totalCollected)}</span>
+                          {row.totalOpen > 0 ? ` · Aberto: ${formatKz(row.totalOpen)}` : ''}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                          {formatKz(row.totalBilled)}
+                        </div>
+                        {row.id !== 'UNASSIGNED' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedBranchId(isSelected ? 'ALL' : row.id)
+                            }
+                            className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                              isSelected
+                                ? 'bg-[#0A1E36] text-white'
+                                : 'bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700'
+                            }`}
+                          >
+                            {isSelected ? 'Activa' : 'Filtrar'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-600 rounded-full transition-all"
+                        style={{ width: `${sharePct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Right: Vendas por Vendedor */}
+        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+                <Award className="w-4 h-4 text-emerald-700" />
+              </span>
+              <div>
+                <h2 className="font-display font-bold text-base text-slate-900">
+                  Desempenho por Vendedor
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Vendas e comissões por operador comercial
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('branches_sellers')}
+              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Equipa</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {sellerSalesBreakdown.rows.length === 0 ? (
+            <div className="px-6 py-10 text-center text-xs text-slate-500">
+              Sem vendas registadas por vendedor neste filtro.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {sellerSalesBreakdown.rows.map((seller) => {
+                const isSelected = selectedSellerId === seller.id;
+                const commissionAmt = (seller.totalBilled * seller.commissionPercent) / 100;
+                const sharePct = Math.max(
+                  0,
+                  Math.min(
+                    100,
+                    Math.round((seller.totalBilled / sellerSalesBreakdown.maxSellerBilled) * 100)
+                  )
+                );
+                return (
+                  <div
+                    key={seller.id}
+                    className={`px-5 py-3.5 space-y-2 transition-colors ${
+                      isSelected ? 'bg-emerald-50/60' : 'hover:bg-slate-50/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] font-semibold text-slate-500">
+                            {seller.code}
+                          </span>
+                          <span className="font-semibold text-sm text-slate-900 truncate">
+                            {seller.name}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono tabular-nums mt-0.5">
+                          {seller.branchName} · {seller.docCount}{' '}
+                          {seller.docCount === 1 ? 'venda' : 'vendas'}
+                          {seller.commissionPercent > 0
+                            ? ` · Com. ${seller.commissionPercent}% (${formatKz(commissionAmt)})`
+                            : ''}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                          {formatKz(seller.totalBilled)}
+                        </div>
+                        {seller.id !== 'DIRECT' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedSellerId(isSelected ? 'ALL' : seller.id)
+                            }
+                            className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                              isSelected
+                                ? 'bg-[#0A1E36] text-white'
+                                : 'bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700'
+                            }`}
+                          >
+                            {isSelected ? 'Activo' : 'Filtrar'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-blue-600 rounded-full transition-all"
+                        style={{ width: `${sharePct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ADMIN COMMAND SECTION: CONTROLO DE STOCK GERAL E POR FILIAL */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
+              <Package className="w-4 h-4 text-amber-700" />
+            </span>
+            <div>
+              <h2 className="font-display font-bold text-base text-slate-900">
+                Controlo de Stock — Geral e por Filial
+              </h2>
+              <p className="text-xs text-slate-500">
+                Inventário em armazém, valorização em Kwanzas e alertas de reposição
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('stock')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0A1E36] hover:bg-[#102A4C] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>Gerir Inventário</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* 4-Metric Hairline Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/50">
+          <div className="px-5 py-3.5">
+            <div className="text-xs text-slate-500">Artigos em Inventário</div>
+            <div className="font-mono text-lg font-bold text-slate-900 tabular-nums mt-0.5">
+              {stockControl.scopedTrackedCount}
+            </div>
+          </div>
+          <div className="px-5 py-3.5">
+            <div className="text-xs text-slate-500">Unidades Totais (Stock)</div>
+            <div className="font-mono text-lg font-bold text-slate-900 tabular-nums mt-0.5">
+              {formatNumber(stockControl.scopedUnits, 0)} un.
+            </div>
+          </div>
+          <div className="px-5 py-3.5">
+            <div className="text-xs text-slate-500">Valorização (Custo / Venda)</div>
+            <div className="font-mono text-sm sm:text-base font-bold text-slate-900 tabular-nums mt-0.5 truncate">
+              {formatKz(stockControl.scopedCost)}
+            </div>
+            <div className="text-[11px] font-mono text-slate-500 tabular-nums">
+              Venda: {formatKz(stockControl.scopedRetail)}
+            </div>
+          </div>
+          <div className="px-5 py-3.5">
+            <div className="text-xs text-slate-500">Alertas de Stock Mínimo</div>
+            <div
+              className={`font-mono text-lg font-bold tabular-nums mt-0.5 ${
+                stockControl.scopedLowCount > 0 ? 'text-amber-700' : 'text-emerald-700'
+              }`}
+            >
+              {stockControl.scopedLowCount}{' '}
+              {stockControl.scopedLowCount === 1 ? 'artigo' : 'artigos'}
+            </div>
+          </div>
+        </div>
+
+        {/* Stock Breakdown Table by Branch */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-500">
+                <th className="py-3 px-5 whitespace-nowrap">Filial / Armazém</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Artigos</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Unidades</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Valor em Custo</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Potencial Venda</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Stock Baixo</th>
+                <th className="py-3 px-5 text-right whitespace-nowrap">Acção</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-sm">
+              {stockControl.branchRows.map((row) => {
+                const isSelected = selectedBranchId === row.id;
+                return (
+                  <tr
+                    key={row.id}
+                    className={
+                      isSelected ? 'bg-emerald-50/60' : 'hover:bg-slate-50/80 transition-colors'
+                    }
+                  >
+                    <td className="py-3 px-5">
+                      <div className="font-medium text-slate-900">{row.name}</div>
+                      <div className="text-[11px] font-mono text-slate-500">{row.code}</div>
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700">
+                      {row.itemCount}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-slate-900">
+                      {formatNumber(row.totalUnits, 0)}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                      {formatKz(row.costValue)}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap">
+                      {formatKz(row.retailValue)}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums">
+                      <span
+                        className={
+                          row.lowCount > 0
+                            ? 'font-semibold text-amber-700'
+                            : 'text-emerald-700'
+                        }
+                      >
+                        {row.lowCount}
+                      </span>
+                    </td>
+                    <td className="py-3 px-5 text-right whitespace-nowrap">
+                      {row.isGlobal ? (
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('stock')}
+                          className="text-xs font-medium text-emerald-700 hover:underline cursor-pointer"
+                        >
+                          Ver Global
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedBranchId(isSelected ? 'ALL' : row.id)
+                          }
+                          className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#0A1E36] text-white'
+                              : 'text-slate-700 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700'
+                          }`}
+                        >
+                          {isSelected ? 'Filtrada' : 'Filtrar Filial'}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Low Stock Alert Strip */}
+        {stockControl.lowStockItems.length > 0 && (
+          <div className="px-5 py-3.5 bg-amber-50/60 border-t border-amber-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
+              <div className="text-xs text-amber-900 min-w-0">
+                <span className="font-semibold">Atenção à reposição: </span>
+                {stockControl.lowStockItems.map((item, idx) => (
+                  <span key={item.id}>
+                    {idx > 0 ? ' · ' : ''}
+                    <span className="font-medium">{item.name}</span>{' '}
+                    <span className="font-mono text-amber-800">
+                      ({item.stockQuantity}/{item.minStock} {item.unit})
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('stock')}
+              className="text-xs font-semibold text-amber-900 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Repor Stock →
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Bottom Operational Split: Últimas Vendas + Resumo Financeiro */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Últimas Vendas */}
@@ -786,7 +1518,9 @@ export function DashboardView({
                 Últimas Vendas
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Documentos recentes da série {company.invoiceSeries}
+                {hasActiveFilter
+                  ? `${selectedBranchName} · ${selectedSellerName}`
+                  : `Documentos recentes da série ${company.invoiceSeries}`}
               </p>
             </div>
             <button
@@ -802,7 +1536,7 @@ export function DashboardView({
           {recentInvoices.length === 0 ? (
             <div className="px-6 py-12 text-center">
               <p className="text-sm font-medium text-slate-900">
-                Ainda não existem documentos emitidos para esta empresa.
+                Nenhum documento encontrado para este filtro.
               </p>
               <button
                 type="button"
@@ -810,7 +1544,7 @@ export function DashboardView({
                 className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Emitir Primeiro Documento</span>
+                <span>Emitir Documento</span>
               </button>
             </div>
           ) : (
@@ -832,6 +1566,10 @@ export function DashboardView({
                           </div>
                           <div className="font-medium text-sm text-slate-900 truncate">
                             {inv.clientSnapshot.name}
+                          </div>
+                          <div className="text-[11px] text-slate-500 truncate">
+                            {inv.branchName || 'Sede'}
+                            {inv.sellerName ? ` · ${inv.sellerName}` : ''}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
@@ -875,7 +1613,7 @@ export function DashboardView({
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-500">
                       <th className="py-3 px-4 whitespace-nowrap">Data / Doc.</th>
-                      <th className="py-3 px-4 whitespace-nowrap">Cliente</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Cliente / Filial</th>
                       <th className="py-3 px-4 text-right whitespace-nowrap">Valor</th>
                       <th className="py-3 px-4 whitespace-nowrap">Estado</th>
                       <th className="py-3 px-4 text-right whitespace-nowrap">Acções</th>
@@ -907,6 +1645,10 @@ export function DashboardView({
                           <td className="py-3 px-4 min-w-[160px]">
                             <div className="font-medium text-slate-900 truncate max-w-[200px]">
                               {inv.clientSnapshot.name}
+                            </div>
+                            <div className="text-[11px] text-slate-500 truncate max-w-[200px]">
+                              {inv.branchName || 'Sede'}
+                              {inv.sellerName ? ` · ${inv.sellerName}` : ''}
                             </div>
                           </td>
                           <td className="py-3 px-4 text-right font-mono text-xs sm:text-sm font-bold text-slate-900 tabular-nums whitespace-nowrap">
@@ -1017,7 +1759,7 @@ export function DashboardView({
 
             {topClients.length === 0 ? (
               <div className="py-4 text-center text-xs text-slate-500">
-                Sem clientes facturados ainda.
+                Sem clientes facturados neste filtro.
               </div>
             ) : (
               <div className="divide-y divide-slate-100">

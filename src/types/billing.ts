@@ -21,7 +21,12 @@ export type UnitOfMeasure = 'UN' | 'HR' | 'DIA' | 'MES' | 'KG' | 'LT' | 'M2' | '
 
 export type ProductType = 'P' | 'S'; // P = Produto, S = Serviço (SAF-T AO)
 
-export type UserRole = 'ADMIN' | 'GERENTE_FILIAL' | 'VENDEDOR' | 'FUNCIONARIO';
+export type UserRole =
+  | 'SUPER_ADMIN'
+  | 'ADMIN'
+  | 'GERENTE_FILIAL'
+  | 'VENDEDOR'
+  | 'FUNCIONARIO';
 
 export interface SystemUser {
   id: string;
@@ -311,6 +316,105 @@ export interface FinancialTransaction {
   createdAt: string;
 }
 
+export type ContractType = 'INDETERMINADO' | 'TERMO_CERTO' | 'ESTAGIO' | 'PRESTACAO';
+
+export interface Employee {
+  id: string;
+  companyId: string;
+  branchId?: string;
+  userId?: string;
+  code: string;
+  name: string;
+  biNumber: string;
+  nif: string;
+  inssNumber: string;
+  department: string;
+  jobTitle: string;
+  contractType: ContractType;
+  admissionDate: string;
+  phone: string;
+  email: string;
+  bankName?: string;
+  iban?: string;
+  baseSalary: number;
+  foodAllowance: number;
+  transportAllowance: number;
+  otherAllowances: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export type AttendanceType =
+  | 'FALTA_INJUSTIFICADA'
+  | 'FALTA_JUSTIFICADA'
+  | 'ATRASO'
+  | 'FERIAS'
+  | 'LICENCA_MEDICA';
+
+export interface AttendanceRecord {
+  id: string;
+  companyId: string;
+  branchId?: string;
+  employeeId: string;
+  employeeName: string;
+  date: string;
+  type: AttendanceType;
+  daysOrHours: number;
+  deductFromSalary: boolean;
+  reason: string;
+  createdAt: string;
+}
+
+export type PayrollStatus = 'ABERTA' | 'PROCESSADA' | 'PAGA';
+
+export interface PayrollEntry {
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  jobTitle: string;
+  department: string;
+  nif: string;
+  inssNumber: string;
+  branchId?: string;
+  branchName?: string;
+  baseSalary: number;
+  foodAllowance: number;
+  transportAllowance: number;
+  otherAllowances: number;
+  bonusOrCommission: number;
+  unjustifiedAbsenceDays: number;
+  absenceDeduction: number;
+  otherDeductions: number;
+  grossSalary: number;
+  inssTaxableBase: number;
+  inssEmployee3: number;
+  inssEmployer8: number;
+  irtTaxableBase: number;
+  irtAmount: number;
+  netSalary: number;
+  paid: boolean;
+}
+
+export interface PayrollRun {
+  id: string;
+  companyId: string;
+  branchId?: string;
+  period: string; // YYYY-MM
+  periodLabel: string;
+  issueDate: string;
+  status: PayrollStatus;
+  entries: PayrollEntry[];
+  totalGross: number;
+  totalAbsenceDeductions: number;
+  totalInssEmployee: number;
+  totalInssEmployer: number;
+  totalIrt: number;
+  totalNet: number;
+  paidAccountId?: string;
+  notes?: string;
+  createdAt: string;
+}
+
 export interface BillingStoreState {
   activeCompanyId: string;
   activeBranchId?: string;
@@ -325,9 +429,13 @@ export interface BillingStoreState {
   receipts: Receipt[];
   financialAccounts: FinancialAccount[];
   financialTransactions: FinancialTransaction[];
+  employees: Employee[];
+  attendanceRecords: AttendanceRecord[];
+  payrollRuns: PayrollRun[];
 }
 
 export type ActiveRoute =
+  | 'super_admin_companies'
   | 'dashboard'
   | 'invoices'
   | 'receipts'
@@ -336,6 +444,8 @@ export type ActiveRoute =
   | 'products'
   | 'stock'
   | 'suppliers'
+  | 'hr'
+  | 'reports'
   | 'branches_sellers'
   | 'saft'
   | 'settings';

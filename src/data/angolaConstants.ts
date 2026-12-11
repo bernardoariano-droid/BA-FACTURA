@@ -1,6 +1,9 @@
 import type {
+  AttendanceType,
   BillingStoreState,
   CompanyProfile,
+  ContractType,
+  Employee,
   FinancialCategory,
   InvoiceDocType,
   PaymentMethod,
@@ -8,6 +11,7 @@ import type {
   UnitOfMeasure,
   UserRole,
 } from '../types/billing';
+import { calculateEmployeePayroll } from '../utils/angolaPayroll';
 
 export const ANGOLA_PROVINCES = [
   'Luanda',
@@ -76,13 +80,76 @@ export const FINANCIAL_CATEGORIES: {
   { value: 'OUTRAS_DESPESAS', label: 'Outras Despesas Operacionais', type: 'DESPESA' },
 ];
 
+export const HR_DEPARTMENTS = [
+  'Direcção & Administração',
+  'Comercial & Vendas',
+  'Financeiro & Contabilidade',
+  'Tecnologia & Suporte',
+  'Logística & Armazém',
+  'Recursos Humanos',
+  'Atendimento ao Cliente',
+] as const;
+
+export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
+  INDETERMINADO: 'Tempo Indeterminado (Efectivo)',
+  TERMO_CERTO: 'Termo Certo (Prazo Determinado)',
+  ESTAGIO: 'Estágio Profissional',
+  PRESTACAO: 'Prestação de Serviços',
+};
+
+export const ATTENDANCE_TYPE_INFO: Record<
+  AttendanceType,
+  { label: string; defaultDeduct: boolean; unit: 'dias' | 'horas' }
+> = {
+  FALTA_INJUSTIFICADA: {
+    label: 'Falta Injustificada',
+    defaultDeduct: true,
+    unit: 'dias',
+  },
+  FALTA_JUSTIFICADA: {
+    label: 'Falta Justificada',
+    defaultDeduct: false,
+    unit: 'dias',
+  },
+  ATRASO: {
+    label: 'Atraso / Horas não trabalhadas',
+    defaultDeduct: true,
+    unit: 'horas',
+  },
+  FERIAS: {
+    label: 'Férias / Gozo Anual',
+    defaultDeduct: false,
+    unit: 'dias',
+  },
+  LICENCA_MEDICA: {
+    label: 'Licença Médica / Maternidade',
+    defaultDeduct: false,
+    unit: 'dias',
+  },
+};
+
+export const SUPER_ADMIN_EMAIL = 'bernardoariano@gmail.com';
+
+export function isSuperAdminEmail(email?: string | null): boolean {
+  return (email || '').trim().toLowerCase() === SUPER_ADMIN_EMAIL;
+}
+
+export function isAdminRole(role?: UserRole | null): boolean {
+  return role === 'SUPER_ADMIN' || role === 'ADMIN';
+}
+
 export const USER_ROLES_INFO: Record<
   UserRole,
   { label: string; summary: string }
 > = {
+  SUPER_ADMIN: {
+    label: 'Super Administrador',
+    summary:
+      'Controlo global da plataforma: cadastra e gere empresas, administradores, filiais, stock, finanças e SAF-T.',
+  },
   ADMIN: {
-    label: 'Administrador Geral',
-    summary: 'Acesso total a todas as empresas, filiais, produtos, stock, equipa e SAF-T.',
+    label: 'Administrador da Empresa',
+    summary: 'Acesso total à empresa, filiais, produtos, stock, equipa, RH e SAF-T.',
   },
   GERENTE_FILIAL: {
     label: 'Responsável de Filial',
@@ -90,7 +157,8 @@ export const USER_ROLES_INFO: Record<
   },
   VENDEDOR: {
     label: 'Vendedor',
-    summary: 'Acesso somente a vendas, faturação, recibos e consulta de stock (sem editar produtos).',
+    summary:
+      'Acesso somente a vendas, faturação, recibos e consulta de stock (sem gestão financeira nem edição de produtos).',
   },
   FUNCIONARIO: {
     label: 'Funcionário',
@@ -277,6 +345,120 @@ export const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
 
 export function createInitialSeedState(): BillingStoreState {
   const companyId = DEFAULT_COMPANY_PROFILE.id;
+
+  const seedEmployees: Employee[] = [
+    {
+      id: 'emp-1',
+      companyId,
+      branchId: 'br-1',
+      code: 'FUNC-001',
+      name: 'Mateus António Kiala',
+      biNumber: '004182930LA042',
+      nif: '004182930LA042',
+      inssNumber: 'INSS-AO-884120',
+      department: 'Comercial & Vendas',
+      jobTitle: 'Coordenador Comercial',
+      contractType: 'INDETERMINADO',
+      admissionDate: '2024-02-01',
+      phone: '+244 923 510 210',
+      email: 'mateus.kiala@kwanzatech.co.ao',
+      bankName: 'BAI — Banco Angolano de Investimentos',
+      iban: 'AO06 0040 0000 1122 3344 5566 1',
+      baseSalary: 350000,
+      foodAllowance: 30000,
+      transportAllowance: 25000,
+      otherAllowances: 40000,
+      active: true,
+      createdAt: '2026-01-10T09:00:00Z',
+    },
+    {
+      id: 'emp-2',
+      companyId,
+      branchId: 'br-2',
+      code: 'FUNC-002',
+      name: 'Helena Tchissola Mendes',
+      biNumber: '005921048LA039',
+      nif: '005921048LA039',
+      inssNumber: 'INSS-AO-992310',
+      department: 'Comercial & Vendas',
+      jobTitle: 'Responsável de Filial — Talatona',
+      contractType: 'INDETERMINADO',
+      admissionDate: '2024-06-15',
+      phone: '+244 924 118 400',
+      email: 'helena.tchissola@kwanzatech.co.ao',
+      bankName: 'BFA — Banco de Fomento Angola',
+      iban: 'AO06 0006 0000 7788 9900 1122 3',
+      baseSalary: 420000,
+      foodAllowance: 30000,
+      transportAllowance: 30000,
+      otherAllowances: 60000,
+      active: true,
+      createdAt: '2026-03-15T10:00:00Z',
+    },
+    {
+      id: 'emp-3',
+      companyId,
+      branchId: 'br-3',
+      code: 'FUNC-003',
+      name: 'Paulo Nunda Kalumbo',
+      biNumber: '003112945BG018',
+      nif: '003112945BG018',
+      inssNumber: 'INSS-AO-771045',
+      department: 'Tecnologia & Suporte',
+      jobTitle: 'Técnico de Sistemas & Vendas',
+      contractType: 'TERMO_CERTO',
+      admissionDate: '2025-01-10',
+      phone: '+244 912 778 331',
+      email: 'paulo.nunda@kwanzatech.co.ao',
+      bankName: 'Banco BIC',
+      iban: 'AO06 0051 0000 3344 5566 7788 9',
+      baseSalary: 240000,
+      foodAllowance: 25000,
+      transportAllowance: 20000,
+      otherAllowances: 0,
+      active: true,
+      createdAt: '2026-05-20T11:00:00Z',
+    },
+    {
+      id: 'emp-4',
+      companyId,
+      branchId: 'br-1',
+      code: 'FUNC-004',
+      name: 'Jéssica Baptista Neto',
+      biNumber: '006441209LA047',
+      nif: '006441209LA047',
+      inssNumber: 'INSS-AO-662910',
+      department: 'Financeiro & Contabilidade',
+      jobTitle: 'Técnica Administrativa & RH',
+      contractType: 'INDETERMINADO',
+      admissionDate: '2024-09-01',
+      phone: '+244 923 890 112',
+      email: 'jessica.neto@kwanzatech.co.ao',
+      bankName: 'Banco Millennium Atlântico',
+      iban: 'AO06 0055 0000 2211 4433 6655 7',
+      baseSalary: 280000,
+      foodAllowance: 30000,
+      transportAllowance: 25000,
+      otherAllowances: 15000,
+      active: true,
+      createdAt: '2026-02-01T09:00:00Z',
+    },
+  ];
+
+  const branchNameLookup: Record<string, string> = {
+    'br-1': 'Sede Luanda — Alvalade',
+    'br-2': 'Filial Talatona — Belas',
+    'br-3': 'Filial Benguela — Lobito',
+  };
+
+  const novPayrollEntries = seedEmployees.map((emp) =>
+    calculateEmployeePayroll({
+      employee: emp,
+      branchName: emp.branchId ? branchNameLookup[emp.branchId] : 'Sede',
+      unjustifiedAbsenceDays: emp.id === 'emp-3' ? 1 : 0,
+      paid: true,
+    })
+  );
 
   return {
     activeCompanyId: companyId,
@@ -1196,6 +1378,67 @@ export function createInitialSeedState(): BillingStoreState {
         reference: 'DAR-AGT-1226',
         notes: 'Aguardar validação contabilística para pagamento via RUPE.',
         createdAt: '2026-12-08T10:30:00Z',
+      },
+    ],
+    employees: seedEmployees,
+    attendanceRecords: [
+      {
+        id: 'att-1',
+        companyId,
+        branchId: 'br-3',
+        employeeId: 'emp-3',
+        employeeName: 'Paulo Nunda Kalumbo',
+        date: '2026-11-19',
+        type: 'FALTA_INJUSTIFICADA',
+        daysOrHours: 1,
+        deductFromSalary: true,
+        reason: 'Ausência não justificada no período da manhã.',
+        createdAt: '2026-11-19T17:00:00Z',
+      },
+      {
+        id: 'att-2',
+        companyId,
+        branchId: 'br-1',
+        employeeId: 'emp-4',
+        employeeName: 'Jéssica Baptista Neto',
+        date: '2026-12-03',
+        type: 'FALTA_JUSTIFICADA',
+        daysOrHours: 1,
+        deductFromSalary: false,
+        reason: 'Apresentou atestado médico — Clínica Girassol.',
+        createdAt: '2026-12-03T10:00:00Z',
+      },
+    ],
+    payrollRuns: [
+      {
+        id: 'pay-2026-11',
+        companyId,
+        period: '2026-11',
+        periodLabel: 'Novembro 2026',
+        issueDate: '2026-11-28',
+        status: 'PAGA',
+        entries: novPayrollEntries,
+        totalGross: Number(
+          novPayrollEntries.reduce((s, e) => s + e.grossSalary, 0).toFixed(2)
+        ),
+        totalAbsenceDeductions: Number(
+          novPayrollEntries.reduce((s, e) => s + e.absenceDeduction, 0).toFixed(2)
+        ),
+        totalInssEmployee: Number(
+          novPayrollEntries.reduce((s, e) => s + e.inssEmployee3, 0).toFixed(2)
+        ),
+        totalInssEmployer: Number(
+          novPayrollEntries.reduce((s, e) => s + e.inssEmployer8, 0).toFixed(2)
+        ),
+        totalIrt: Number(
+          novPayrollEntries.reduce((s, e) => s + e.irtAmount, 0).toFixed(2)
+        ),
+        totalNet: Number(
+          novPayrollEntries.reduce((s, e) => s + e.netSalary, 0).toFixed(2)
+        ),
+        paidAccountId: 'acc-bai-1',
+        notes: 'Processamento salarial mensal conforme LGT Angola, INSS (3%/8%) e IRT.',
+        createdAt: '2026-11-28T16:00:00Z',
       },
     ],
   };

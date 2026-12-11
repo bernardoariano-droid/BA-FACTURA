@@ -123,7 +123,10 @@ export function InvoiceEditorModal({
 }: InvoiceEditorModalProps) {
   const defaultRate = getDefaultTaxRate(company);
   const today = getTodayISO();
-  const isBranchLocked = currentUser.role !== 'ADMIN' && Boolean(currentUser.branchId);
+  const isBranchLocked =
+    currentUser.role !== 'ADMIN' &&
+    currentUser.role !== 'SUPER_ADMIN' &&
+    Boolean(currentUser.branchId);
   const isSellerLocked = currentUser.role === 'VENDEDOR';
 
   const [docType, setDocType] = useState<InvoiceDocType>(

@@ -4,6 +4,7 @@ import {
   CheckCircle,
   ClipboardCheck,
   Eye,
+  FileDown,
   FileMinus2,
   Plus,
   Printer,
@@ -14,6 +15,7 @@ import {
 import { useMemo, useState } from 'react';
 import { DOC_TYPE_INFO, PAYMENT_METHODS } from '../data/angolaConstants';
 import type {
+  CompanyProfile,
   Invoice,
   InvoiceDocType,
   InvoiceStatus,
@@ -21,11 +23,13 @@ import type {
   Receipt,
 } from '../types/billing';
 import { formatDateAO, formatKz, getTodayISO } from '../utils/formatters';
+import { exportSalesHistoryPdf } from '../utils/pdfExport';
 import { StatusText } from './StatusText';
 
 interface InvoicesViewProps {
   invoices: Invoice[];
   receipts: Receipt[];
+  company?: CompanyProfile;
   companyName?: string;
   onCreateInvoice: (docType?: InvoiceDocType) => void;
   onCreateCreditNote: (sourceInvoice: Invoice) => void;
@@ -42,6 +46,7 @@ type StatusFilter = 'ALL' | InvoiceStatus;
 export function InvoicesView({
   invoices,
   receipts,
+  company,
   companyName,
   onCreateInvoice,
   onCreateCreditNote,
@@ -210,6 +215,24 @@ export function InvoicesView({
             <ClipboardCheck className="w-4 h-4 text-emerald-700" />
             <span>Fecho de Caixa</span>
           </button>
+
+          {company && (
+            <button
+              type="button"
+              disabled={filtered.length === 0}
+              onClick={() =>
+                exportSalesHistoryPdf({
+                  company,
+                  invoices: filtered,
+                })
+              }
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              title="Exportar lista de vendas filtrada em PDF"
+            >
+              <FileDown className="w-4 h-4 text-[#0A1E36]" />
+              <span>Exportar PDF</span>
+            </button>
+          )}
         </div>
       </div>
 

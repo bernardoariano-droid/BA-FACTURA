@@ -36,7 +36,8 @@ export function ProductsView({
   onSaveProduct,
   onDeleteProduct,
 }: ProductsViewProps) {
-  const isAdmin = currentUser.role === 'ADMIN';
+  const isAdmin =
+    currentUser.role === 'ADMIN' || currentUser.role === 'SUPER_ADMIN';
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | ProductType>('ALL');
   const [branchFilter, setBranchFilter] = useState<string>('ALL');

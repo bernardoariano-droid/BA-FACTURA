@@ -3,6 +3,7 @@ import {
   Building2,
   ChevronDown,
   FileCode2,
+  FileDown,
   FileText,
   GitBranch,
   Keyboard,
@@ -13,7 +14,9 @@ import {
   Package,
   Receipt,
   Settings,
+  ShieldCheck,
   Truck,
+  UserCog,
   Users,
   X,
 } from 'lucide-react';
@@ -27,12 +30,16 @@ import type {
 import { DesktopInstallButton } from './DesktopControls';
 
 export interface SidebarPermissions {
+  isSuperAdmin?: boolean;
+  canManageCompanies?: boolean;
   canSwitchCompanies: boolean;
   canSwitchBranches: boolean;
   canAccessDashboard: boolean;
   canManageProducts: boolean;
   canAccessSuppliers: boolean;
   canAccessFinance: boolean;
+  canAccessHR?: boolean;
+  canAccessReports?: boolean;
   canManageBranchesAndTeam: boolean;
   canAccessSaft: boolean;
   canAccessCompanySettings: boolean;
@@ -68,6 +75,16 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
+    title: 'Super Administração',
+    items: [
+      {
+        id: 'super_admin_companies',
+        label: 'Empresas (Cadastro)',
+        icon: ShieldCheck,
+      },
+    ],
+  },
+  {
     title: 'Operações Comerciais',
     items: [
       { id: 'dashboard', label: 'Painel Principal', icon: LayoutDashboard },
@@ -77,8 +94,11 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: 'Tesouraria',
-    items: [{ id: 'finance', label: 'Financeiro', icon: Landmark }],
+    title: 'Tesouraria e RH',
+    items: [
+      { id: 'finance', label: 'Financeiro', icon: Landmark },
+      { id: 'hr', label: 'Recursos Humanos', icon: UserCog },
+    ],
   },
   {
     title: 'Catálogo e Stock',
@@ -91,6 +111,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Gestão e Fiscalidade',
     items: [
+      { id: 'reports', label: 'Relatórios PDF', icon: FileDown },
       { id: 'branches_sellers', label: 'Filiais e Utilizadores', icon: GitBranch },
       { id: 'saft', label: 'Relatórios SAF-T', icon: FileCode2 },
       { id: 'settings', label: 'Configurações', icon: Settings },
@@ -100,10 +121,16 @@ const NAV_GROUPS: NavGroup[] = [
 
 function isNavItemPermitted(id: ActiveRoute, permissions: SidebarPermissions): boolean {
   switch (id) {
+    case 'super_admin_companies':
+      return Boolean(permissions.canManageCompanies);
     case 'dashboard':
       return permissions.canAccessDashboard;
     case 'finance':
       return permissions.canAccessFinance;
+    case 'hr':
+      return Boolean(permissions.canAccessHR);
+    case 'reports':
+      return Boolean(permissions.canAccessReports);
     case 'products':
       return permissions.canManageProducts;
     case 'suppliers':

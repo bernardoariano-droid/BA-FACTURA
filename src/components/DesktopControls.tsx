@@ -138,27 +138,42 @@ export function OfflineIndicator() {
 
 interface KeyboardShortcutsModalProps {
   open: boolean;
+  permissions?: {
+    canAccessDashboard: boolean;
+    canAccessFinance: boolean;
+    canManageProducts: boolean;
+  };
   onClose: () => void;
 }
 
 const SHORTCUTS_LIST = [
-  { keys: 'Ctrl + K', description: 'Pesquisa rápida de páginas, clientes e documentos' },
-  { keys: 'F2 ou Alt + N', description: 'Emitir nova fatura / documento comercial' },
-  { keys: 'Alt + 1', description: 'Ir para Painel Geral' },
-  { keys: 'Alt + 2', description: 'Ir para Faturação' },
-  { keys: 'Alt + 3', description: 'Ir para Recibos' },
-  { keys: 'Alt + 4', description: 'Ir para Gestão Financeira' },
-  { keys: 'Alt + 5', description: 'Ir para Produtos e Serviços' },
-  { keys: 'Alt + 6', description: 'Ir para Controlo de Stock' },
-  { keys: 'Alt + K', description: 'Mostrar ou ocultar esta janela de atalhos' },
-  { keys: 'Esc', description: 'Fechar janela ou modal activo' },
+  { keys: 'Ctrl + K', description: 'Pesquisa rápida de páginas, clientes e documentos', perm: 'always' as const },
+  { keys: 'F2 ou Alt + N', description: 'Emitir nova fatura / documento comercial', perm: 'always' as const },
+  { keys: 'Alt + 1', description: 'Ir para Painel Geral', perm: 'dashboard' as const },
+  { keys: 'Alt + 2', description: 'Ir para Faturação', perm: 'always' as const },
+  { keys: 'Alt + 3', description: 'Ir para Recibos', perm: 'always' as const },
+  { keys: 'Alt + 4', description: 'Ir para Gestão Financeira', perm: 'finance' as const },
+  { keys: 'Alt + 5', description: 'Ir para Produtos e Serviços', perm: 'products' as const },
+  { keys: 'Alt + 6', description: 'Ir para Controlo de Stock', perm: 'always' as const },
+  { keys: 'Alt + K', description: 'Mostrar ou ocultar esta janela de atalhos', perm: 'always' as const },
+  { keys: 'Esc', description: 'Fechar janela ou modal activo', perm: 'always' as const },
 ];
 
 export function KeyboardShortcutsModal({
   open,
+  permissions,
   onClose,
 }: KeyboardShortcutsModalProps) {
   if (!open) return null;
+
+  const visibleShortcuts = SHORTCUTS_LIST.filter((item) => {
+    if (item.perm === 'always') return true;
+    if (!permissions) return true;
+    if (item.perm === 'dashboard') return permissions.canAccessDashboard;
+    if (item.perm === 'finance') return permissions.canAccessFinance;
+    if (item.perm === 'products') return permissions.canManageProducts;
+    return true;
+  });
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
@@ -181,7 +196,7 @@ export function KeyboardShortcutsModal({
         </div>
 
         <div className="p-6 divide-y divide-slate-100">
-          {SHORTCUTS_LIST.map((item) => (
+          {visibleShortcuts.map((item) => (
             <div
               key={item.keys}
               className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4 text-xs"

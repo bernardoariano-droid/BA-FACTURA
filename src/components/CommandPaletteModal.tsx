@@ -2,6 +2,7 @@ import {
   ArrowRight,
   Boxes,
   FileCode2,
+  FileDown,
   FilePlus2,
   FileText,
   GitBranch,
@@ -11,7 +12,9 @@ import {
   Receipt,
   Search,
   Settings,
+  ShieldCheck,
   Truck,
+  UserCog,
   Users,
   X,
 } from 'lucide-react';
@@ -135,6 +138,13 @@ export function CommandPaletteModal({
       allowed: boolean;
     }[] = [
       {
+        route: 'super_admin_companies',
+        title: 'Empresas (Super Administrador)',
+        subtitle: 'Cadastrar novas empresas, gerir NIFs e atribuir administradores',
+        icon: ShieldCheck,
+        allowed: Boolean(permissions.canManageCompanies),
+      },
+      {
         route: 'dashboard',
         title: 'Painel Geral',
         subtitle: 'Resumo executivo, indicadores e gráficos',
@@ -195,6 +205,20 @@ export function CommandPaletteModal({
         subtitle: 'Directório de fornecedores e dados bancários',
         icon: Truck,
         allowed: permissions.canAccessSuppliers,
+      },
+      {
+        route: 'hr',
+        title: 'Recursos Humanos e Salários',
+        subtitle: 'Colaboradores, faltas, folha salarial, subsídios, INSS e IRT',
+        icon: UserCog,
+        allowed: Boolean(permissions.canAccessHR),
+      },
+      {
+        route: 'reports',
+        title: 'Relatórios e Exportação PDF',
+        subtitle: 'Folhas salariais, recibos, relatórios executivos, compras e vendas em PDF',
+        icon: FileDown,
+        allowed: Boolean(permissions.canAccessReports),
       },
       {
         route: 'branches_sellers',

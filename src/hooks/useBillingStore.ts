@@ -1,10 +1,31 @@
-import { useEffect, useMemo, useState } from 'react';
-import { createInitialSeedState, DEFAULT_COMPANY_PROFILE } from '../data/angolaConstants';
+import type { User as SupabaseAuthUser } from '@supabase/supabase-js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createInitialSeedState,
+  DEFAULT_COMPANY_PROFILE,
+  isAdminRole,
+  isSuperAdminEmail,
+} from '../data/angolaConstants';
+import {
+  isSupabaseConfigured,
+  supabase,
+  translateSupabaseError,
+} from '../lib/supabaseClient';
+import {
+  fetchUserWorkspaceFromSupabase,
+  pushFullWorkspaceToSupabase,
+  subscribeToWorkspaceRealtime,
+  syncWorkspaceDeltaToSupabase,
+  type RemoteDeltaEvent,
+  type SupabaseProfileRow,
+} from '../lib/supabaseSync';
 import type {
+  AttendanceRecord,
   BillingStoreState,
   Branch,
   Client,
   CompanyProfile,
+  Employee,
   FinancialAccount,
   FinancialAccountType,
   FinancialCategory,
@@ -16,6 +37,8 @@ import type {
   InvoiceLine,
   InvoiceStatus,
   PaymentMethod,
+  PayrollEntry,
+  PayrollRun,
   Product,
   Receipt,
   StockMovement,
@@ -24,11 +47,20 @@ import type {
   SystemUser,
   UserRole,
 } from '../types/billing';
-import { hashPassword, verifyPassword } from '../utils/authCrypto';
+import { formatPayrollPeriodLabel } from '../utils/angolaPayroll';
+import { hashPassword } from '../utils/authCrypto';
 import { computeHashCode, getTodayISO } from '../utils/formatters';
 
-const STORAGE_KEY = 'ba_factura_store_v1';
-const SESSION_STORAGE_KEY = 'ba_factura_session_uid';
+const LEGACY_STORAGE_KEY = 'ba_factura_store_v1';
+const USER_CACHE_PREFIX = 'ba_factura_cache_';
+
+export type CloudSyncState =
+  | 'idle'
+  | 'syncing'
+  | 'synced'
+  | 'schema_missing'
+  | 'offline'
+  | 'error';
 
 interface LegacySeller {
   id: string;
@@ -43,9 +75,9 @@ interface LegacySeller {
   createdAt: string;
 }
 
-function loadInitialState(): BillingStoreState {
+function loadInitialState(storageKey = LEGACY_STORAGE_KEY): BillingStoreState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) {
       return createInitialSeedState();
     }
@@ -143,6 +175,11 @@ function loadInitialState(): BillingStoreState {
       receipts: parsed.receipts ?? [],
       financialAccounts,
       financialTransactions,
+      employees: Array.isArray(parsed.employees) ? parsed.employees : seed.employees,
+      attendanceRecords: Array.isArray(parsed.attendanceRecords)
+        ? parsed.attendanceRecords
+        : seed.attendanceRecords,
+      payrollRuns: Array.isArray(parsed.payrollRuns) ? parsed.payrollRuns : seed.payrollRuns,
     };
   } catch {
     return createInitialSeedState();
@@ -184,57 +221,501 @@ export interface SaveUserPayload {
   active: boolean;
 }
 
-export function useBillingStore() {
-  const [state, setState] = useState<BillingStoreState>(loadInitialState);
-  const [currentUser, setCurrentUser] = useState<SystemUser | null>(() => {
-    try {
-      const rememberedId = localStorage.getItem(SESSION_STORAGE_KEY);
-      if (!rememberedId) return null;
-      const initial = loadInitialState();
-      const found = initial.users.find((u) => u.id === rememberedId && u.active);
-      return found ?? null;
-    } catch {
-      return null;
-    }
-  });
+function buildSystemUserFromSupabase(
+  authUser: SupabaseAuthUser,
+  profile: SupabaseProfileRow | null,
+  activeCompanyId: string,
+  companies: CompanyProfile[],
+  teamMembers: SystemUser[]
+): SystemUser {
+  const email = (authUser.email || profile?.email || '').toLowerCase();
+  const matchedMember = teamMembers.find((u) => u.email.toLowerCase() === email);
+  const metaName =
+    typeof authUser.user_metadata?.full_name === 'string'
+      ? authUser.user_metadata.full_name
+      : '';
+  const displayName =
+    profile?.full_name?.trim() ||
+    metaName.trim() ||
+    matchedMember?.name ||
+    (isSuperAdminEmail(email) ? 'Bernardo Ariano' : email.split('@')[0]) ||
+    'Administrador';
 
+  const resolvedRole: UserRole = isSuperAdminEmail(email)
+    ? 'SUPER_ADMIN'
+    : profile?.role && profile.role !== 'SUPER_ADMIN'
+    ? profile.role
+    : matchedMember?.role && matchedMember.role !== 'SUPER_ADMIN'
+    ? matchedMember.role
+    : 'ADMIN';
+
+  return {
+    id: authUser.id,
+    companyId: matchedMember?.companyId || activeCompanyId,
+    allowedCompanyIds: companies.map((c) => c.id),
+    branchId: isAdminRole(resolvedRole) ? undefined : matchedMember?.branchId,
+    code:
+      resolvedRole === 'SUPER_ADMIN'
+        ? 'SUP-01'
+        : matchedMember?.code || 'ADM-01',
+    name: displayName,
+    email,
+    passwordHash: '',
+    role: resolvedRole,
+    phone: profile?.phone || matchedMember?.phone || '',
+    commissionPercent: matchedMember?.commissionPercent ?? 0,
+    active: matchedMember ? matchedMember.active : true,
+    createdAt: authUser.created_at || new Date().toISOString(),
+  };
+}
+
+function hydratePartialState(partial: Partial<BillingStoreState>): BillingStoreState {
+  const seed = createInitialSeedState();
+  const companies =
+    Array.isArray(partial.companies) && partial.companies.length > 0
+      ? partial.companies.map((c) => ({
+          ...DEFAULT_COMPANY_PROFILE,
+          ...c,
+          agtCertificateNumber: c.agtCertificateNumber || '000/AGT/2026',
+          exchangeRates: c.exchangeRates || { usdToAoa: 915, eurToAoa: 985 },
+          nextNumbers: {
+            FT: c.nextNumbers?.FT ?? 1,
+            FR: c.nextNumbers?.FR ?? 1,
+            FP: c.nextNumbers?.FP ?? 1,
+            NC: c.nextNumbers?.NC ?? 1,
+            ND: c.nextNumbers?.ND ?? 1,
+            RC: c.nextNumbers?.RC ?? 1,
+            GR: c.nextNumbers?.GR ?? 1,
+          },
+        }))
+      : seed.companies;
+
+  const activeCompanyId = partial.activeCompanyId || companies[0].id;
+  const branches = Array.isArray(partial.branches) ? partial.branches : [];
+
+  return {
+    activeCompanyId,
+    activeBranchId:
+      partial.activeBranchId || branches.find((b) => b.companyId === activeCompanyId)?.id,
+    companies,
+    users: Array.isArray(partial.users) ? partial.users : [],
+    branches,
+    suppliers: Array.isArray(partial.suppliers) ? partial.suppliers : [],
+    clients: Array.isArray(partial.clients) ? partial.clients : [],
+    products: Array.isArray(partial.products) ? partial.products : [],
+    stockMovements: Array.isArray(partial.stockMovements) ? partial.stockMovements : [],
+    invoices: Array.isArray(partial.invoices) ? partial.invoices : [],
+    receipts: Array.isArray(partial.receipts) ? partial.receipts : [],
+    financialAccounts: Array.isArray(partial.financialAccounts)
+      ? partial.financialAccounts
+      : [],
+    financialTransactions: Array.isArray(partial.financialTransactions)
+      ? partial.financialTransactions
+      : [],
+    employees: Array.isArray(partial.employees) ? partial.employees : [],
+    attendanceRecords: Array.isArray(partial.attendanceRecords)
+      ? partial.attendanceRecords
+      : [],
+    payrollRuns: Array.isArray(partial.payrollRuns) ? partial.payrollRuns : [],
+  };
+}
+
+export function useBillingStore() {
+  const [state, setState] = useState<BillingStoreState>(() => loadInitialState());
+  const [authUser, setAuthUser] = useState<SupabaseAuthUser | null>(null);
+  const [authProfile, setAuthProfile] = useState<SupabaseProfileRow | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured);
+  const [passwordRecoveryMode, setPasswordRecoveryMode] = useState<boolean>(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncState>('idle');
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+
+  // Refs to prevent infinite sync loops during remote updates & track synced baseline
+  const lastSyncedStateRef = useRef<BillingStoreState | null>(null);
+  const isHydratingRef = useRef<boolean>(false);
+  const pendingCloudSyncRef = useRef<boolean>(false);
+  const syncTimerRef = useRef<number | null>(null);
+
+  const currentUser = useMemo<SystemUser | null>(() => {
+    if (!authUser) return null;
+    return buildSystemUserFromSupabase(
+      authUser,
+      authProfile,
+      state.activeCompanyId,
+      state.companies,
+      state.users
+    );
+  }, [authUser, authProfile, state.activeCompanyId, state.companies, state.users]);
+
+  const hasLegacyLocalData = useMemo(() => {
+    try {
+      return Boolean(localStorage.getItem(LEGACY_STORAGE_KEY));
+    } catch {
+      return false;
+    }
+  }, []);
+
+  // Persist user-scoped local offline cache whenever state updates
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const cacheKey = authUser
+        ? `${USER_CACHE_PREFIX}${authUser.id}`
+        : LEGACY_STORAGE_KEY;
+      localStorage.setItem(cacheKey, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors gracefully
     }
-  }, [state]);
+  }, [state, authUser]);
 
-  const hasAdminAccount = useMemo(
-    () => state.users.some((u) => u.role === 'ADMIN' && u.passwordHash.length > 0),
-    [state.users]
+  // Apply incoming Realtime delta idempotently without triggering write-back loop
+  const applyRemoteDelta = useCallback((delta: RemoteDeltaEvent) => {
+    setState((prev) => {
+      const currentList = (prev[delta.stateKey] as { id: string }[] | undefined) || [];
+      let nextList: { id: string }[];
+
+      if (delta.eventType === 'DELETE') {
+        if (!currentList.some((item) => item.id === delta.id)) return prev;
+        nextList = currentList.filter((item) => item.id !== delta.id);
+      } else {
+        const incoming = delta.payload as { id: string } | undefined;
+        if (!incoming) return prev;
+        const idx = currentList.findIndex((item) => item.id === delta.id);
+        if (idx >= 0) {
+          if (JSON.stringify(currentList[idx]) === JSON.stringify(incoming)) {
+            return prev;
+          }
+          nextList = currentList.map((item, i) => (i === idx ? incoming : item));
+        } else {
+          nextList = [incoming, ...currentList];
+        }
+      }
+
+      const nextState: BillingStoreState = {
+        ...prev,
+        [delta.stateKey]: nextList,
+      };
+      // Advance baseline so local delta effect doesn't re-upload remote change
+      lastSyncedStateRef.current = nextState;
+      return nextState;
+    });
+  }, []);
+
+  // Hydrate workspace from Supabase when authenticated (preserving existing local data on first cloud login)
+  const hydrateWorkspaceFromCloud = useCallback(
+    async (user: SupabaseAuthUser, forcePushLocal = false) => {
+      if (!supabase) return;
+      isHydratingRef.current = true;
+      setCloudSyncStatus('syncing');
+      setCloudSyncError(null);
+
+      try {
+        const res = await fetchUserWorkspaceFromSupabase(user.id);
+
+        if (res.status === 'schema_missing') {
+          setCloudSyncStatus('schema_missing');
+          setCloudSyncError(
+            'As tabelas do BA FACTURA ainda não foram criadas no Supabase. Execute o script SQL em Configurações.'
+          );
+          const cached = loadInitialState(`${USER_CACHE_PREFIX}${user.id}`);
+          setState(cached);
+          lastSyncedStateRef.current = cached;
+          return;
+        }
+
+        if (res.status === 'error') {
+          setCloudSyncStatus(navigator.onLine ? 'error' : 'offline');
+          setCloudSyncError(res.error || 'Erro ao carregar dados do Supabase.');
+          const cached = loadInitialState(`${USER_CACHE_PREFIX}${user.id}`);
+          setState(cached);
+          lastSyncedStateRef.current = cached;
+          pendingCloudSyncRef.current = true;
+          return;
+        }
+
+        if (res.profile) {
+          setAuthProfile(res.profile);
+        }
+
+        const metaName =
+          typeof user.user_metadata?.full_name === 'string'
+            ? user.user_metadata.full_name
+            : user.email?.split('@')[0] || 'Administrador';
+
+        if (res.status === 'empty' || forcePushLocal) {
+          // Preserve existing local data (from user cache or pre-Supabase localStorage) and migrate cleanly to Supabase
+          const localBase = loadInitialState(`${USER_CACHE_PREFIX}${user.id}`);
+          const metaCompanyName =
+            typeof user.user_metadata?.company_name === 'string' &&
+            user.user_metadata.company_name.trim()
+              ? user.user_metadata.company_name.trim()
+              : undefined;
+          const metaCompanyNif =
+            typeof user.user_metadata?.company_nif === 'string' &&
+            user.user_metadata.company_nif.trim()
+              ? user.user_metadata.company_nif.trim()
+              : undefined;
+          const metaProvince =
+            typeof user.user_metadata?.province === 'string' &&
+            user.user_metadata.province.trim()
+              ? user.user_metadata.province.trim()
+              : undefined;
+
+          const migratedState: BillingStoreState =
+            metaCompanyName || metaCompanyNif || metaProvince
+              ? {
+                  ...localBase,
+                  companies: localBase.companies.map((c, idx) =>
+                    idx === 0
+                      ? {
+                          ...c,
+                          name: metaCompanyName || c.name,
+                          nif: metaCompanyNif || c.nif,
+                          province: metaProvince || c.province,
+                          email: user.email || c.email,
+                        }
+                      : c
+                  ),
+                }
+              : localBase;
+
+          setState(migratedState);
+
+          const resolvedSyncRole: UserRole = isSuperAdminEmail(user.email)
+            ? 'SUPER_ADMIN'
+            : res.profile?.role && res.profile.role !== 'SUPER_ADMIN'
+            ? res.profile.role
+            : 'ADMIN';
+
+          const pushRes = await pushFullWorkspaceToSupabase(user.id, migratedState, {
+            email: user.email || '',
+            fullName: res.profile?.full_name || metaName,
+            role: resolvedSyncRole,
+          });
+
+          if (!pushRes.ok) {
+            setCloudSyncStatus(pushRes.schemaMissing ? 'schema_missing' : 'error');
+            setCloudSyncError(pushRes.error || 'Erro ao migrar dados para o Supabase.');
+            pendingCloudSyncRef.current = true;
+          } else {
+            lastSyncedStateRef.current = migratedState;
+            pendingCloudSyncRef.current = false;
+            setCloudSyncStatus('synced');
+            setCloudSyncError(null);
+          }
+          return;
+        }
+
+        if (res.status === 'ok' && res.state) {
+          const hydrated = hydratePartialState(res.state);
+          setState(hydrated);
+          lastSyncedStateRef.current = hydrated;
+          pendingCloudSyncRef.current = false;
+          setCloudSyncStatus('synced');
+          setCloudSyncError(null);
+        }
+      } finally {
+        isHydratingRef.current = false;
+      }
+    },
+    []
   );
+
+  // Supabase Auth Session Bootstrap & Listener
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
+
+    let mounted = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        const sessionUser = data.session?.user ?? null;
+        setAuthUser(sessionUser);
+        setAuthLoading(false);
+        if (sessionUser) {
+          void hydrateWorkspaceFromCloud(sessionUser);
+        }
+      })
+      .catch(() => {
+        if (mounted) setAuthLoading(false);
+      });
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      const nextUser = session?.user ?? null;
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecoveryMode(true);
+        setAuthUser(nextUser);
+        return;
+      }
+
+      if (event === 'SIGNED_OUT') {
+        setAuthUser(null);
+        setAuthProfile(null);
+        setPasswordRecoveryMode(false);
+        setCloudSyncStatus('idle');
+        setCloudSyncError(null);
+        lastSyncedStateRef.current = null;
+        return;
+      }
+
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        setAuthUser((prev) => {
+          const userChanged = prev?.id !== nextUser?.id;
+          if (nextUser && (userChanged || event === 'SIGNED_IN')) {
+            void hydrateWorkspaceFromCloud(nextUser);
+          }
+          return nextUser;
+        });
+      }
+    });
+
+    return () => {
+      mounted = false;
+      authSub.subscription.unsubscribe();
+    };
+  }, [hydrateWorkspaceFromCloud]);
+
+  // Realtime Multi-Device Sync Subscription
+  useEffect(() => {
+    if (!authUser || !supabase || cloudSyncStatus === 'schema_missing') return;
+
+    const unsubscribe = subscribeToWorkspaceRealtime(
+      authUser.id,
+      applyRemoteDelta,
+      (status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          if (!navigator.onLine) {
+            setCloudSyncStatus('offline');
+          }
+        }
+      }
+    );
+
+    return unsubscribe;
+  }, [authUser, cloudSyncStatus, applyRemoteDelta]);
+
+  // Debounced Delta Persistence to Supabase on Local State Changes
+  useEffect(() => {
+    if (!authUser || !supabase || isHydratingRef.current) return;
+    if (cloudSyncStatus === 'schema_missing') return;
+
+    const baseline = lastSyncedStateRef.current;
+    if (!baseline || baseline === state) return;
+
+    if (syncTimerRef.current) {
+      window.clearTimeout(syncTimerRef.current);
+    }
+
+    syncTimerRef.current = window.setTimeout(async () => {
+      if (!navigator.onLine) {
+        pendingCloudSyncRef.current = true;
+        setCloudSyncStatus('offline');
+        return;
+      }
+
+      const prevBaseline = lastSyncedStateRef.current;
+      if (!prevBaseline || prevBaseline === state) return;
+
+      setCloudSyncStatus('syncing');
+      const resolvedDeltaRole: UserRole = isSuperAdminEmail(authUser.email)
+        ? 'SUPER_ADMIN'
+        : authProfile?.role && authProfile.role !== 'SUPER_ADMIN'
+        ? authProfile.role
+        : 'ADMIN';
+      const res = await syncWorkspaceDeltaToSupabase(authUser.id, prevBaseline, state, {
+        email: authUser.email || '',
+        fullName:
+          authProfile?.full_name ||
+          (typeof authUser.user_metadata?.full_name === 'string'
+            ? authUser.user_metadata.full_name
+            : authUser.email?.split('@')[0] || 'Administrador'),
+        role: resolvedDeltaRole,
+      });
+
+      if (res.ok) {
+        lastSyncedStateRef.current = state;
+        pendingCloudSyncRef.current = false;
+        setCloudSyncStatus('synced');
+        setCloudSyncError(null);
+      } else {
+        pendingCloudSyncRef.current = true;
+        setCloudSyncStatus(res.schemaMissing ? 'schema_missing' : 'error');
+        setCloudSyncError(res.error || 'Falha ao sincronizar alterações.');
+      }
+    }, 350);
+
+    return () => {
+      if (syncTimerRef.current) {
+        window.clearTimeout(syncTimerRef.current);
+      }
+    };
+  }, [state, authUser, authProfile, cloudSyncStatus]);
+
+  // Reconcile pending sync automatically when browser comes back online
+  useEffect(() => {
+    if (!authUser || !supabase) return;
+    const handleOnline = () => {
+      if (pendingCloudSyncRef.current) {
+        const resolvedOnlineRole: UserRole = isSuperAdminEmail(authUser.email)
+          ? 'SUPER_ADMIN'
+          : authProfile?.role && authProfile.role !== 'SUPER_ADMIN'
+          ? authProfile.role
+          : 'ADMIN';
+        void pushFullWorkspaceToSupabase(authUser.id, state, {
+          email: authUser.email || '',
+          fullName: authProfile?.full_name || authUser.email?.split('@')[0] || 'Administrador',
+          role: resolvedOnlineRole,
+        }).then((res) => {
+          if (res.ok) {
+            lastSyncedStateRef.current = state;
+            pendingCloudSyncRef.current = false;
+            setCloudSyncStatus('synced');
+            setCloudSyncError(null);
+          }
+        });
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [authUser, authProfile, state]);
+
+  const hasAdminAccount = true;
 
   // Scoped permissions from currentUser
   const permissions = useMemo(() => {
     const role = currentUser?.role;
+    const isSuper = role === 'SUPER_ADMIN';
+    const isAdm = isAdminRole(role);
     return {
-      isAdmin: role === 'ADMIN',
+      isSuperAdmin: isSuper,
+      isAdmin: isAdm,
       isBranchManager: role === 'GERENTE_FILIAL',
       isSeller: role === 'VENDEDOR',
       isStaff: role === 'FUNCIONARIO',
-      canSwitchCompanies: role === 'ADMIN',
-      canSwitchBranches: role === 'ADMIN',
-      canAccessDashboard: role === 'ADMIN' || role === 'GERENTE_FILIAL',
-      canManageProducts: role === 'ADMIN' || role === 'GERENTE_FILIAL',
+      canManageCompanies: isSuper,
+      canSwitchCompanies: isAdm,
+      canSwitchBranches: isAdm,
+      canAccessDashboard: isAdm || role === 'GERENTE_FILIAL',
+      canManageProducts: isAdm || role === 'GERENTE_FILIAL',
       canAdjustStock:
-        role === 'ADMIN' || role === 'GERENTE_FILIAL' || role === 'FUNCIONARIO',
-      canAccessSuppliers: role === 'ADMIN' || role === 'GERENTE_FILIAL',
-      canAccessFinance: role === 'ADMIN' || role === 'GERENTE_FILIAL',
-      canManageBranchesAndTeam: role === 'ADMIN' || role === 'GERENTE_FILIAL',
-      canAccessSaft: role === 'ADMIN',
-      canAccessCompanySettings: role === 'ADMIN',
+        isAdm || role === 'GERENTE_FILIAL' || role === 'FUNCIONARIO',
+      canAccessSuppliers: isAdm || role === 'GERENTE_FILIAL',
+      canAccessFinance: isAdm || role === 'GERENTE_FILIAL',
+      canAccessHR: isAdm || role === 'GERENTE_FILIAL',
+      canAccessReports: isAdm || role === 'GERENTE_FILIAL',
+      canManageBranchesAndTeam: isAdm || role === 'GERENTE_FILIAL',
+      canAccessSaft: isAdm,
+      canAccessCompanySettings: isAdm,
     };
   }, [currentUser]);
 
   const activeCompany = useMemo(() => {
-    if (currentUser && currentUser.role !== 'ADMIN') {
+    if (currentUser && !isAdminRole(currentUser.role)) {
       return (
         state.companies.find((c) => c.id === currentUser.companyId) ??
         state.companies[0]
@@ -247,7 +728,7 @@ export function useBillingStore() {
 
   const availableCompanies = useMemo(() => {
     if (!currentUser) return state.companies;
-    if (currentUser.role === 'ADMIN') return state.companies;
+    if (isAdminRole(currentUser.role)) return state.companies;
     return state.companies.filter((c) => c.id === currentUser.companyId);
   }, [state.companies, currentUser]);
 
@@ -257,7 +738,7 @@ export function useBillingStore() {
   );
 
   const activeBranch = useMemo(() => {
-    if (currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId) {
+    if (currentUser && !isAdminRole(currentUser.role) && currentUser.branchId) {
       return (
         companyBranches.find((b) => b.id === currentUser.branchId) ?? companyBranches[0]
       );
@@ -295,7 +776,7 @@ export function useBillingStore() {
   // Branch-aware product catalog
   const companyProducts = useMemo(() => {
     const all = state.products.filter((p) => p.companyId === activeCompany.id);
-    if (!currentUser || currentUser.role === 'ADMIN') return all;
+    if (!currentUser || isAdminRole(currentUser.role)) return all;
     if (currentUser.branchId) {
       return all.filter((p) => !p.branchId || p.branchId === currentUser.branchId);
     }
@@ -305,7 +786,7 @@ export function useBillingStore() {
   const companyStockMovements = useMemo(() => {
     const all = state.stockMovements.filter((m) => m.companyId === activeCompany.id);
     const scoped =
-      currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId
+      currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
         ? all.filter((m) => !m.branchId || m.branchId === currentUser.branchId)
         : all;
     return scoped.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -319,7 +800,7 @@ export function useBillingStore() {
         if (currentUser?.role === 'VENDEDOR') {
           return inv.sellerId === currentUser.id || inv.branchId === currentUser.branchId;
         }
-        if (currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId) {
+        if (currentUser && !isAdminRole(currentUser.role) && currentUser.branchId) {
           return !inv.branchId || inv.branchId === currentUser.branchId;
         }
         return true;
@@ -343,7 +824,7 @@ export function useBillingStore() {
       state.receipts
         .filter((r) => {
           if (r.companyId !== activeCompany.id) return false;
-          if (currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId) {
+          if (currentUser && !isAdminRole(currentUser.role) && currentUser.branchId) {
             return !r.branchId || r.branchId === currentUser.branchId;
           }
           return true;
@@ -353,202 +834,252 @@ export function useBillingStore() {
   );
 
   const companyFinancialAccounts = useMemo(() => {
+    if (!permissions.canAccessFinance) return [];
     const all = (state.financialAccounts || []).filter(
       (a) => a.companyId === activeCompany.id
     );
-    if (!currentUser || currentUser.role === 'ADMIN') return all;
+    if (!currentUser || isAdminRole(currentUser.role)) return all;
     if (currentUser.branchId) {
       return all.filter((a) => !a.branchId || a.branchId === currentUser.branchId);
     }
     return all;
-  }, [state.financialAccounts, activeCompany.id, currentUser]);
+  }, [state.financialAccounts, activeCompany.id, currentUser, permissions.canAccessFinance]);
 
   const companyFinancialTransactions = useMemo(() => {
+    if (!permissions.canAccessFinance) return [];
     const all = (state.financialTransactions || []).filter(
       (t) => t.companyId === activeCompany.id
     );
     const scoped =
-      currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId
+      currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
         ? all.filter((t) => !t.branchId || t.branchId === currentUser.branchId)
         : all;
     return scoped.sort((a, b) => {
       if (b.date !== a.date) return b.date.localeCompare(a.date);
       return b.createdAt.localeCompare(a.createdAt);
     });
-  }, [state.financialTransactions, activeCompany.id, currentUser]);
+  }, [state.financialTransactions, activeCompany.id, currentUser, permissions.canAccessFinance]);
 
-  // Authentication Actions
-  const setupInitialAdmin = async (params: {
+  const companyEmployees = useMemo(() => {
+    if (!permissions.canAccessHR) return [];
+    const all = (state.employees || []).filter((e) => e.companyId === activeCompany.id);
+    if (!currentUser || isAdminRole(currentUser.role)) return all;
+    if (currentUser.branchId) {
+      return all.filter((e) => !e.branchId || e.branchId === currentUser.branchId);
+    }
+    return all;
+  }, [state.employees, activeCompany.id, currentUser, permissions.canAccessHR]);
+
+  const companyAttendanceRecords = useMemo(() => {
+    if (!permissions.canAccessHR) return [];
+    const all = (state.attendanceRecords || []).filter(
+      (a) => a.companyId === activeCompany.id
+    );
+    const scoped =
+      currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
+        ? all.filter((a) => !a.branchId || a.branchId === currentUser.branchId)
+        : all;
+    return scoped.sort((a, b) => b.date.localeCompare(a.date));
+  }, [state.attendanceRecords, activeCompany.id, currentUser, permissions.canAccessHR]);
+
+  const companyPayrollRuns = useMemo(() => {
+    if (!permissions.canAccessHR) return [];
+    const all = (state.payrollRuns || []).filter((p) => p.companyId === activeCompany.id);
+    const scoped =
+      currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
+        ? all.filter((p) => !p.branchId || p.branchId === currentUser.branchId)
+        : all;
+    return scoped.sort((a, b) => b.period.localeCompare(a.period));
+  }, [state.payrollRuns, activeCompany.id, currentUser, permissions.canAccessHR]);
+
+  // Supabase Authentication Actions (Sign Up, Login, Logout, Password Reset & Update)
+  const registerWithSupabase = async (params: {
     adminName: string;
     email: string;
     password: string;
     companyName?: string;
     companyNif?: string;
     province?: string;
-  }): Promise<{ ok: boolean; error?: string }> => {
-    if (hasAdminAccount) {
-      return { ok: false, error: 'Já existe uma conta de Administrador configurada.' };
+  }): Promise<{ ok: boolean; needsEmailConfirmation?: boolean; error?: string }> => {
+    if (!supabase) {
+      return { ok: false, error: 'Ligação ao Supabase não configurada.' };
     }
     const cleanEmail = params.email.trim().toLowerCase();
-    if (!cleanEmail || !params.password || params.password.length < 6) {
-      return {
-        ok: false,
-        error: 'Indique um email válido e uma senha com pelo menos 6 caracteres.',
-      };
+    const cleanName = params.adminName.trim();
+    if (!cleanName) {
+      return { ok: false, error: 'Indique o seu nome completo.' };
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { ok: false, error: 'Indique um endereço de email válido.' };
+    }
+    if (!params.password || params.password.length < 6) {
+      return { ok: false, error: 'A palavra-passe deve ter pelo menos 6 caracteres.' };
     }
 
-    const passwordHash = await hashPassword(params.password);
-    const adminId = `usr-admin-${Date.now()}`;
-    const targetCompanyId = state.companies[0].id;
-
-    const newAdmin: SystemUser = {
-      id: adminId,
-      companyId: targetCompanyId,
-      allowedCompanyIds: state.companies.map((c) => c.id),
-      code: 'ADM-01',
-      name: params.adminName.trim() || 'Administrador',
+    const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
-      passwordHash,
-      role: 'ADMIN',
-      phone: '',
-      commissionPercent: 0,
-      active: true,
-      createdAt: new Date().toISOString(),
-    };
+      password: params.password,
+      options: {
+        emailRedirectTo: window.location.origin,
+        data: {
+          full_name: cleanName,
+          company_name: params.companyName?.trim() || '',
+          company_nif: params.companyNif?.trim() || '',
+          province: params.province || 'Luanda',
+        },
+      },
+    });
 
-    setState((prev) => ({
-      ...prev,
-      activeCompanyId: targetCompanyId,
-      companies: prev.companies.map((c, idx) =>
-        idx === 0
-          ? {
-              ...c,
-              name: params.companyName?.trim() || c.name,
-              nif: params.companyNif?.trim() || c.nif,
-              province: params.province || c.province,
-              email: cleanEmail,
-            }
-          : c
-      ),
-      users: [...prev.users, newAdmin],
-    }));
-
-    try {
-      localStorage.setItem(SESSION_STORAGE_KEY, newAdmin.id);
-    } catch {
-      // Ignore storage error
+    if (error) {
+      return { ok: false, error: translateSupabaseError(error) };
     }
-    setCurrentUser(newAdmin);
-    return { ok: true };
+
+    if (data.user && !data.session) {
+      return { ok: true, needsEmailConfirmation: true };
+    }
+
+    return { ok: true, needsEmailConfirmation: false };
   };
 
   const loginWithEmailPassword = async (
     identifier: string,
-    password: string,
-    rememberSession = true
-  ): Promise<{ ok: boolean; user?: SystemUser; error?: string }> => {
-    const clean = identifier.trim().toLowerCase();
-    if (!clean || !password) {
-      return { ok: false, error: 'Preencha o utilizador/email e a palavra-passe.' };
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!supabase) {
+      return { ok: false, error: 'Ligação ao Supabase não configurada.' };
+    }
+    const cleanEmail = identifier.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      return { ok: false, error: 'Preencha o email e a palavra-passe.' };
     }
 
-    const found = state.users.find(
-      (u) => u.email.toLowerCase() === clean || u.code.toLowerCase() === clean
-    );
-    if (!found) {
-      return { ok: false, error: 'Utilizador, email ou palavra-passe incorrectos.' };
-    }
-    if (!found.active) {
-      return {
-        ok: false,
-        error: 'Esta conta de acesso encontra-se desactivada pelo administrador.',
-      };
-    }
-    if (!found.passwordHash) {
-      return {
-        ok: false,
-        error: 'Esta conta ainda não possui palavra-passe definida. Peça ao administrador para definir uma.',
-      };
+    const { error } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    });
+
+    if (error) {
+      return { ok: false, error: translateSupabaseError(error) };
     }
 
-    const valid = await verifyPassword(password, found.passwordHash);
-    if (!valid) {
-      return { ok: false, error: 'Utilizador, email ou palavra-passe incorrectos.' };
-    }
-
-    setState((prev) => ({
-      ...prev,
-      activeCompanyId: found.companyId,
-      activeBranchId:
-        found.branchId ||
-        prev.branches.find((b) => b.companyId === found.companyId)?.id,
-    }));
-    try {
-      if (rememberSession) {
-        localStorage.setItem(SESSION_STORAGE_KEY, found.id);
-      } else {
-        localStorage.removeItem(SESSION_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage error
-    }
-    setCurrentUser(found);
-    return { ok: true, user: found };
-  };
-
-  const resetAdminPasswordByNif = async (params: {
-    email: string;
-    companyNif: string;
-    newPassword: string;
-  }): Promise<{ ok: boolean; error?: string }> => {
-    const cleanEmail = params.email.trim().toLowerCase();
-    const cleanNif = params.companyNif.trim();
-    if (!cleanEmail || !cleanNif) {
-      return { ok: false, error: 'Indique o email do administrador e o NIF da empresa.' };
-    }
-    if (!params.newPassword || params.newPassword.length < 6) {
-      return { ok: false, error: 'A nova palavra-passe deve ter pelo menos 6 caracteres.' };
-    }
-
-    const adminUser = state.users.find(
-      (u) => u.role === 'ADMIN' && u.email.toLowerCase() === cleanEmail
-    );
-    if (!adminUser) {
-      return {
-        ok: false,
-        error: 'Nenhuma conta de Administrador encontrada com esse email. Para outros perfis, peça a redefinição ao Administrador da empresa.',
-      };
-    }
-
-    const matchingCompany = state.companies.find(
-      (c) =>
-        (c.id === adminUser.companyId || adminUser.allowedCompanyIds?.includes(c.id)) &&
-        c.nif.trim() === cleanNif
-    );
-    if (!matchingCompany) {
-      return {
-        ok: false,
-        error: 'O NIF informado não corresponde à empresa associada a este administrador.',
-      };
-    }
-
-    const newHash = await hashPassword(params.newPassword);
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.id === adminUser.id ? { ...u, passwordHash: newHash } : u
-      ),
-    }));
     return { ok: true };
   };
 
-  const logout = () => {
-    try {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-    } catch {
-      // Ignore storage error
+  const requestPasswordResetEmail = async (
+    email: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!supabase) {
+      return { ok: false, error: 'Ligação ao Supabase não configurada.' };
     }
-    setCurrentUser(null);
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { ok: false, error: 'Indique um endereço de email válido para recuperação.' };
+    }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: window.location.origin,
+    });
+
+    if (error) {
+      return { ok: false, error: translateSupabaseError(error) };
+    }
+
+    return { ok: true };
+  };
+
+  const completePasswordRecovery = async (
+    newPassword: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!supabase) {
+      return { ok: false, error: 'Ligação ao Supabase não configurada.' };
+    }
+    if (!newPassword || newPassword.length < 6) {
+      return { ok: false, error: 'A nova palavra-passe deve ter pelo menos 6 caracteres.' };
+    }
+
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      return { ok: false, error: translateSupabaseError(error) };
+    }
+
+    setPasswordRecoveryMode(false);
+    if (authUser) {
+      void hydrateWorkspaceFromCloud(authUser);
+    }
+    return { ok: true };
+  };
+
+  const logout = async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setAuthUser(null);
+    setAuthProfile(null);
+    setPasswordRecoveryMode(false);
+    setCloudSyncStatus('idle');
+    setCloudSyncError(null);
+    lastSyncedStateRef.current = null;
+  };
+
+  const syncNowWithCloud = async (pushLocal = false): Promise<{ ok: boolean; error?: string }> => {
+    if (!authUser || !supabase) {
+      return { ok: false, error: 'Sessão não autenticada no Supabase.' };
+    }
+    if (pushLocal) {
+      setCloudSyncStatus('syncing');
+      const syncRole: UserRole = isSuperAdminEmail(authUser.email)
+        ? 'SUPER_ADMIN'
+        : authProfile?.role && authProfile.role !== 'SUPER_ADMIN'
+        ? authProfile.role
+        : 'ADMIN';
+      const res = await pushFullWorkspaceToSupabase(authUser.id, state, {
+        email: authUser.email || '',
+        fullName: authProfile?.full_name || authUser.email?.split('@')[0] || 'Administrador',
+        role: syncRole,
+      });
+      if (res.ok) {
+        lastSyncedStateRef.current = state;
+        pendingCloudSyncRef.current = false;
+        setCloudSyncStatus('synced');
+        setCloudSyncError(null);
+        return { ok: true };
+      }
+      setCloudSyncStatus(res.schemaMissing ? 'schema_missing' : 'error');
+      setCloudSyncError(res.error || 'Erro ao enviar dados para o Supabase.');
+      return { ok: false, error: res.error };
+    }
+
+    await hydrateWorkspaceFromCloud(authUser, false);
+    return { ok: true };
+  };
+
+  const importLegacyLocalDataToCloud = async (): Promise<{ ok: boolean; error?: string }> => {
+    if (!authUser || !supabase) {
+      return { ok: false, error: 'Sessão não autenticada.' };
+    }
+    const legacy = loadInitialState(LEGACY_STORAGE_KEY);
+    setState(legacy);
+    setCloudSyncStatus('syncing');
+    const syncRole: UserRole = isSuperAdminEmail(authUser.email)
+      ? 'SUPER_ADMIN'
+      : authProfile?.role && authProfile.role !== 'SUPER_ADMIN'
+      ? authProfile.role
+      : 'ADMIN';
+    const res = await pushFullWorkspaceToSupabase(authUser.id, legacy, {
+      email: authUser.email || '',
+      fullName: authProfile?.full_name || authUser.email?.split('@')[0] || 'Administrador',
+      role: syncRole,
+    });
+    if (res.ok) {
+      lastSyncedStateRef.current = legacy;
+      pendingCloudSyncRef.current = false;
+      setCloudSyncStatus('synced');
+      setCloudSyncError(null);
+      return { ok: true };
+    }
+    setCloudSyncStatus(res.schemaMissing ? 'schema_missing' : 'error');
+    setCloudSyncError(res.error || 'Erro ao importar dados locais.');
+    return { ok: false, error: res.error };
   };
 
   // Users / Team CRUD (Admin or Branch Manager)
@@ -573,11 +1104,13 @@ export function useBillingStore() {
       };
     }
 
-    // Branch manager cannot escalate roles to ADMIN and stays locked to their branch
+    // Never allow assigning SUPER_ADMIN via team form; branch manager cannot escalate to ADMIN
+    const sanitizedRole: UserRole =
+      payload.role === 'SUPER_ADMIN' ? 'ADMIN' : payload.role;
     const enforcedRole: UserRole =
-      currentUser?.role === 'GERENTE_FILIAL' && payload.role === 'ADMIN'
+      currentUser?.role === 'GERENTE_FILIAL' && isAdminRole(sanitizedRole)
         ? 'FUNCIONARIO'
-        : payload.role;
+        : sanitizedRole;
     const enforcedBranchId =
       currentUser?.role === 'GERENTE_FILIAL'
         ? currentUser.branchId
@@ -599,7 +1132,7 @@ export function useBillingStore() {
         email: cleanEmail,
         passwordHash: nextHash,
         role: enforcedRole,
-        branchId: enforcedRole === 'ADMIN' ? undefined : enforcedBranchId,
+        branchId: isAdminRole(enforcedRole) ? undefined : enforcedBranchId,
         phone: payload.phone.trim(),
         commissionPercent: payload.commissionPercent,
         active: payload.active,
@@ -609,9 +1142,6 @@ export function useBillingStore() {
         ...prev,
         users: prev.users.map((u) => (u.id === updated.id ? updated : u)),
       }));
-      if (currentUser?.id === updated.id) {
-        setCurrentUser(updated);
-      }
       return { ok: true };
     }
 
@@ -626,7 +1156,7 @@ export function useBillingStore() {
     const newUser: SystemUser = {
       id: `usr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       companyId: activeCompany.id,
-      branchId: enforcedRole === 'ADMIN' ? undefined : enforcedBranchId,
+      branchId: isAdminRole(enforcedRole) ? undefined : enforcedBranchId,
       code: payload.code.trim() || `USR-${companyUsers.length + 1}`,
       name: payload.name.trim(),
       email: cleanEmail,
@@ -682,9 +1212,20 @@ export function useBillingStore() {
     }));
   };
 
-  const createNewCompany = (profileInput: Omit<CompanyProfile, 'id' | 'nextNumbers'>) => {
-    if (!permissions.isAdmin) return null;
-    const id = `comp-${Date.now()}`;
+  const createNewCompany = (
+    profileInput: Omit<CompanyProfile, 'id' | 'nextNumbers'>,
+    options?: {
+      activateImmediately?: boolean;
+      companyAdmin?: {
+        name: string;
+        email: string;
+        phone?: string;
+      };
+    }
+  ) => {
+    if (!permissions.canManageCompanies) return null;
+    const now = Date.now();
+    const id = `comp-${now}`;
     const newCompany: CompanyProfile = {
       ...DEFAULT_COMPANY_PROFILE,
       ...profileInput,
@@ -693,7 +1234,7 @@ export function useBillingStore() {
     };
 
     const hqBranch: Branch = {
-      id: `br-${Date.now()}`,
+      id: `br-${now}`,
       companyId: id,
       code: 'SEDE',
       name: `Sede ${profileInput.province || 'Luanda'}`,
@@ -703,13 +1244,13 @@ export function useBillingStore() {
       address: profileInput.address || '',
       phone: profileInput.phone || '',
       email: profileInput.email || '',
-      seriesSuffix: profileInput.invoiceSeries || '2026',
+      seriesSuffix: profileInput.invoiceSeries || String(new Date().getFullYear()),
       active: true,
       createdAt: new Date().toISOString(),
     };
 
     const defaultConsumer: Client = {
-      id: `cli-cf-${Date.now()}`,
+      id: `cli-cf-${now}`,
       companyId: id,
       name: 'Consumidor Final',
       nif: '999999999',
@@ -723,7 +1264,7 @@ export function useBillingStore() {
     };
 
     const defaultCashAccount: FinancialAccount = {
-      id: `acc-${Date.now()}`,
+      id: `acc-${now}`,
       companyId: id,
       branchId: hqBranch.id,
       name: profileInput.bankName
@@ -737,17 +1278,106 @@ export function useBillingStore() {
       createdAt: new Date().toISOString(),
     };
 
+    const initialAdminUser: SystemUser | null =
+      options?.companyAdmin?.email?.trim() && options?.companyAdmin?.name?.trim()
+        ? {
+            id: `usr-adm-${now}`,
+            companyId: id,
+            code: 'ADM-01',
+            name: options.companyAdmin.name.trim(),
+            email: options.companyAdmin.email.trim().toLowerCase(),
+            passwordHash: '',
+            role: 'ADMIN',
+            phone: options.companyAdmin.phone?.trim() || profileInput.phone || '',
+            commissionPercent: 0,
+            active: true,
+            createdAt: new Date().toISOString(),
+          }
+        : null;
+
+    const shouldActivate = options?.activateImmediately !== false;
+
     setState((prev) => ({
       ...prev,
-      activeCompanyId: id,
-      activeBranchId: hqBranch.id,
+      activeCompanyId: shouldActivate ? id : prev.activeCompanyId,
+      activeBranchId: shouldActivate ? hqBranch.id : prev.activeBranchId,
       companies: [...prev.companies, newCompany],
       branches: [...prev.branches, hqBranch],
+      users: initialAdminUser ? [initialAdminUser, ...prev.users] : prev.users,
       clients: [...prev.clients, defaultConsumer],
       financialAccounts: [...(prev.financialAccounts || []), defaultCashAccount],
     }));
 
     return newCompany;
+  };
+
+  const updateCompanyById = (
+    companyId: string,
+    updates: Partial<CompanyProfile>
+  ) => {
+    if (!permissions.canManageCompanies) return;
+    setState((prev) => ({
+      ...prev,
+      companies: prev.companies.map((c) =>
+        c.id === companyId ? { ...c, ...updates } : c
+      ),
+    }));
+  };
+
+  const deleteCompany = (companyId: string): { ok: boolean; error?: string } => {
+    if (!permissions.canManageCompanies) {
+      return {
+        ok: false,
+        error: 'Apenas o Super Administrador pode eliminar empresas.',
+      };
+    }
+    if (state.companies.length <= 1) {
+      return {
+        ok: false,
+        error: 'Não é possível eliminar a única empresa activa no sistema.',
+      };
+    }
+
+    setState((prev) => {
+      const remainingCompanies = prev.companies.filter((c) => c.id !== companyId);
+      const nextActiveCompanyId =
+        prev.activeCompanyId === companyId
+          ? remainingCompanies[0]?.id || ''
+          : prev.activeCompanyId;
+      const remainingBranches = prev.branches.filter((b) => b.companyId !== companyId);
+      const nextActiveBranchId =
+        prev.activeCompanyId === companyId
+          ? remainingBranches.find((b) => b.companyId === nextActiveCompanyId)?.id
+          : prev.activeBranchId;
+
+      return {
+        ...prev,
+        activeCompanyId: nextActiveCompanyId,
+        activeBranchId: nextActiveBranchId,
+        companies: remainingCompanies,
+        branches: remainingBranches,
+        users: prev.users.filter((u) => u.companyId !== companyId),
+        suppliers: prev.suppliers.filter((s) => s.companyId !== companyId),
+        clients: prev.clients.filter((c) => c.companyId !== companyId),
+        products: prev.products.filter((p) => p.companyId !== companyId),
+        stockMovements: prev.stockMovements.filter((m) => m.companyId !== companyId),
+        invoices: prev.invoices.filter((i) => i.companyId !== companyId),
+        receipts: prev.receipts.filter((r) => r.companyId !== companyId),
+        financialAccounts: (prev.financialAccounts || []).filter(
+          (a) => a.companyId !== companyId
+        ),
+        financialTransactions: (prev.financialTransactions || []).filter(
+          (t) => t.companyId !== companyId
+        ),
+        employees: (prev.employees || []).filter((e) => e.companyId !== companyId),
+        attendanceRecords: (prev.attendanceRecords || []).filter(
+          (a) => a.companyId !== companyId
+        ),
+        payrollRuns: (prev.payrollRuns || []).filter((p) => p.companyId !== companyId),
+      };
+    });
+
+    return { ok: true };
   };
 
   // Branches CRUD
@@ -1050,7 +1680,7 @@ export function useBillingStore() {
       };
 
     const effectiveBranchId =
-      currentUser && currentUser.role !== 'ADMIN' && currentUser.branchId
+      currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
         ? currentUser.branchId
         : payload.branchId;
     const branch =
@@ -1571,6 +2201,278 @@ export function useBillingStore() {
     }));
   };
 
+  // Human Resources, Attendance & Payroll Actions
+  const saveEmployee = (
+    data: Omit<Employee, 'id' | 'companyId' | 'createdAt'> & { id?: string }
+  ): Employee | null => {
+    if (!permissions.canAccessHR) return null;
+    const enforcedBranchId =
+      currentUser?.role === 'GERENTE_FILIAL' ? currentUser.branchId : data.branchId;
+
+    if (data.id) {
+      let updated!: Employee;
+      setState((prev) => ({
+        ...prev,
+        employees: (prev.employees || []).map((e) => {
+          if (e.id === data.id) {
+            updated = { ...e, ...data, branchId: enforcedBranchId };
+            return updated;
+          }
+          return e;
+        }),
+      }));
+      return updated!;
+    }
+
+    const newEmp: Employee = {
+      ...data,
+      branchId: enforcedBranchId,
+      id: `emp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      employees: [newEmp, ...(prev.employees || [])],
+    }));
+    return newEmp;
+  };
+
+  const deleteEmployee = (employeeId: string) => {
+    if (!permissions.canAccessHR) return;
+    setState((prev) => ({
+      ...prev,
+      employees: (prev.employees || []).filter((e) => e.id !== employeeId),
+    }));
+  };
+
+  const recordAttendance = (
+    data: Omit<AttendanceRecord, 'id' | 'companyId' | 'employeeName' | 'branchId' | 'createdAt'>
+  ): AttendanceRecord | null => {
+    if (!permissions.canAccessHR) return null;
+    const emp = (state.employees || []).find((e) => e.id === data.employeeId);
+    if (!emp) return null;
+
+    const newRec: AttendanceRecord = {
+      ...data,
+      id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      branchId: emp.branchId,
+      employeeName: emp.name,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      attendanceRecords: [newRec, ...(prev.attendanceRecords || [])],
+    }));
+    return newRec;
+  };
+
+  const deleteAttendance = (recordId: string) => {
+    if (!permissions.canAccessHR) return;
+    setState((prev) => ({
+      ...prev,
+      attendanceRecords: (prev.attendanceRecords || []).filter((r) => r.id !== recordId),
+    }));
+  };
+
+  const savePayrollRun = (params: {
+    id?: string;
+    period: string;
+    issueDate: string;
+    branchId?: string;
+    entries: PayrollEntry[];
+    notes?: string;
+  }): PayrollRun | null => {
+    if (!permissions.canAccessHR) return null;
+    const enforcedBranchId =
+      currentUser?.role === 'GERENTE_FILIAL' ? currentUser.branchId : params.branchId;
+
+    const totalGross = Number(
+      params.entries.reduce((s, e) => s + e.grossSalary, 0).toFixed(2)
+    );
+    const totalAbsenceDeductions = Number(
+      params.entries.reduce((s, e) => s + e.absenceDeduction, 0).toFixed(2)
+    );
+    const totalInssEmployee = Number(
+      params.entries.reduce((s, e) => s + e.inssEmployee3, 0).toFixed(2)
+    );
+    const totalInssEmployer = Number(
+      params.entries.reduce((s, e) => s + e.inssEmployer8, 0).toFixed(2)
+    );
+    const totalIrt = Number(
+      params.entries.reduce((s, e) => s + e.irtAmount, 0).toFixed(2)
+    );
+    const totalNet = Number(
+      params.entries.reduce((s, e) => s + e.netSalary, 0).toFixed(2)
+    );
+
+    if (params.id) {
+      let updated!: PayrollRun;
+      setState((prev) => ({
+        ...prev,
+        payrollRuns: (prev.payrollRuns || []).map((run) => {
+          if (run.id === params.id) {
+            updated = {
+              ...run,
+              period: params.period,
+              periodLabel: formatPayrollPeriodLabel(params.period),
+              issueDate: params.issueDate,
+              branchId: enforcedBranchId,
+              entries: params.entries,
+              totalGross,
+              totalAbsenceDeductions,
+              totalInssEmployee,
+              totalInssEmployer,
+              totalIrt,
+              totalNet,
+              notes: params.notes,
+            };
+            return updated;
+          }
+          return run;
+        }),
+      }));
+      return updated!;
+    }
+
+    const newRun: PayrollRun = {
+      id: `pay-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: activeCompany.id,
+      branchId: enforcedBranchId,
+      period: params.period,
+      periodLabel: formatPayrollPeriodLabel(params.period),
+      issueDate: params.issueDate,
+      status: 'PROCESSADA',
+      entries: params.entries,
+      totalGross,
+      totalAbsenceDeductions,
+      totalInssEmployee,
+      totalInssEmployer,
+      totalIrt,
+      totalNet,
+      notes: params.notes,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      payrollRuns: [newRun, ...(prev.payrollRuns || [])],
+    }));
+    return newRun;
+  };
+
+  const payPayrollRun = (params: {
+    payrollRunId: string;
+    accountId: string;
+    paymentMethod: PaymentMethod;
+    paymentDate: string;
+    launchTaxesAsPayables: boolean;
+  }) => {
+    if (!permissions.canAccessHR) return;
+    const run = (state.payrollRuns || []).find((r) => r.id === params.payrollRunId);
+    if (!run || run.status === 'PAGA') return;
+
+    const account = (state.financialAccounts || []).find((a) => a.id === params.accountId);
+    const branch = state.branches.find((b) => b.id === run.branchId);
+    const totalInss11 = Number((run.totalInssEmployee + run.totalInssEmployer).toFixed(2));
+
+    const newTransactions: FinancialTransaction[] = [];
+
+    if (run.totalNet > 0 && account) {
+      newTransactions.push({
+        id: `fin-sal-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        companyId: activeCompany.id,
+        branchId: run.branchId,
+        branchName: branch?.name,
+        accountId: account.id,
+        accountName: account.name,
+        type: 'DESPESA',
+        category: 'SALARIOS',
+        description: `Pagamento de Salários — ${run.periodLabel} (${run.entries.length} func.)`,
+        entityName: `${run.entries.length} Colaboradores`,
+        amount: run.totalNet,
+        date: params.paymentDate,
+        status: 'PAGO',
+        paymentMethod: params.paymentMethod,
+        reference: `FOLHA-${run.period}`,
+        notes: `Salários líquidos processados na folha ${run.periodLabel}.`,
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    if (params.launchTaxesAsPayables && account) {
+      if (totalInss11 > 0) {
+        newTransactions.push({
+          id: `fin-inss-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          companyId: activeCompany.id,
+          branchId: run.branchId,
+          branchName: branch?.name,
+          accountId: account.id,
+          accountName: account.name,
+          type: 'DESPESA',
+          category: 'SALARIOS',
+          description: `Guia INSS 11% (3% + 8%) — ${run.periodLabel}`,
+          entityName: 'INSS Angola',
+          amount: totalInss11,
+          date: params.paymentDate,
+          dueDate: params.paymentDate,
+          status: 'PENDENTE',
+          paymentMethod: 'TRANSFERENCIA',
+          reference: `INSS-${run.period}`,
+          notes: `Trabalhadores (3%): ${run.totalInssEmployee.toFixed(2)} Kz | Entidade (8%): ${run.totalInssEmployer.toFixed(2)} Kz`,
+          createdAt: new Date().toISOString(),
+        });
+      }
+
+      if (run.totalIrt > 0) {
+        newTransactions.push({
+          id: `fin-irt-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          companyId: activeCompany.id,
+          branchId: run.branchId,
+          branchName: branch?.name,
+          accountId: account.id,
+          accountName: account.name,
+          type: 'DESPESA',
+          category: 'IMPOSTOS_AGT',
+          description: `Retenção IRT Salários — ${run.periodLabel}`,
+          entityName: 'AGT — Administração Geral Tributária',
+          amount: run.totalIrt,
+          date: params.paymentDate,
+          dueDate: params.paymentDate,
+          status: 'PENDENTE',
+          paymentMethod: 'TRANSFERENCIA',
+          reference: `IRT-${run.period}`,
+          notes: `IRT apurado sobre a folha salarial de ${run.periodLabel}.`,
+          createdAt: new Date().toISOString(),
+        });
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      payrollRuns: (prev.payrollRuns || []).map((r) =>
+        r.id === run.id
+          ? {
+              ...r,
+              status: 'PAGA',
+              paidAccountId: params.accountId,
+              entries: r.entries.map((e) => ({ ...e, paid: true })),
+            }
+          : r
+      ),
+      financialTransactions: [...newTransactions, ...(prev.financialTransactions || [])],
+    }));
+  };
+
+  const deletePayrollRun = (payrollRunId: string) => {
+    if (!permissions.canAccessHR) return;
+    setState((prev) => ({
+      ...prev,
+      payrollRuns: (prev.payrollRuns || []).filter((r) => r.id !== payrollRunId),
+    }));
+  };
+
   // Backup / Reset Utilities
   const exportFullBackupJson = () => JSON.stringify(state, null, 2);
 
@@ -1594,6 +2496,11 @@ export function useBillingStore() {
         financialTransactions: Array.isArray(parsed.financialTransactions)
           ? parsed.financialTransactions
           : [],
+        employees: Array.isArray(parsed.employees) ? parsed.employees : [],
+        attendanceRecords: Array.isArray(parsed.attendanceRecords)
+          ? parsed.attendanceRecords
+          : [],
+        payrollRuns: Array.isArray(parsed.payrollRuns) ? parsed.payrollRuns : [],
       });
       return true;
     } catch {
@@ -1620,6 +2527,9 @@ export function useBillingStore() {
       financialTransactions: (prev.financialTransactions || []).filter(
         (t) => t.companyId !== prev.activeCompanyId
       ),
+      payrollRuns: (prev.payrollRuns || []).filter(
+        (p) => p.companyId !== prev.activeCompanyId
+      ),
       companies: prev.companies.map((c) =>
         c.id === prev.activeCompanyId
           ? {
@@ -1634,6 +2544,11 @@ export function useBillingStore() {
   return {
     state,
     currentUser,
+    authLoading,
+    passwordRecoveryMode,
+    cloudSyncStatus,
+    cloudSyncError,
+    hasLegacyLocalData,
     hasAdminAccount,
     permissions,
     activeCompany,
@@ -1651,16 +2566,24 @@ export function useBillingStore() {
     receipts: companyReceipts,
     financialAccounts: companyFinancialAccounts,
     financialTransactions: companyFinancialTransactions,
-    setupInitialAdmin,
+    employees: companyEmployees,
+    attendanceRecords: companyAttendanceRecords,
+    payrollRuns: companyPayrollRuns,
+    registerWithSupabase,
     loginWithEmailPassword,
-    resetAdminPasswordByNif,
+    requestPasswordResetEmail,
+    completePasswordRecovery,
     logout,
+    syncNowWithCloud,
+    importLegacyLocalDataToCloud,
     saveUser,
     deleteUser,
     switchCompany,
     switchBranch,
     updateActiveCompany,
     createNewCompany,
+    updateCompanyById,
+    deleteCompany,
     saveBranch,
     deleteBranch,
     saveSupplier,
@@ -1680,6 +2603,13 @@ export function useBillingStore() {
     saveFinancialTransaction,
     settleFinancialTransaction,
     deleteFinancialTransaction,
+    saveEmployee,
+    deleteEmployee,
+    recordAttendance,
+    deleteAttendance,
+    savePayrollRun,
+    payPayrollRun,
+    deletePayrollRun,
     exportFullBackupJson,
     importFullBackupJson,
     resetToDemoData,

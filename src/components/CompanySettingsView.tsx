@@ -1,16 +1,40 @@
-import { Building2, Check, Download, Plus, RotateCcw, Upload, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Building2,
+  Check,
+  Cloud,
+  Copy,
+  Database,
+  Download,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
+import supabaseSchemaSql from '../../supabase/schema.sql?raw';
 import {
   ANGOLA_BANKS,
   ANGOLA_PROVINCES,
+  SUPER_ADMIN_EMAIL,
   TAX_REGIMES,
 } from '../data/angolaConstants';
+import type { CloudSyncState } from '../hooks/useBillingStore';
 import type { CompanyProfile, TaxRegime } from '../types/billing';
 import { triggerFileDownload, validateAngolanNif } from '../utils/formatters';
 
 interface CompanySettingsViewProps {
   company: CompanyProfile;
   companies: CompanyProfile[];
+  canManageCompanies?: boolean;
+  onOpenSuperAdminCompanies?: () => void;
+  cloudSyncStatus?: CloudSyncState;
+  cloudSyncError?: string | null;
+  hasLegacyLocalData?: boolean;
+  onSyncNow?: (pushLocal?: boolean) => Promise<{ ok: boolean; error?: string }>;
+  onImportLegacyLocal?: () => Promise<{ ok: boolean; error?: string }>;
   onUpdateCompany: (updates: Partial<CompanyProfile>) => void;
   onCreateCompany: (profile: Omit<CompanyProfile, 'id' | 'nextNumbers'>) => void;
   onSwitchCompany: (companyId: string) => void;
@@ -23,6 +47,13 @@ interface CompanySettingsViewProps {
 export function CompanySettingsView({
   company,
   companies,
+  canManageCompanies = false,
+  onOpenSuperAdminCompanies,
+  cloudSyncStatus = 'idle',
+  cloudSyncError,
+  hasLegacyLocalData = false,
+  onSyncNow,
+  onImportLegacyLocal,
   onUpdateCompany,
   onCreateCompany,
   onSwitchCompany,
@@ -34,6 +65,10 @@ export function CompanySettingsView({
   const [form, setForm] = useState<CompanyProfile>(company);
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState('');
+  const [cloudFeedback, setCloudFeedback] = useState('');
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [sqlCopied, setSqlCopied] = useState(false);
+  const [showSqlPreview, setShowSqlPreview] = useState(false);
   const [newCompanyModal, setNewCompanyModal] = useState(false);
   const [newCompForm, setNewCompForm] = useState({
     name: '',
@@ -167,18 +202,34 @@ export function CompanySettingsView({
               Empresas Configuradas ({companies.length})
             </div>
             <div className="text-xs text-slate-500">
-              Pode gerir uma ou várias empresas angolanas no mesmo ambiente BA FACTURA.
+              {canManageCompanies
+                ? 'Como Super Administrador, pode cadastrar, editar e gerir todas as empresas angolanas.'
+                : `O cadastro de novas empresas é exclusivo do Super Administrador (${SUPER_ADMIN_EMAIL}).`}
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setNewCompanyModal(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0A1E36] hover:bg-[#102A49] text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Adicionar Nova Empresa</span>
-        </button>
+        {canManageCompanies && (
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {onOpenSuperAdminCompanies && (
+              <button
+                type="button"
+                onClick={onOpenSuperAdminCompanies}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Painel de Empresas</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setNewCompanyModal(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0A1E36] hover:bg-[#102A49] text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Adicionar Nova Empresa</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Main Company Profile Form */}
@@ -549,13 +600,238 @@ export function CompanySettingsView({
         </div>
       </form>
 
+      {/* Supabase Cloud Database & Real-Time Synchronization */}
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#0A1E36] text-white flex items-center justify-center shrink-0">
+              <Database className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="font-display font-semibold text-base text-slate-900">
+                Base de Dados na Nuvem (Supabase & Tempo Real)
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Sincronização automática entre dispositivos com autenticação segura e protecção Row Level Security (RLS).
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 ${
+              cloudSyncStatus === 'synced'
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : cloudSyncStatus === 'schema_missing'
+                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                : cloudSyncStatus === 'error'
+                ? 'bg-red-50 text-red-700 border border-red-200'
+                : 'bg-slate-100 text-slate-700 border border-slate-200'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>
+              {cloudSyncStatus === 'synced'
+                ? 'Sincronizado em Tempo Real'
+                : cloudSyncStatus === 'syncing'
+                ? 'A sincronizar...'
+                : cloudSyncStatus === 'schema_missing'
+                ? 'Tabelas SQL por aplicar'
+                : cloudSyncStatus === 'offline'
+                ? 'Modo Offline'
+                : cloudSyncStatus === 'error'
+                ? 'Atenção na Sincronização'
+                : 'Ligação Activa'}
+            </span>
+          </span>
+        </div>
+
+        {cloudSyncStatus === 'schema_missing' && (
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-2 leading-relaxed">
+            <div className="flex items-center gap-2 font-semibold text-amber-950">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>Passo Único Necessário no Painel Supabase</span>
+            </div>
+            <p>
+              A autenticação Supabase já está ligada, mas as tabelas do BA FACTURA ainda não foram criadas no projecto. Copie o script SQL abaixo, cole no <strong>SQL Editor</strong> do seu painel Supabase, execute uma única vez e clique em <strong>Enviar Dados Actuais para a Nuvem</strong>.
+            </p>
+          </div>
+        )}
+
+        {cloudSyncError && cloudSyncStatus !== 'schema_missing' && (
+          <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
+            {cloudSyncError}
+          </div>
+        )}
+
+        {cloudFeedback && (
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg flex items-center gap-2">
+            <Check className="w-4 h-4 shrink-0" />
+            <span>{cloudFeedback}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onSyncNow && (
+            <>
+              <button
+                type="button"
+                disabled={cloudBusy}
+                onClick={async () => {
+                  setCloudBusy(true);
+                  setCloudFeedback('');
+                  setError('');
+                  try {
+                    const res = await onSyncNow(false);
+                    if (res.ok) {
+                      setCloudFeedback('Dados actualizados a partir do Supabase com sucesso.');
+                    } else if (res.error) {
+                      setError(res.error);
+                    }
+                  } finally {
+                    setCloudBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${cloudBusy ? 'animate-spin' : ''}`} />
+                <span>Sincronizar Agora</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={cloudBusy}
+                onClick={async () => {
+                  setCloudBusy(true);
+                  setCloudFeedback('');
+                  setError('');
+                  try {
+                    const res = await onSyncNow(true);
+                    if (res.ok) {
+                      setCloudFeedback(
+                        'Todos os dados actuais foram guardados na nuvem Supabase sem perdas.'
+                      );
+                    } else if (res.error) {
+                      setError(res.error);
+                    }
+                  } finally {
+                    setCloudBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 rounded-lg cursor-pointer"
+              >
+                <Cloud className="w-3.5 h-3.5" />
+                <span>Enviar Dados Actuais para a Nuvem</span>
+              </button>
+            </>
+          )}
+
+          {hasLegacyLocalData && onImportLegacyLocal && (
+            <button
+              type="button"
+              disabled={cloudBusy}
+              onClick={async () => {
+                setCloudBusy(true);
+                setCloudFeedback('');
+                setError('');
+                try {
+                  const res = await onImportLegacyLocal();
+                  if (res.ok) {
+                    setCloudFeedback(
+                      'Dados locais anteriores preservados e integrados na sua conta Supabase!'
+                    );
+                  } else if (res.error) {
+                    setError(res.error);
+                  }
+                } finally {
+                  setCloudBusy(false);
+                }
+              }}
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#0A1E36] bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 disabled:opacity-60 rounded-lg cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Migrar Dados Locais Anteriores</span>
+            </button>
+          )}
+        </div>
+
+        {/* One-Click SQL Schema Copy & Download for Supabase SQL Editor */}
+        <div className="pt-3 border-t border-slate-100 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-semibold text-slate-800">
+                Script SQL de Tabelas, Row Level Security (RLS) e Realtime
+              </div>
+              <div className="text-[11px] text-slate-500">
+                Cria todas as 15 tabelas isoladas por utilizador (<code className="font-mono">auth.uid() = owner_id</code>) e activa replicação em tempo real.
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(supabaseSchemaSql);
+                    setSqlCopied(true);
+                    setTimeout(() => setSqlCopied(false), 3000);
+                  } catch {
+                    setShowSqlPreview(true);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A1E36] hover:bg-[#102A49] rounded-lg cursor-pointer"
+              >
+                {sqlCopied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>SQL Copiado!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copiar Script SQL (RLS)</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  triggerFileDownload(
+                    'ba_factura_supabase_rls_schema.sql',
+                    supabaseSchemaSql,
+                    'text/sql'
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Descarregar .sql</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSqlPreview((prev) => !prev)}
+                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+              >
+                {showSqlPreview ? 'Ocultar SQL' : 'Ver SQL'}
+              </button>
+            </div>
+          </div>
+
+          {showSqlPreview && (
+            <pre className="max-h-72 overflow-auto rounded-lg bg-slate-950 text-slate-100 p-4 text-[11px] font-mono leading-relaxed">
+              {supabaseSchemaSql}
+            </pre>
+          )}
+        </div>
+      </div>
+
       {/* Data Backup & Workspace Management */}
       <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <h3 className="font-display font-semibold text-base text-slate-900">
           Cópia de Segurança e Limpeza de Dados
         </h3>
         <p className="text-xs text-slate-600">
-          Os dados são guardados localmente neste navegador. Exporte uma cópia JSON periódica para salvaguardar clientes, artigos e histórico de faturas.
+          Além da sincronização automática no Supabase, pode exportar uma cópia JSON completa para arquivo local ou importar dados existentes.
         </p>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
