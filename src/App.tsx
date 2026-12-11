@@ -47,6 +47,9 @@ export default function App() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   const isRouteAllowed = (route: ActiveRoute): boolean => {
+    if (store.permissions.isSuperAdmin) {
+      return route === 'super_admin_companies';
+    }
     switch (route) {
       case 'super_admin_companies':
         return store.permissions.canManageCompanies;
@@ -69,11 +72,13 @@ export default function App() {
       case 'settings':
         return store.permissions.canAccessCompanySettings;
       default:
-        return true;
+        return store.permissions.canOperateSales;
     }
   };
 
-  const fallbackRoute: ActiveRoute = store.permissions.canAccessDashboard
+  const fallbackRoute: ActiveRoute = store.permissions.isSuperAdmin
+    ? 'super_admin_companies'
+    : store.permissions.canAccessDashboard
     ? 'dashboard'
     : 'invoices';
 
@@ -128,6 +133,7 @@ export default function App() {
       }
 
       if (e.key === 'F2' || (e.altKey && e.key.toLowerCase() === 'n')) {
+        if (!store.permissions.canOperateSales) return;
         e.preventDefault();
         if (!editorState.open && !previewInvoice && !receiptTarget) {
           setEditorState({ open: true, docType: 'FT', creditSource: null });
@@ -234,10 +240,12 @@ export default function App() {
       : 0;
 
   const openNewInvoiceEditor = (docType: InvoiceDocType = 'FT') => {
+    if (!store.permissions.canOperateSales) return;
     setEditorState({ open: true, docType, creditSource: null });
   };
 
   const openCreditNoteEditor = (sourceInvoice: Invoice) => {
+    if (!store.permissions.canOperateSales) return;
     setEditorState({ open: true, docType: 'NC', creditSource: sourceInvoice });
   };
 
@@ -273,6 +281,8 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0">
         <TopHeader
           activeRoute={effectiveRoute}
+          isSuperAdmin={store.permissions.isSuperAdmin}
+          canOperateSales={store.permissions.canOperateSales}
           userName={store.currentUser.name}
           companyName={store.activeCompany.name}
           branchName={store.activeBranch?.name}
@@ -319,17 +329,15 @@ export default function App() {
               <SuperAdminCompaniesView
                 superAdminEmail={store.currentUser.email}
                 companies={store.companies}
-                activeCompanyId={store.activeCompany.id}
-                allBranches={store.state.branches}
-                allUsers={store.state.users}
-                allInvoices={store.state.invoices}
+                companyAdmins={store.allCompanyAdmins}
+                cloudSyncStatus={store.cloudSyncStatus}
+                cloudSyncError={store.cloudSyncError}
+                onSyncNow={store.syncNowWithCloud}
                 onCreateCompany={store.createNewCompany}
                 onUpdateCompany={store.updateCompanyById}
                 onDeleteCompany={store.deleteCompany}
-                onSelectCompany={(companyId) => {
-                  store.switchCompany(companyId);
-                  setActiveRoute('dashboard');
-                }}
+                onSaveCompanyAdmin={store.saveCompanyAdmin}
+                onDeleteCompanyAdmin={store.deleteCompanyAdmin}
               />
             )}
 
@@ -359,7 +367,7 @@ export default function App() {
             />
           )}
 
-          {effectiveRoute === 'invoices' && (
+          {effectiveRoute === 'invoices' && store.permissions.canOperateSales && (
             <InvoicesView
               invoices={store.invoices}
               receipts={store.receipts}
@@ -378,7 +386,7 @@ export default function App() {
             />
           )}
 
-          {effectiveRoute === 'receipts' && (
+          {effectiveRoute === 'receipts' && store.permissions.canOperateSales && (
             <ReceiptsView
               receipts={store.receipts}
               openInvoices={openInvoicesForReceipt}
@@ -405,7 +413,7 @@ export default function App() {
             />
           )}
 
-          {effectiveRoute === 'clients' && (
+          {effectiveRoute === 'clients' && store.permissions.canOperateSales && (
             <ClientsView
               clients={store.clients}
               invoices={store.invoices}
@@ -428,7 +436,7 @@ export default function App() {
             />
           )}
 
-          {effectiveRoute === 'stock' && (
+          {effectiveRoute === 'stock' && store.permissions.canOperateSales && (
             <StockView
               products={store.products}
               suppliers={store.suppliers}
@@ -547,7 +555,7 @@ export default function App() {
         </main>
       </div>
 
-      {editorState.open && (
+      {store.permissions.canOperateSales && editorState.open && (
         <InvoiceEditorModal
           currentUser={store.currentUser}
           company={store.activeCompany}
@@ -563,7 +571,7 @@ export default function App() {
           onSubmit={(payload) => {
             const created = store.createInvoice(payload);
             setEditorState({ open: false });
-            if (created.status !== 'RASCUNHO') {
+            if (created && created.status !== 'RASCUNHO') {
               setPreviewInvoice(created);
             }
             return created;
@@ -571,7 +579,7 @@ export default function App() {
         />
       )}
 
-      {previewInvoice && (
+      {store.permissions.canOperateSales && previewInvoice && (
         <InvoicePreviewModal
           company={store.activeCompany}
           invoice={
@@ -589,7 +597,7 @@ export default function App() {
         />
       )}
 
-      {previewReceipt && (
+      {store.permissions.canOperateSales && previewReceipt && (
         <ReceiptPreviewModal
           company={store.activeCompany}
           receipt={previewReceipt}
@@ -597,7 +605,7 @@ export default function App() {
         />
       )}
 
-      {receiptTarget && (
+      {store.permissions.canOperateSales && receiptTarget && (
         <ReceiptModal
           invoice={receiptTarget}
           nextReceiptNumber={`RC ${store.activeCompany.invoiceSeries}/${store.activeCompany.nextNumbers.RC ?? 1}`}
@@ -612,6 +620,7 @@ export default function App() {
 
       <MobileBottomNav
         activeRoute={effectiveRoute}
+        isSuperAdmin={store.permissions.isSuperAdmin}
         canAccessDashboard={store.permissions.canAccessDashboard}
         onNavigate={handleNavigate}
         onOpenMore={() => setMobileMenuOpen(true)}
@@ -620,6 +629,8 @@ export default function App() {
       <CommandPaletteModal
         open={commandPaletteOpen}
         permissions={store.permissions}
+        companies={store.companies}
+        companyAdmins={store.allCompanyAdmins}
         invoices={store.invoices}
         clients={store.clients}
         products={store.products}

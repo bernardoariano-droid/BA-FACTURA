@@ -61,8 +61,7 @@ export function ReportsExportView({
   suppliers,
   payrollRuns,
 }: ReportsExportViewProps) {
-  const isAdmin =
-    currentUser.role === 'ADMIN' || currentUser.role === 'SUPER_ADMIN';
+  const isAdmin = currentUser.role === 'ADMIN';
   const today = getTodayISO();
   const [startDate, setStartDate] = useState(`${today.slice(0, 4)}-01-01`);
   const [endDate, setEndDate] = useState(today);

@@ -221,6 +221,17 @@ export interface SaveUserPayload {
   active: boolean;
 }
 
+export interface SaveCompanyAdminPayload {
+  id?: string;
+  companyId: string;
+  code?: string;
+  name: string;
+  email: string;
+  phone: string;
+  password?: string;
+  active: boolean;
+}
+
 function buildSystemUserFromSupabase(
   authUser: SupabaseAuthUser,
   profile: SupabaseProfileRow | null,
@@ -253,7 +264,10 @@ function buildSystemUserFromSupabase(
     id: authUser.id,
     companyId: matchedMember?.companyId || activeCompanyId,
     allowedCompanyIds: companies.map((c) => c.id),
-    branchId: isAdminRole(resolvedRole) ? undefined : matchedMember?.branchId,
+    branchId:
+      resolvedRole === 'SUPER_ADMIN' || isAdminRole(resolvedRole)
+        ? undefined
+        : matchedMember?.branchId,
     code:
       resolvedRole === 'SUPER_ADMIN'
         ? 'SUP-01'
@@ -408,7 +422,10 @@ export function useBillingStore() {
       setCloudSyncError(null);
 
       try {
-        const res = await fetchUserWorkspaceFromSupabase(user.id);
+        const superAdmin = isSuperAdminEmail(user.email);
+        const res = await fetchUserWorkspaceFromSupabase(user.id, {
+          isSuperAdmin: superAdmin,
+        });
 
         if (res.status === 'schema_missing') {
           setCloudSyncStatus('schema_missing');
@@ -593,7 +610,8 @@ export function useBillingStore() {
             setCloudSyncStatus('offline');
           }
         }
-      }
+      },
+      { isSuperAdmin: isSuperAdminEmail(authUser.email) }
     );
 
     return unsubscribe;
@@ -687,35 +705,42 @@ export function useBillingStore() {
   const hasAdminAccount = true;
 
   // Scoped permissions from currentUser
+  // SUPER_ADMIN ONLY registers and manages companies and company ADMINs — NO access to products, employees/HR, stock, sales, or finance
   const permissions = useMemo(() => {
     const role = currentUser?.role;
     const isSuper = role === 'SUPER_ADMIN';
-    const isAdm = isAdminRole(role);
+    const isCompanyAdmin = role === 'ADMIN';
     return {
       isSuperAdmin: isSuper,
-      isAdmin: isAdm,
+      isAdmin: isCompanyAdmin,
       isBranchManager: role === 'GERENTE_FILIAL',
       isSeller: role === 'VENDEDOR',
       isStaff: role === 'FUNCIONARIO',
       canManageCompanies: isSuper,
-      canSwitchCompanies: isAdm,
-      canSwitchBranches: isAdm,
-      canAccessDashboard: isAdm || role === 'GERENTE_FILIAL',
-      canManageProducts: isAdm || role === 'GERENTE_FILIAL',
+      canManageCompanyAdmins: isSuper,
+      canOperateSales: !isSuper,
+      canSwitchCompanies: isCompanyAdmin,
+      canSwitchBranches: isCompanyAdmin,
+      canAccessDashboard: isCompanyAdmin || role === 'GERENTE_FILIAL',
+      canManageProducts: isCompanyAdmin || role === 'GERENTE_FILIAL',
       canAdjustStock:
-        isAdm || role === 'GERENTE_FILIAL' || role === 'FUNCIONARIO',
-      canAccessSuppliers: isAdm || role === 'GERENTE_FILIAL',
-      canAccessFinance: isAdm || role === 'GERENTE_FILIAL',
-      canAccessHR: isAdm || role === 'GERENTE_FILIAL',
-      canAccessReports: isAdm || role === 'GERENTE_FILIAL',
-      canManageBranchesAndTeam: isAdm || role === 'GERENTE_FILIAL',
-      canAccessSaft: isAdm,
-      canAccessCompanySettings: isAdm,
+        isCompanyAdmin || role === 'GERENTE_FILIAL' || role === 'FUNCIONARIO',
+      canAccessSuppliers: isCompanyAdmin || role === 'GERENTE_FILIAL',
+      canAccessFinance: isCompanyAdmin || role === 'GERENTE_FILIAL',
+      canAccessHR: isCompanyAdmin || role === 'GERENTE_FILIAL',
+      canAccessReports: isCompanyAdmin || role === 'GERENTE_FILIAL',
+      canManageBranchesAndTeam: isCompanyAdmin || role === 'GERENTE_FILIAL',
+      canAccessSaft: isCompanyAdmin,
+      canAccessCompanySettings: isCompanyAdmin,
     };
   }, [currentUser]);
 
   const activeCompany = useMemo(() => {
-    if (currentUser && !isAdminRole(currentUser.role)) {
+    if (
+      currentUser &&
+      !isAdminRole(currentUser.role) &&
+      currentUser.role !== 'SUPER_ADMIN'
+    ) {
       return (
         state.companies.find((c) => c.id === currentUser.companyId) ??
         state.companies[0]
@@ -728,9 +753,16 @@ export function useBillingStore() {
 
   const availableCompanies = useMemo(() => {
     if (!currentUser) return state.companies;
-    if (isAdminRole(currentUser.role)) return state.companies;
+    if (isAdminRole(currentUser.role) || currentUser.role === 'SUPER_ADMIN') {
+      return state.companies;
+    }
     return state.companies.filter((c) => c.id === currentUser.companyId);
   }, [state.companies, currentUser]);
+
+  const allCompanyAdmins = useMemo(() => {
+    if (!permissions.canManageCompanyAdmins) return [];
+    return state.users.filter((u) => u.role === 'ADMIN');
+  }, [state.users, permissions.canManageCompanyAdmins]);
 
   const companyBranches = useMemo(
     () => state.branches.filter((b) => b.companyId === activeCompany.id),
@@ -750,10 +782,10 @@ export function useBillingStore() {
     );
   }, [companyBranches, state.activeBranchId, currentUser]);
 
-  const companyUsers = useMemo(
-    () => state.users.filter((u) => u.companyId === activeCompany.id),
-    [state.users, activeCompany.id]
-  );
+  const companyUsers = useMemo(() => {
+    if (permissions.isSuperAdmin) return [];
+    return state.users.filter((u) => u.companyId === activeCompany.id);
+  }, [state.users, activeCompany.id, permissions.isSuperAdmin]);
 
   const companySellers = useMemo(
     () =>
@@ -763,36 +795,39 @@ export function useBillingStore() {
     [companyUsers]
   );
 
-  const companySuppliers = useMemo(
-    () => state.suppliers.filter((s) => s.companyId === activeCompany.id),
-    [state.suppliers, activeCompany.id]
-  );
+  const companySuppliers = useMemo(() => {
+    if (!permissions.canAccessSuppliers) return [];
+    return state.suppliers.filter((s) => s.companyId === activeCompany.id);
+  }, [state.suppliers, activeCompany.id, permissions.canAccessSuppliers]);
 
-  const companyClients = useMemo(
-    () => state.clients.filter((c) => c.companyId === activeCompany.id),
-    [state.clients, activeCompany.id]
-  );
+  const companyClients = useMemo(() => {
+    if (!permissions.canOperateSales) return [];
+    return state.clients.filter((c) => c.companyId === activeCompany.id);
+  }, [state.clients, activeCompany.id, permissions.canOperateSales]);
 
-  // Branch-aware product catalog
+  // Branch-aware product catalog (strictly hidden from SUPER_ADMIN)
   const companyProducts = useMemo(() => {
+    if (!permissions.canOperateSales) return [];
     const all = state.products.filter((p) => p.companyId === activeCompany.id);
     if (!currentUser || isAdminRole(currentUser.role)) return all;
     if (currentUser.branchId) {
       return all.filter((p) => !p.branchId || p.branchId === currentUser.branchId);
     }
     return all;
-  }, [state.products, activeCompany.id, currentUser]);
+  }, [state.products, activeCompany.id, currentUser, permissions.canOperateSales]);
 
   const companyStockMovements = useMemo(() => {
+    if (!permissions.canOperateSales) return [];
     const all = state.stockMovements.filter((m) => m.companyId === activeCompany.id);
     const scoped =
       currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
         ? all.filter((m) => !m.branchId || m.branchId === currentUser.branchId)
         : all;
     return scoped.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [state.stockMovements, activeCompany.id, currentUser]);
+  }, [state.stockMovements, activeCompany.id, currentUser, permissions.canOperateSales]);
 
   const companyInvoices = useMemo(() => {
+    if (!permissions.canOperateSales) return [];
     const today = getTodayISO();
     return state.invoices
       .filter((inv) => {
@@ -817,21 +852,20 @@ export function useBillingStore() {
         return inv;
       })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [state.invoices, activeCompany.id, currentUser]);
+  }, [state.invoices, activeCompany.id, currentUser, permissions.canOperateSales]);
 
-  const companyReceipts = useMemo(
-    () =>
-      state.receipts
-        .filter((r) => {
-          if (r.companyId !== activeCompany.id) return false;
-          if (currentUser && !isAdminRole(currentUser.role) && currentUser.branchId) {
-            return !r.branchId || r.branchId === currentUser.branchId;
-          }
-          return true;
-        })
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [state.receipts, activeCompany.id, currentUser]
-  );
+  const companyReceipts = useMemo(() => {
+    if (!permissions.canOperateSales) return [];
+    return state.receipts
+      .filter((r) => {
+        if (r.companyId !== activeCompany.id) return false;
+        if (currentUser && !isAdminRole(currentUser.role) && currentUser.branchId) {
+          return !r.branchId || r.branchId === currentUser.branchId;
+        }
+        return true;
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [state.receipts, activeCompany.id, currentUser, permissions.canOperateSales]);
 
   const companyFinancialAccounts = useMemo(() => {
     if (!permissions.canAccessFinance) return [];
@@ -1184,6 +1218,136 @@ export function useBillingStore() {
     }));
   };
 
+  // Super Admin Exclusive: Company Administrators CRUD (role strictly locked to 'ADMIN')
+  const saveCompanyAdmin = async (
+    payload: SaveCompanyAdminPayload
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!permissions.canManageCompanyAdmins) {
+      return {
+        ok: false,
+        error: 'Apenas o Super Administrador pode cadastrar ou editar administradores de empresas.',
+      };
+    }
+
+    const companyExists = state.companies.some((c) => c.id === payload.companyId);
+    if (!companyExists) {
+      return { ok: false, error: 'Seleccione uma empresa válida.' };
+    }
+
+    const cleanName = payload.name.trim();
+    const cleanEmail = payload.email.trim().toLowerCase();
+    if (!cleanName) {
+      return { ok: false, error: 'O nome completo do administrador é obrigatório.' };
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { ok: false, error: 'Indique um endereço de email válido.' };
+    }
+    if (isSuperAdminEmail(cleanEmail)) {
+      return {
+        ok: false,
+        error: 'Este email está reservado exclusivamente para o Super Administrador.',
+      };
+    }
+
+    const duplicate = state.users.find(
+      (u) => u.email.toLowerCase() === cleanEmail && u.id !== payload.id
+    );
+    if (duplicate) {
+      return {
+        ok: false,
+        error: 'Já existe um administrador cadastrado com este endereço de email.',
+      };
+    }
+
+    if (payload.id) {
+      const existing = state.users.find((u) => u.id === payload.id);
+      if (!existing || existing.role !== 'ADMIN') {
+        return { ok: false, error: 'Administrador da empresa não encontrado.' };
+      }
+
+      const nextHash =
+        payload.password && payload.password.trim().length > 0
+          ? await hashPassword(payload.password.trim())
+          : existing.passwordHash;
+
+      const updated: SystemUser = {
+        ...existing,
+        companyId: payload.companyId,
+        code: payload.code?.trim() || existing.code,
+        name: cleanName,
+        email: cleanEmail,
+        passwordHash: nextHash,
+        role: 'ADMIN',
+        branchId: undefined,
+        phone: payload.phone.trim(),
+        active: payload.active,
+      };
+
+      setState((prev) => ({
+        ...prev,
+        users: prev.users.map((u) => (u.id === updated.id ? updated : u)),
+      }));
+      return { ok: true };
+    }
+
+    if (payload.password && payload.password.trim().length > 0 && payload.password.trim().length < 6) {
+      return {
+        ok: false,
+        error: 'A palavra-passe inicial deve ter pelo menos 6 caracteres.',
+      };
+    }
+
+    const passwordHash =
+      payload.password && payload.password.trim().length >= 6
+        ? await hashPassword(payload.password.trim())
+        : '';
+
+    const companyAdminCount = state.users.filter(
+      (u) => u.companyId === payload.companyId && u.role === 'ADMIN'
+    ).length;
+
+    const newAdmin: SystemUser = {
+      id: `usr-adm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      companyId: payload.companyId,
+      code:
+        payload.code?.trim() ||
+        `ADM-${String(companyAdminCount + 1).padStart(2, '0')}`,
+      name: cleanName,
+      email: cleanEmail,
+      passwordHash,
+      role: 'ADMIN',
+      branchId: undefined,
+      phone: payload.phone.trim(),
+      commissionPercent: 0,
+      active: payload.active,
+      createdAt: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      users: [newAdmin, ...prev.users],
+    }));
+    return { ok: true };
+  };
+
+  const deleteCompanyAdmin = (userId: string): { ok: boolean; error?: string } => {
+    if (!permissions.canManageCompanyAdmins) {
+      return {
+        ok: false,
+        error: 'Apenas o Super Administrador pode remover administradores de empresas.',
+      };
+    }
+    const existing = state.users.find((u) => u.id === userId);
+    if (!existing || existing.role !== 'ADMIN') {
+      return { ok: false, error: 'Administrador não encontrado.' };
+    }
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.filter((u) => u.id !== userId),
+    }));
+    return { ok: true };
+  };
+
   // Company & Branch Actions
   const switchCompany = (companyId: string) => {
     if (!permissions.canSwitchCompanies) return;
@@ -1220,6 +1384,7 @@ export function useBillingStore() {
         name: string;
         email: string;
         phone?: string;
+        passwordHash?: string;
       };
     }
   ) => {
@@ -1249,44 +1414,17 @@ export function useBillingStore() {
       createdAt: new Date().toISOString(),
     };
 
-    const defaultConsumer: Client = {
-      id: `cli-cf-${now}`,
-      companyId: id,
-      name: 'Consumidor Final',
-      nif: '999999999',
-      type: 'PARTICULAR',
-      email: '',
-      phone: '',
-      address: profileInput.address || profileInput.province,
-      province: profileInput.province || 'Luanda',
-      city: profileInput.municipality || profileInput.province || 'Luanda',
-      createdAt: new Date().toISOString(),
-    };
-
-    const defaultCashAccount: FinancialAccount = {
-      id: `acc-${now}`,
-      companyId: id,
-      branchId: hqBranch.id,
-      name: profileInput.bankName
-        ? `${profileInput.bankName.split('—')[0].trim()} — Conta Principal`
-        : 'Caixa Central Principal',
-      type: profileInput.iban ? 'BANCO' : 'CAIXA',
-      bankName: profileInput.bankName || undefined,
-      iban: profileInput.iban || undefined,
-      initialBalance: 0,
-      active: true,
-      createdAt: new Date().toISOString(),
-    };
-
     const initialAdminUser: SystemUser | null =
-      options?.companyAdmin?.email?.trim() && options?.companyAdmin?.name?.trim()
+      options?.companyAdmin?.email?.trim() &&
+      options?.companyAdmin?.name?.trim() &&
+      !isSuperAdminEmail(options.companyAdmin.email)
         ? {
             id: `usr-adm-${now}`,
             companyId: id,
             code: 'ADM-01',
             name: options.companyAdmin.name.trim(),
             email: options.companyAdmin.email.trim().toLowerCase(),
-            passwordHash: '',
+            passwordHash: options.companyAdmin.passwordHash || '',
             role: 'ADMIN',
             phone: options.companyAdmin.phone?.trim() || profileInput.phone || '',
             commissionPercent: 0,
@@ -1304,8 +1442,6 @@ export function useBillingStore() {
       companies: [...prev.companies, newCompany],
       branches: [...prev.branches, hqBranch],
       users: initialAdminUser ? [initialAdminUser, ...prev.users] : prev.users,
-      clients: [...prev.clients, defaultConsumer],
-      financialAccounts: [...(prev.financialAccounts || []), defaultCashAccount],
     }));
 
     return newCompany;
@@ -1487,6 +1623,14 @@ export function useBillingStore() {
   const saveClient = (
     data: Omit<Client, 'id' | 'companyId' | 'createdAt'> & { id?: string }
   ): Client => {
+    if (!permissions.canOperateSales) {
+      return {
+        ...data,
+        id: data.id || 'blocked',
+        companyId: activeCompany.id,
+        createdAt: new Date().toISOString(),
+      };
+    }
     if (data.id) {
       let updatedClient!: Client;
       setState((prev) => ({
@@ -1762,6 +1906,10 @@ export function useBillingStore() {
       createdAt: new Date().toISOString(),
     };
 
+    if (!permissions.canOperateSales) {
+      return newInvoice;
+    }
+
     setState((prev) => {
       let updatedProducts = prev.products;
       const newMovements: StockMovement[] = [];
@@ -1877,6 +2025,7 @@ export function useBillingStore() {
     proformaId: string,
     targetType: 'FT' | 'FR'
   ): Invoice | null => {
+    if (!permissions.canOperateSales) return null;
     const source = state.invoices.find(
       (i) => i.id === proformaId && i.docType === 'FP' && i.status !== 'ANULADA'
     );
@@ -1921,6 +2070,7 @@ export function useBillingStore() {
   };
 
   const finalizeDraftInvoice = (invoiceId: string) => {
+    if (!permissions.canOperateSales) return;
     setState((prev) => ({
       ...prev,
       invoices: prev.invoices.map((inv) => {
@@ -1936,6 +2086,7 @@ export function useBillingStore() {
   };
 
   const cancelInvoice = (invoiceId: string, reason: string) => {
+    if (!permissions.canOperateSales) return;
     setState((prev) => ({
       ...prev,
       invoices: prev.invoices.map((inv) =>
@@ -1959,6 +2110,7 @@ export function useBillingStore() {
     reference: string;
     notes: string;
   }): Receipt | null => {
+    if (!permissions.canOperateSales) return null;
     const targetInv = state.invoices.find((i) => i.id === params.invoiceId);
     if (!targetInv) return null;
 
@@ -2554,13 +2706,16 @@ export function useBillingStore() {
     activeCompany,
     activeBranch,
     companies: availableCompanies,
+    allCompanyAdmins,
     branches: companyBranches,
     users: companyUsers,
     sellers: companySellers,
     suppliers: companySuppliers,
     clients: companyClients,
     products: companyProducts,
-    allCompanyProducts: state.products.filter((p) => p.companyId === activeCompany.id),
+    allCompanyProducts: permissions.canOperateSales
+      ? state.products.filter((p) => p.companyId === activeCompany.id)
+      : [],
     stockMovements: companyStockMovements,
     invoices: companyInvoices,
     receipts: companyReceipts,
@@ -2578,6 +2733,8 @@ export function useBillingStore() {
     importLegacyLocalDataToCloud,
     saveUser,
     deleteUser,
+    saveCompanyAdmin,
+    deleteCompanyAdmin,
     switchCompany,
     switchBranch,
     updateActiveCompany,

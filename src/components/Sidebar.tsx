@@ -32,6 +32,7 @@ import { DesktopInstallButton } from './DesktopControls';
 export interface SidebarPermissions {
   isSuperAdmin?: boolean;
   canManageCompanies?: boolean;
+  canOperateSales?: boolean;
   canSwitchCompanies: boolean;
   canSwitchBranches: boolean;
   canAccessDashboard: boolean;
@@ -79,7 +80,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         id: 'super_admin_companies',
-        label: 'Empresas (Cadastro)',
+        label: 'Empresas e Admins',
         icon: ShieldCheck,
       },
     ],
@@ -120,6 +121,7 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 function isNavItemPermitted(id: ActiveRoute, permissions: SidebarPermissions): boolean {
+  const canOperateSales = permissions.canOperateSales ?? !permissions.isSuperAdmin;
   switch (id) {
     case 'super_admin_companies':
       return Boolean(permissions.canManageCompanies);
@@ -142,7 +144,7 @@ function isNavItemPermitted(id: ActiveRoute, permissions: SidebarPermissions): b
     case 'settings':
       return permissions.canAccessCompanySettings;
     default:
-      return true;
+      return canOperateSales;
   }
 }
 
@@ -217,7 +219,11 @@ export function Sidebar({
     onCloseMobile();
   };
 
-  const homeRoute: ActiveRoute = permissions.canAccessDashboard ? 'dashboard' : 'invoices';
+  const homeRoute: ActiveRoute = permissions.isSuperAdmin
+    ? 'super_admin_companies'
+    : permissions.canAccessDashboard
+    ? 'dashboard'
+    : 'invoices';
 
   const getCounter = (id: ActiveRoute): { value: number; alert?: boolean } | null => {
     if (id === 'receipts' && (counts?.pendingReceipts ?? 0) > 0) {
@@ -255,76 +261,91 @@ export function Sidebar({
         </button>
       </div>
 
-      {/* Active Company & Branch Selectors */}
-      <div className="px-4 py-3.5 border-b border-white/10 space-y-2.5 shrink-0 bg-[#08192E]/60">
-        <div>
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-            Empresa Activa
+      {/* Active Company & Branch Selectors (or Super Admin Global Context) */}
+      {permissions.isSuperAdmin ? (
+        <div className="px-4 py-3.5 border-b border-white/10 space-y-2 shrink-0 bg-[#08192E]/60">
+          <span className="block text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+            Painel Global
           </span>
-          {permissions.canSwitchCompanies ? (
-            <div className="relative">
-              <Building2 className="w-4 h-4 text-emerald-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <select
-                id="company-switcher"
-                aria-label="Empresa Activa"
-                value={activeCompany.id}
-                onChange={(e) => onSwitchCompany(e.target.value)}
-                className="w-full appearance-none bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg pl-8 pr-7 py-2 text-xs font-semibold text-white truncate focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-              >
-                {companies.map((c) => (
-                  <option key={c.id} value={c.id} className="bg-[#0A1E36] text-white">
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-semibold text-white">
-              <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="truncate">{activeCompany.name}</span>
-            </div>
-          )}
+          <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-semibold text-white">
+            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="truncate">Super Administração</span>
+          </div>
+          <div className="text-[11px] text-slate-300 font-mono tabular-nums">
+            Empresas cadastradas: <strong className="text-white">{companies.length}</strong>
+          </div>
         </div>
-
-        {branches.length > 0 && (
+      ) : (
+        <div className="px-4 py-3.5 border-b border-white/10 space-y-2.5 shrink-0 bg-[#08192E]/60">
           <div>
             <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-              Filial / Ponto de Venda
+              Empresa Activa
             </span>
-            {permissions.canSwitchBranches ? (
+            {permissions.canSwitchCompanies ? (
               <div className="relative">
-                <GitBranch className="w-3.5 h-3.5 text-slate-300 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Building2 className="w-4 h-4 text-emerald-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <select
-                  id="branch-switcher"
-                  aria-label="Filial / Ponto de Venda"
-                  value={activeBranch?.id || ''}
-                  onChange={(e) => onSwitchBranch(e.target.value)}
-                  className="w-full appearance-none bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg pl-8 pr-7 py-1.5 text-xs font-medium text-slate-100 truncate focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  id="company-switcher"
+                  aria-label="Empresa Activa"
+                  value={activeCompany.id}
+                  onChange={(e) => onSwitchCompany(e.target.value)}
+                  className="w-full appearance-none bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg pl-8 pr-7 py-2 text-xs font-semibold text-white truncate focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                 >
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id} className="bg-[#0A1E36] text-white">
-                      {b.name}
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id} className="bg-[#0A1E36] text-white">
+                      {c.name}
                     </option>
                   ))}
                 </select>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             ) : (
-              <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-100">
-                <GitBranch className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                <span className="truncate">{activeBranch?.name || 'Sede Principal'}</span>
+              <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-semibold text-white">
+                <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="truncate">{activeCompany.name}</span>
               </div>
             )}
           </div>
-        )}
 
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-300 font-mono tabular-nums truncate">
-          <span>NIF {activeCompany.nif}</span>
-          <span aria-hidden="true" className="text-slate-500">·</span>
-          <span>Série {activeBranch?.seriesSuffix || activeCompany.invoiceSeries}</span>
+          {branches.length > 0 && (
+            <div>
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Filial / Ponto de Venda
+              </span>
+              {permissions.canSwitchBranches ? (
+                <div className="relative">
+                  <GitBranch className="w-3.5 h-3.5 text-slate-300 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <select
+                    id="branch-switcher"
+                    aria-label="Filial / Ponto de Venda"
+                    value={activeBranch?.id || ''}
+                    onChange={(e) => onSwitchBranch(e.target.value)}
+                    className="w-full appearance-none bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg pl-8 pr-7 py-1.5 text-xs font-medium text-slate-100 truncate focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  >
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id} className="bg-[#0A1E36] text-white">
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-100">
+                  <GitBranch className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                  <span className="truncate">{activeBranch?.name || 'Sede Principal'}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-300 font-mono tabular-nums truncate">
+            <span>NIF {activeCompany.nif}</span>
+            <span aria-hidden="true" className="text-slate-500">·</span>
+            <span>Série {activeBranch?.seriesSuffix || activeCompany.invoiceSeries}</span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Grouped Navigation Links */}
       <nav
@@ -391,12 +412,18 @@ export function Sidebar({
             {USER_ROLES_INFO[currentUser.role].label}
           </div>
           <div className="text-[11px] text-slate-400 truncate mt-0.5">
-            {activeBranch?.province || activeCompany.province} · Regime{' '}
-            {activeCompany.taxRegime === 'GERAL'
-              ? 'Geral (14%)'
-              : activeCompany.taxRegime === 'SIMPLIFICADO'
-              ? 'Simplificado (7%)'
-              : 'Exclusão (Isento)'}
+            {permissions.isSuperAdmin ? (
+              'Acesso exclusivo: Empresas e Administradores'
+            ) : (
+              <>
+                {activeBranch?.province || activeCompany.province} · Regime{' '}
+                {activeCompany.taxRegime === 'GERAL'
+                  ? 'Geral (14%)'
+                  : activeCompany.taxRegime === 'SIMPLIFICADO'
+                  ? 'Simplificado (7%)'
+                  : 'Exclusão (Isento)'}
+              </>
+            )}
           </div>
         </div>
 
@@ -455,6 +482,7 @@ export function Sidebar({
 
 interface MobileBottomNavProps {
   activeRoute: ActiveRoute;
+  isSuperAdmin?: boolean;
   canAccessDashboard: boolean;
   onNavigate: (route: ActiveRoute) => void;
   onOpenMore: () => void;
@@ -462,29 +490,33 @@ interface MobileBottomNavProps {
 
 export function MobileBottomNav({
   activeRoute,
+  isSuperAdmin = false,
   canAccessDashboard,
   onNavigate,
   onOpenMore,
 }: MobileBottomNavProps) {
-  const tabs: { id: ActiveRoute; label: string; icon: typeof LayoutDashboard }[] =
-    canAccessDashboard
-      ? [
-          { id: 'dashboard', label: 'Painel', icon: LayoutDashboard },
-          { id: 'invoices', label: 'Faturas', icon: FileText },
-          { id: 'receipts', label: 'Recibos', icon: Receipt },
-          { id: 'stock', label: 'Stock', icon: Boxes },
-        ]
-      : [
-          { id: 'invoices', label: 'Faturas', icon: FileText },
-          { id: 'receipts', label: 'Recibos', icon: Receipt },
-          { id: 'clients', label: 'Clientes', icon: Users },
-          { id: 'stock', label: 'Stock', icon: Boxes },
-        ];
+  const tabs: { id: ActiveRoute; label: string; icon: typeof LayoutDashboard }[] = isSuperAdmin
+    ? [{ id: 'super_admin_companies', label: 'Empresas e Admins', icon: ShieldCheck }]
+    : canAccessDashboard
+    ? [
+        { id: 'dashboard', label: 'Painel', icon: LayoutDashboard },
+        { id: 'invoices', label: 'Faturas', icon: FileText },
+        { id: 'receipts', label: 'Recibos', icon: Receipt },
+        { id: 'stock', label: 'Stock', icon: Boxes },
+      ]
+    : [
+        { id: 'invoices', label: 'Faturas', icon: FileText },
+        { id: 'receipts', label: 'Recibos', icon: Receipt },
+        { id: 'clients', label: 'Clientes', icon: Users },
+        { id: 'stock', label: 'Stock', icon: Boxes },
+      ];
 
   return (
     <nav
       aria-label="Atalhos móveis"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-white border-t border-slate-200 grid grid-cols-5 no-print"
+      className={`lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-white border-t border-slate-200 grid ${
+        isSuperAdmin ? 'grid-cols-2' : 'grid-cols-5'
+      } no-print`}
     >
       {tabs.map((t) => {
         const Icon = t.icon;

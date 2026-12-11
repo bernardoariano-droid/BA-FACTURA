@@ -129,8 +129,7 @@ export function DashboardView({
         (u) =>
           (u.role === 'VENDEDOR' ||
             u.role === 'GERENTE_FILIAL' ||
-            u.role === 'ADMIN' ||
-            u.role === 'SUPER_ADMIN') &&
+            u.role === 'ADMIN') &&
           (selectedBranchId === 'ALL' || !u.branchId || u.branchId === selectedBranchId)
       ),
     [users, selectedBranchId]

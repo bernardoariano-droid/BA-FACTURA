@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Boxes,
+  Building2,
   FileCode2,
   FileDown,
   FilePlus2,
@@ -22,9 +23,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ActiveRoute,
   Client,
+  CompanyProfile,
   Invoice,
   InvoiceDocType,
   Product,
+  SystemUser,
 } from '../types/billing';
 import { formatDateAO, formatKz } from '../utils/formatters';
 import type { SidebarPermissions } from './Sidebar';
@@ -32,6 +35,8 @@ import type { SidebarPermissions } from './Sidebar';
 interface CommandPaletteModalProps {
   open: boolean;
   permissions: SidebarPermissions;
+  companies?: CompanyProfile[];
+  companyAdmins?: SystemUser[];
   invoices: Invoice[];
   clients: Client[];
   products: Product[];
@@ -55,6 +60,8 @@ interface PaletteItem {
 export function CommandPaletteModal({
   open,
   permissions,
+  companies = [],
+  companyAdmins = [],
   invoices,
   clients,
   products,
@@ -75,12 +82,15 @@ export function CommandPaletteModal({
     }
   }, [open]);
 
+  const canOperateSales = permissions.canOperateSales ?? !permissions.isSuperAdmin;
+
   const items = useMemo<PaletteItem[]>(() => {
     const q = query.trim().toLowerCase();
     const list: PaletteItem[] = [];
 
-    // 1. Quick Create Actions
-    const quickActions: PaletteItem[] = [
+    // 1. Quick Create Actions (Operational Users Only)
+    const quickActions: PaletteItem[] = canOperateSales
+      ? [
       {
         id: 'act-ft',
         group: 'Acções Rápidas',
@@ -126,7 +136,8 @@ export function CommandPaletteModal({
           onCreateInvoice('GR');
         },
       },
-    ];
+    ]
+      : [];
 
     // 2. Navigation Destinations (filtered by RBAC permissions)
     const navDefs: {
@@ -139,7 +150,7 @@ export function CommandPaletteModal({
     }[] = [
       {
         route: 'super_admin_companies',
-        title: 'Empresas (Super Administrador)',
+        title: 'Empresas e Administradores',
         subtitle: 'Cadastrar novas empresas, gerir NIFs e atribuir administradores',
         icon: ShieldCheck,
         allowed: Boolean(permissions.canManageCompanies),
@@ -158,7 +169,7 @@ export function CommandPaletteModal({
         subtitle: 'Faturas, Pró-Formas, Guias, Notas de Crédito e Fecho de Caixa',
         shortcut: 'Alt+2',
         icon: FileText,
-        allowed: true,
+        allowed: canOperateSales,
       },
       {
         route: 'receipts',
@@ -166,7 +177,7 @@ export function CommandPaletteModal({
         subtitle: 'Liquidar faturas pendentes e imprimir recibos',
         shortcut: 'Alt+3',
         icon: Receipt,
-        allowed: true,
+        allowed: canOperateSales,
       },
       {
         route: 'finance',
@@ -181,7 +192,7 @@ export function CommandPaletteModal({
         title: 'Clientes',
         subtitle: 'Cadastro e conta corrente de clientes',
         icon: Users,
-        allowed: true,
+        allowed: canOperateSales,
       },
       {
         route: 'products',
@@ -197,7 +208,7 @@ export function CommandPaletteModal({
         subtitle: 'Inventário, alertas de mínimo e movimentações',
         shortcut: 'Alt+6',
         icon: Boxes,
-        allowed: true,
+        allowed: canOperateSales,
       },
       {
         route: 'suppliers',
@@ -280,6 +291,62 @@ export function CommandPaletteModal({
       }
     }
 
+    // Super Admin only searches companies and company administrators
+    if (permissions.isSuperAdmin) {
+      const matchedCompanies = companies
+        .filter(
+          (c) =>
+            c.name.toLowerCase().includes(q) ||
+            c.nif.toLowerCase().includes(q) ||
+            c.province.toLowerCase().includes(q) ||
+            (c.email || '').toLowerCase().includes(q)
+        )
+        .slice(0, 6);
+
+      for (const c of matchedCompanies) {
+        list.push({
+          id: `comp-${c.id}`,
+          group: 'Empresas Cadastradas',
+          title: c.name,
+          subtitle: `NIF ${c.nif} · ${c.province}`,
+          icon: Building2,
+          action: () => {
+            onClose();
+            onNavigate('super_admin_companies');
+          },
+        });
+      }
+
+      const matchedAdmins = companyAdmins
+        .filter(
+          (u) =>
+            u.name.toLowerCase().includes(q) ||
+            u.email.toLowerCase().includes(q)
+        )
+        .slice(0, 6);
+
+      for (const u of matchedAdmins) {
+        const companyName = companies.find((c) => c.id === u.companyId)?.name || 'Empresa';
+        list.push({
+          id: `adm-${u.id}`,
+          group: 'Administradores das Empresas',
+          title: u.name,
+          subtitle: `${u.email} · ${companyName}`,
+          icon: ShieldCheck,
+          action: () => {
+            onClose();
+            onNavigate('super_admin_companies');
+          },
+        });
+      }
+
+      return list;
+    }
+
+    if (!canOperateSales) {
+      return list;
+    }
+
     // 3. Matching Invoices
     const matchedInvoices = invoices
       .filter(
@@ -359,6 +426,9 @@ export function CommandPaletteModal({
   }, [
     query,
     permissions,
+    canOperateSales,
+    companies,
+    companyAdmins,
     invoices,
     clients,
     products,
@@ -424,7 +494,11 @@ export function CommandPaletteModal({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Pesquisar páginas, faturas, clientes, artigos ou emitir documento..."
+            placeholder={
+              permissions.isSuperAdmin
+                ? 'Pesquisar empresas cadastradas ou administradores...'
+                : 'Pesquisar páginas, faturas, clientes, artigos ou emitir documento...'
+            }
             className="flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
           />
           <button

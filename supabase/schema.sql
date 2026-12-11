@@ -421,17 +421,13 @@ create policy "user_profiles_delete_own"
   on public.user_profiles for delete to authenticated
   using ((select auth.uid()) = id);
 
--- RLS estrito (SELECT, INSERT, UPDATE, DELETE) para todas as 14 tabelas de negócio
+-- RLS estrito (SELECT, INSERT, UPDATE, DELETE) separado por responsabilidade:
+-- 1) Tabelas de gestão de empresas (companies, branches): acessíveis ao proprietário autenticado (inclui Super Administrador).
 do $$
 declare
   tbl text;
 begin
-  foreach tbl in array array[
-    'companies', 'branches', 'team_members', 'suppliers', 'clients',
-    'products', 'stock_movements', 'invoices', 'receipts',
-    'financial_accounts', 'financial_transactions', 'employees',
-    'attendance_records', 'payroll_runs'
-  ]
+  foreach tbl in array array['companies', 'branches']
   loop
     execute format('alter table public.%I enable row level security;', tbl);
     execute format('alter table public.%I force row level security;', tbl);
@@ -458,6 +454,96 @@ begin
     execute format('drop policy if exists "%I_delete_own" on public.%I;', tbl, tbl);
     execute format(
       'create policy "%I_delete_own" on public.%I for delete to authenticated using ((select auth.uid()) = owner_id);',
+      tbl, tbl
+    );
+  end loop;
+end $$;
+
+-- 2) Tabela team_members: Super Administrador SÓ pode gerir Administradores das empresas (role = 'ADMIN');
+--    Administradores de empresa podem gerir a sua equipa interna (sem nunca atribuir SUPER_ADMIN).
+alter table public.team_members enable row level security;
+alter table public.team_members force row level security;
+alter table public.team_members replica identity full;
+
+drop policy if exists "team_members_select_own" on public.team_members;
+create policy "team_members_select_own"
+  on public.team_members for select to authenticated
+  using (
+    (select auth.uid()) = owner_id
+    and (not public.is_super_admin() or role = 'ADMIN')
+  );
+
+drop policy if exists "team_members_insert_own" on public.team_members;
+create policy "team_members_insert_own"
+  on public.team_members for insert to authenticated
+  with check (
+    (select auth.uid()) = owner_id
+    and (
+      (public.is_super_admin() and role = 'ADMIN')
+      or (not public.is_super_admin() and role <> 'SUPER_ADMIN')
+    )
+  );
+
+drop policy if exists "team_members_update_own" on public.team_members;
+create policy "team_members_update_own"
+  on public.team_members for update to authenticated
+  using (
+    (select auth.uid()) = owner_id
+    and (not public.is_super_admin() or role = 'ADMIN')
+  )
+  with check (
+    (select auth.uid()) = owner_id
+    and (
+      (public.is_super_admin() and role = 'ADMIN')
+      or (not public.is_super_admin() and role <> 'SUPER_ADMIN')
+    )
+  );
+
+drop policy if exists "team_members_delete_own" on public.team_members;
+create policy "team_members_delete_own"
+  on public.team_members for delete to authenticated
+  using (
+    (select auth.uid()) = owner_id
+    and (not public.is_super_admin() or role = 'ADMIN')
+  );
+
+-- 3) Tabelas operacionais (produtos, funcionários/RH, stock, clientes, fornecedores, faturas, recibos, financeiro):
+--    BLOQUEADAS ao Super Administrador ao nível da base de dados (apenas o Administrador da empresa e a sua equipa operam estes dados).
+do $$
+declare
+  tbl text;
+begin
+  foreach tbl in array array[
+    'suppliers', 'clients', 'products', 'stock_movements', 'invoices', 'receipts',
+    'financial_accounts', 'financial_transactions', 'employees',
+    'attendance_records', 'payroll_runs'
+  ]
+  loop
+    execute format('alter table public.%I enable row level security;', tbl);
+    execute format('alter table public.%I force row level security;', tbl);
+    execute format('alter table public.%I replica identity full;', tbl);
+
+    execute format('drop policy if exists "%I_select_own" on public.%I;', tbl, tbl);
+    execute format(
+      'create policy "%I_select_own" on public.%I for select to authenticated using ((select auth.uid()) = owner_id and not public.is_super_admin());',
+      tbl, tbl
+    );
+
+    execute format('drop policy if exists "%I_insert_own" on public.%I;', tbl, tbl);
+    execute format(
+      'create policy "%I_insert_own" on public.%I for insert to authenticated with check ((select auth.uid()) = owner_id and not public.is_super_admin());',
+      tbl, tbl
+    );
+
+    execute format('drop policy if exists "%I_update_own" on public.%I;', tbl, tbl);
+    execute format(
+      'create policy "%I_update_own" on public.%I for update to authenticated using ((select auth.uid()) = owner_id and not public.is_super_admin()) with check ((select auth.uid()) = owner_id and not public.is_super_admin());',
+      tbl, tbl
+    );
+
+    execute format('drop policy if exists "%I_delete_own" on public.%I;', tbl, tbl);
+    execute format(
+      'create policy "%I_delete_own" on public.%I for delete to authenticated using ((select auth.uid()) = owner_id and not public.is_super_admin());',
       tbl, tbl
     );
   end loop;

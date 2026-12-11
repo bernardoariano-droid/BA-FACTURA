@@ -40,8 +40,7 @@ export function BranchesSellersView({
   onSaveUser,
   onDeleteUser,
 }: BranchesSellersViewProps) {
-  const isAdmin =
-    currentUser.role === 'ADMIN' || currentUser.role === 'SUPER_ADMIN';
+  const isAdmin = currentUser.role === 'ADMIN';
   const [activeTab, setActiveTab] = useState<'branches' | 'team'>(
     isAdmin ? 'branches' : 'team'
   );
@@ -235,7 +234,7 @@ export function BranchesSellersView({
         password: userForm.password,
         role: userForm.role,
         branchId:
-          userForm.role === 'ADMIN' || userForm.role === 'SUPER_ADMIN'
+          userForm.role === 'ADMIN'
             ? undefined
             : userForm.branchId || undefined,
         phone: userForm.phone,
@@ -507,7 +506,7 @@ export function BranchesSellersView({
                       const stat = sellerStats.get(u.id) ?? { billed: 0, count: 0 };
                       const commission = (stat.billed * (u.commissionPercent || 0)) / 100;
                       const branchName =
-                        u.role === 'ADMIN' || u.role === 'SUPER_ADMIN'
+                        u.role === 'ADMIN'
                           ? 'Todas as filiais'
                           : branches.find((b) => b.id === u.branchId)?.name || 'Sem filial';
 
@@ -773,16 +772,12 @@ export function BranchesSellersView({
                     Filial Associada
                   </label>
                   <select
-                    disabled={
-                      !isAdmin ||
-                      userForm.role === 'ADMIN' ||
-                      userForm.role === 'SUPER_ADMIN'
-                    }
+                    disabled={!isAdmin || userForm.role === 'ADMIN'}
                     value={userForm.branchId}
                     onChange={(e) => setUserForm({ ...userForm, branchId: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white disabled:bg-slate-100"
                   >
-                    {userForm.role === 'ADMIN' || userForm.role === 'SUPER_ADMIN' ? (
+                    {userForm.role === 'ADMIN' ? (
                       <option value="">Acesso a todas as filiais</option>
                     ) : (
                       branches.map((b) => (

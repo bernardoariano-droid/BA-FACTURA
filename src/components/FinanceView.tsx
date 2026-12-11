@@ -89,8 +89,7 @@ export function FinanceView({
   onDeleteTransaction,
   onIssueReceiptForInvoice,
 }: FinanceViewProps) {
-  const isAdmin =
-    currentUser.role === 'ADMIN' || currentUser.role === 'SUPER_ADMIN';
+  const isAdmin = currentUser.role === 'ADMIN';
   const [tab, setTab] = useState<FinanceTab>('ledger');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'RECEITA' | 'DESPESA' | 'PENDENTE'>('ALL');
   const [search, setSearch] = useState('');

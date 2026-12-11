@@ -1,42 +1,50 @@
 import {
-  ArrowRight,
   Building2,
+  Check,
   CheckCircle2,
+  Cloud,
+  Copy,
+  Database,
+  Download,
   Edit3,
-  GitBranch,
+  KeyRound,
+  Mail,
   MapPin,
+  Phone,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   Trash2,
-  TrendingUp,
   UserCheck,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import supabaseSchemaSql from '../../supabase/schema.sql?raw';
 import {
   ANGOLA_BANKS,
   ANGOLA_PROVINCES,
+  isSuperAdminEmail,
   SUPER_ADMIN_EMAIL,
   TAX_REGIMES,
 } from '../data/angolaConstants';
 import type {
-  Branch,
-  CompanyProfile,
-  Invoice,
-  SystemUser,
-  TaxRegime,
-} from '../types/billing';
-import { formatKz, validateAngolanNif } from '../utils/formatters';
+  CloudSyncState,
+  SaveCompanyAdminPayload,
+} from '../hooks/useBillingStore';
+import type { CompanyProfile, SystemUser, TaxRegime } from '../types/billing';
+import { hashPassword } from '../utils/authCrypto';
+import { triggerFileDownload, validateAngolanNif } from '../utils/formatters';
 
 interface SuperAdminCompaniesViewProps {
   superAdminEmail: string;
   companies: CompanyProfile[];
-  activeCompanyId: string;
-  allBranches: Branch[];
-  allUsers: SystemUser[];
-  allInvoices: Invoice[];
+  companyAdmins: SystemUser[];
+  cloudSyncStatus: CloudSyncState;
+  cloudSyncError: string | null;
+  onSyncNow: (pushLocal?: boolean) => Promise<{ ok: boolean; error?: string }>;
   onCreateCompany: (
     profile: Omit<CompanyProfile, 'id' | 'nextNumbers'>,
     options?: {
@@ -45,12 +53,16 @@ interface SuperAdminCompaniesViewProps {
         name: string;
         email: string;
         phone?: string;
+        passwordHash?: string;
       };
     }
   ) => CompanyProfile | null;
   onUpdateCompany: (companyId: string, updates: Partial<CompanyProfile>) => void;
   onDeleteCompany: (companyId: string) => { ok: boolean; error?: string };
-  onSelectCompany: (companyId: string) => void;
+  onSaveCompanyAdmin: (
+    payload: SaveCompanyAdminPayload
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onDeleteCompanyAdmin: (userId: string) => { ok: boolean; error?: string };
 }
 
 interface CompanyFormState {
@@ -74,7 +86,18 @@ interface CompanyFormState {
   adminName: string;
   adminEmail: string;
   adminPhone: string;
-  activateImmediately: boolean;
+  adminPassword: string;
+}
+
+interface AdminFormState {
+  id?: string;
+  companyId: string;
+  code: string;
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  active: boolean;
 }
 
 function createEmptyCompanyForm(): CompanyFormState {
@@ -98,101 +121,154 @@ function createEmptyCompanyForm(): CompanyFormState {
     adminName: '',
     adminEmail: '',
     adminPhone: '',
-    activateImmediately: true,
+    adminPassword: '',
+  };
+}
+
+function createEmptyAdminForm(defaultCompanyId: string): AdminFormState {
+  return {
+    companyId: defaultCompanyId,
+    code: '',
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    active: true,
   };
 }
 
 export function SuperAdminCompaniesView({
   superAdminEmail,
   companies,
-  activeCompanyId,
-  allBranches,
-  allUsers,
-  allInvoices,
+  companyAdmins,
+  cloudSyncStatus,
+  cloudSyncError,
+  onSyncNow,
   onCreateCompany,
   onUpdateCompany,
   onDeleteCompany,
-  onSelectCompany,
+  onSaveCompanyAdmin,
+  onDeleteCompanyAdmin,
 }: SuperAdminCompaniesViewProps) {
+  const [activeTab, setActiveTab] = useState<'companies' | 'admins'>('companies');
   const [search, setSearch] = useState('');
   const [regimeFilter, setRegimeFilter] = useState<'ALL' | TaxRegime>('ALL');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState<CompanyFormState>(createEmptyCompanyForm);
-  const [formError, setFormError] = useState('');
+  const [adminCompanyFilter, setAdminCompanyFilter] = useState<string>('ALL');
+  const [adminSearch, setAdminSearch] = useState('');
+
+  // Company modal state
+  const [companyModalOpen, setCompanyModalOpen] = useState(false);
+  const [companyForm, setCompanyForm] = useState<CompanyFormState>(createEmptyCompanyForm);
+  const [companyFormError, setCompanyFormError] = useState('');
+  const [savingCompany, setSavingCompany] = useState(false);
+
+  // Company Admin modal state
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [adminForm, setAdminForm] = useState<AdminFormState>(() =>
+    createEmptyAdminForm(companies[0]?.id || '')
+  );
+  const [adminFormError, setAdminFormError] = useState('');
+  const [savingAdmin, setSavingAdmin] = useState(false);
+
+  // Delete confirmation modals
+  const [deleteCompanyTarget, setDeleteCompanyTarget] = useState<CompanyProfile | null>(null);
+  const [deleteAdminTarget, setDeleteAdminTarget] = useState<SystemUser | null>(null);
+
+  // Cloud / SQL modal state
+  const [cloudModalOpen, setCloudModalOpen] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [cloudNotice, setCloudNotice] = useState('');
+  const [sqlCopied, setSqlCopied] = useState(false);
+  const [showSqlPreview, setShowSqlPreview] = useState(false);
+
   const [feedback, setFeedback] = useState('');
-  const [deleteTarget, setDeleteTarget] = useState<CompanyProfile | null>(null);
+  const [pageError, setPageError] = useState('');
 
-  const companyMetrics = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        branchesCount: number;
-        usersCount: number;
-        invoicesCount: number;
-        revenueKz: number;
-        companyAdmin?: SystemUser;
-      }
-    >();
-
+  const companyById = useMemo(() => {
+    const map = new Map<string, CompanyProfile>();
     for (const c of companies) {
-      const branchesCount = allBranches.filter((b) => b.companyId === c.id).length;
-      const compUsers = allUsers.filter((u) => u.companyId === c.id);
-      const compInvoices = allInvoices.filter(
-        (inv) =>
-          inv.companyId === c.id &&
-          inv.status !== 'ANULADA' &&
-          inv.status !== 'RASCUNHO' &&
-          inv.docType !== 'FP' &&
-          inv.docType !== 'GR'
-      );
-      const revenueKz = compInvoices.reduce((acc, inv) => {
-        if (inv.docType === 'NC') return acc - inv.totalPayable;
-        return acc + inv.totalPayable;
-      }, 0);
-      const companyAdmin = compUsers.find((u) => u.role === 'ADMIN');
-
-      map.set(c.id, {
-        branchesCount,
-        usersCount: compUsers.length,
-        invoicesCount: compInvoices.length,
-        revenueKz,
-        companyAdmin,
-      });
+      map.set(c.id, c);
     }
     return map;
-  }, [companies, allBranches, allUsers, allInvoices]);
+  }, [companies]);
 
-  const totalGlobalRevenue = useMemo(() => {
-    let sum = 0;
-    companyMetrics.forEach((m) => {
-      sum += m.revenueKz;
-    });
-    return sum;
-  }, [companyMetrics]);
+  const adminsByCompany = useMemo(() => {
+    const map = new Map<string, SystemUser[]>();
+    for (const adm of companyAdmins) {
+      const list = map.get(adm.companyId) || [];
+      list.push(adm);
+      map.set(adm.companyId, list);
+    }
+    return map;
+  }, [companyAdmins]);
+
+  const companiesWithAdminCount = useMemo(
+    () =>
+      companies.filter((c) => {
+        const list = adminsByCompany.get(c.id) || [];
+        return list.some((a) => a.active);
+      }).length,
+    [companies, adminsByCompany]
+  );
+
+  const activeAdminsCount = useMemo(
+    () => companyAdmins.filter((a) => a.active).length,
+    [companyAdmins]
+  );
+
+  const generalRegimeCount = useMemo(
+    () => companies.filter((c) => c.taxRegime === 'GERAL').length,
+    [companies]
+  );
 
   const filteredCompanies = useMemo(() => {
     const q = search.trim().toLowerCase();
     return companies.filter((c) => {
       if (regimeFilter !== 'ALL' && c.taxRegime !== regimeFilter) return false;
       if (!q) return true;
+      const admins = adminsByCompany.get(c.id) || [];
+      const adminMatch = admins.some(
+        (a) =>
+          a.name.toLowerCase().includes(q) || a.email.toLowerCase().includes(q)
+      );
       return (
         c.name.toLowerCase().includes(q) ||
         c.nif.toLowerCase().includes(q) ||
         c.province.toLowerCase().includes(q) ||
         c.municipality.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q)
+        c.email.toLowerCase().includes(q) ||
+        adminMatch
       );
     });
-  }, [companies, search, regimeFilter]);
+  }, [companies, search, regimeFilter, adminsByCompany]);
 
-  const openCreateModal = () => {
-    setForm(createEmptyCompanyForm());
-    setFormError('');
-    setModalOpen(true);
+  const filteredAdmins = useMemo(() => {
+    const q = adminSearch.trim().toLowerCase();
+    return companyAdmins.filter((adm) => {
+      if (adminCompanyFilter !== 'ALL' && adm.companyId !== adminCompanyFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const comp = companyById.get(adm.companyId);
+      return (
+        adm.name.toLowerCase().includes(q) ||
+        adm.email.toLowerCase().includes(q) ||
+        adm.code.toLowerCase().includes(q) ||
+        adm.phone.toLowerCase().includes(q) ||
+        (comp?.name.toLowerCase().includes(q) ?? false) ||
+        (comp?.nif.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [companyAdmins, adminCompanyFilter, adminSearch, companyById]);
+
+  const openCreateCompanyModal = () => {
+    setCompanyForm(createEmptyCompanyForm());
+    setCompanyFormError('');
+    setCompanyModalOpen(true);
   };
 
-  const openEditModal = (comp: CompanyProfile) => {
-    setForm({
+  const openEditCompanyModal = (comp: CompanyProfile) => {
+    setCompanyForm({
       id: comp.id,
       name: comp.name,
       nif: comp.nif,
@@ -213,157 +289,286 @@ export function SuperAdminCompaniesView({
       adminName: '',
       adminEmail: '',
       adminPhone: '',
-      activateImmediately: false,
+      adminPassword: '',
     });
-    setFormError('');
-    setModalOpen(true);
+    setCompanyFormError('');
+    setCompanyModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError('');
+  const openCreateAdminModal = (preselectedCompanyId?: string) => {
+    const targetCompId = preselectedCompanyId || companies[0]?.id || '';
+    setAdminForm(createEmptyAdminForm(targetCompId));
+    setAdminFormError('');
+    setAdminModalOpen(true);
+  };
 
-    const cleanName = form.name.trim();
-    const cleanNif = form.nif.trim();
+  const openEditAdminModal = (admin: SystemUser) => {
+    setAdminForm({
+      id: admin.id,
+      companyId: admin.companyId,
+      code: admin.code,
+      name: admin.name,
+      email: admin.email,
+      phone: admin.phone,
+      password: '',
+      active: admin.active,
+    });
+    setAdminFormError('');
+    setAdminModalOpen(true);
+  };
+
+  const handleSubmitCompany = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCompanyFormError('');
+
+    const cleanName = companyForm.name.trim();
+    const cleanNif = companyForm.nif.trim();
     if (!cleanName) {
-      setFormError('A denominação social da empresa é obrigatória.');
+      setCompanyFormError('A denominação social da empresa é obrigatória.');
       return;
     }
 
     const nifCheck = validateAngolanNif(cleanNif);
     if (!nifCheck.valid) {
-      setFormError(nifCheck.message ?? 'NIF angolano inválido.');
+      setCompanyFormError(nifCheck.message ?? 'NIF angolano inválido.');
       return;
     }
 
     const duplicateNif = companies.find(
-      (c) => c.nif.trim() === cleanNif && c.id !== form.id
+      (c) => c.nif.trim() === cleanNif && c.id !== companyForm.id
     );
     if (duplicateNif) {
-      setFormError(
+      setCompanyFormError(
         `Já existe uma empresa cadastrada com o NIF ${cleanNif} (${duplicateNif.name}).`
       );
       return;
     }
 
-    if (form.adminEmail.trim()) {
-      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.adminEmail.trim());
-      if (!emailOk) {
-        setFormError('Indique um endereço de email válido para o Administrador da empresa.');
+    if (!companyForm.id && (companyForm.adminEmail.trim() || companyForm.adminName.trim())) {
+      const cleanAdminEmail = companyForm.adminEmail.trim().toLowerCase();
+      if (!companyForm.adminName.trim()) {
+        setCompanyFormError('Indique o nome completo do Administrador da empresa.');
         return;
       }
-      if (!form.adminName.trim()) {
-        setFormError('Indique o nome do Administrador da empresa.');
+      if (!cleanAdminEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanAdminEmail)) {
+        setCompanyFormError('Indique um endereço de email válido para o Administrador da empresa.');
+        return;
+      }
+      if (isSuperAdminEmail(cleanAdminEmail)) {
+        setCompanyFormError(
+          'O email do Super Administrador não pode ser usado como Administrador de uma empresa.'
+        );
+        return;
+      }
+      const duplicateAdmin = companyAdmins.find(
+        (a) => a.email.toLowerCase() === cleanAdminEmail
+      );
+      if (duplicateAdmin) {
+        setCompanyFormError(
+          `O email ${cleanAdminEmail} já está atribuído a outro Administrador.`
+        );
+        return;
+      }
+      if (companyForm.adminPassword.trim() && companyForm.adminPassword.trim().length < 6) {
+        setCompanyFormError(
+          'A palavra-passe inicial do Administrador deve ter pelo menos 6 caracteres.'
+        );
         return;
       }
     }
 
-    if (form.id) {
-      onUpdateCompany(form.id, {
+    if (companyForm.id) {
+      onUpdateCompany(companyForm.id, {
         name: cleanName,
         nif: cleanNif,
-        taxRegime: form.taxRegime,
-        province: form.province,
-        municipality: form.municipality.trim() || form.province,
-        address: form.address.trim() || form.province,
-        phone: form.phone.trim(),
-        email: form.email.trim(),
-        conservatoria: form.conservatoria.trim(),
-        matricula: form.matricula.trim(),
-        capitalSocial: form.capitalSocial.trim(),
-        bankName: form.bankName,
-        iban: form.iban.trim(),
-        invoiceSeries: form.invoiceSeries.trim() || String(new Date().getFullYear()),
-        defaultPaymentDays: Math.max(0, Number(form.defaultPaymentDays) || 0),
-        defaultNotes: form.defaultNotes.trim(),
+        taxRegime: companyForm.taxRegime,
+        province: companyForm.province,
+        municipality: companyForm.municipality.trim() || companyForm.province,
+        address: companyForm.address.trim() || companyForm.province,
+        phone: companyForm.phone.trim(),
+        email: companyForm.email.trim(),
+        conservatoria: companyForm.conservatoria.trim(),
+        matricula: companyForm.matricula.trim(),
+        capitalSocial: companyForm.capitalSocial.trim(),
+        bankName: companyForm.bankName,
+        iban: companyForm.iban.trim(),
+        invoiceSeries: companyForm.invoiceSeries.trim() || String(new Date().getFullYear()),
+        defaultPaymentDays: Math.max(0, Number(companyForm.defaultPaymentDays) || 0),
+        defaultNotes: companyForm.defaultNotes.trim(),
       });
       setFeedback(`Dados da empresa "${cleanName}" actualizados com sucesso.`);
-      setModalOpen(false);
+      setCompanyModalOpen(false);
       return;
     }
 
-    const created = onCreateCompany(
-      {
-        name: cleanName,
-        nif: cleanNif,
-        taxRegime: form.taxRegime,
-        conservatoria:
-          form.conservatoria.trim() ||
-          `Conservatória do Registo Comercial de ${form.province}`,
-        matricula: form.matricula.trim(),
-        capitalSocial: form.capitalSocial.trim(),
-        province: form.province,
-        municipality: form.municipality.trim() || form.province,
-        address: form.address.trim() || form.province,
-        phone: form.phone.trim(),
-        email: form.email.trim(),
-        website: '',
-        bankName: form.bankName,
-        iban: form.iban.trim(),
-        bankAccount: '',
-        invoiceSeries: form.invoiceSeries.trim() || String(new Date().getFullYear()),
-        defaultPaymentDays: Math.max(0, Number(form.defaultPaymentDays) || 15),
-        defaultNotes:
-          form.defaultNotes.trim() ||
-          'Pagamento por transferência bancária para o IBAN indicado.',
-      },
-      {
-        activateImmediately: form.activateImmediately,
-        companyAdmin:
-          form.adminName.trim() && form.adminEmail.trim()
-            ? {
-                name: form.adminName.trim(),
-                email: form.adminEmail.trim().toLowerCase(),
-                phone: form.adminPhone.trim(),
-              }
-            : undefined,
-      }
-    );
+    setSavingCompany(true);
+    try {
+      const adminPasswordHash =
+        companyForm.adminPassword.trim().length >= 6
+          ? await hashPassword(companyForm.adminPassword.trim())
+          : undefined;
 
-    if (created) {
-      setFeedback(
-        `Empresa "${created.name}" (NIF ${created.nif}) cadastrada com sucesso e sincronizada na nuvem.`
+      const created = onCreateCompany(
+        {
+          name: cleanName,
+          nif: cleanNif,
+          taxRegime: companyForm.taxRegime,
+          conservatoria:
+            companyForm.conservatoria.trim() ||
+            `Conservatória do Registo Comercial de ${companyForm.province}`,
+          matricula: companyForm.matricula.trim(),
+          capitalSocial: companyForm.capitalSocial.trim(),
+          province: companyForm.province,
+          municipality: companyForm.municipality.trim() || companyForm.province,
+          address: companyForm.address.trim() || companyForm.province,
+          phone: companyForm.phone.trim(),
+          email: companyForm.email.trim(),
+          website: '',
+          bankName: companyForm.bankName,
+          iban: companyForm.iban.trim(),
+          bankAccount: '',
+          invoiceSeries: companyForm.invoiceSeries.trim() || String(new Date().getFullYear()),
+          defaultPaymentDays: Math.max(0, Number(companyForm.defaultPaymentDays) || 15),
+          defaultNotes:
+            companyForm.defaultNotes.trim() ||
+            'Pagamento por transferência bancária para o IBAN indicado.',
+        },
+        {
+          activateImmediately: false,
+          companyAdmin:
+            companyForm.adminName.trim() && companyForm.adminEmail.trim()
+              ? {
+                  name: companyForm.adminName.trim(),
+                  email: companyForm.adminEmail.trim().toLowerCase(),
+                  phone: companyForm.adminPhone.trim(),
+                  passwordHash: adminPasswordHash,
+                }
+              : undefined,
+        }
       );
-      setModalOpen(false);
+
+      if (created) {
+        setFeedback(
+          companyForm.adminEmail.trim()
+            ? `Empresa "${created.name}" e Administrador "${companyForm.adminName.trim()}" cadastrados com sucesso.`
+            : `Empresa "${created.name}" (NIF ${created.nif}) cadastrada com sucesso.`
+        );
+        setCompanyModalOpen(false);
+      }
+    } finally {
+      setSavingCompany(false);
     }
   };
 
-  const handleConfirmDelete = () => {
-    if (!deleteTarget) return;
-    const res = onDeleteCompany(deleteTarget.id);
-    if (!res.ok) {
-      setFormError(res.error || 'Não foi possível eliminar a empresa.');
-    } else {
-      setFeedback(`Empresa "${deleteTarget.name}" removida do sistema.`);
+  const handleSubmitAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminFormError('');
+    setSavingAdmin(true);
+    try {
+      const res = await onSaveCompanyAdmin({
+        id: adminForm.id,
+        companyId: adminForm.companyId,
+        code: adminForm.code,
+        name: adminForm.name,
+        email: adminForm.email,
+        phone: adminForm.phone,
+        password: adminForm.password,
+        active: adminForm.active,
+      });
+
+      if (!res.ok) {
+        setAdminFormError(res.error || 'Não foi possível guardar o administrador.');
+        return;
+      }
+
+      const compName = companyById.get(adminForm.companyId)?.name || 'a empresa';
+      setFeedback(
+        adminForm.id
+          ? `Administrador "${adminForm.name.trim()}" actualizado com sucesso.`
+          : `Administrador "${adminForm.name.trim()}" cadastrado para ${compName}.`
+      );
+      setAdminModalOpen(false);
+    } finally {
+      setSavingAdmin(false);
     }
-    setDeleteTarget(null);
+  };
+
+  const handleConfirmDeleteCompany = () => {
+    if (!deleteCompanyTarget) return;
+    setPageError('');
+    const res = onDeleteCompany(deleteCompanyTarget.id);
+    if (!res.ok) {
+      setPageError(res.error || 'Não foi possível eliminar a empresa.');
+    } else {
+      setFeedback(`Empresa "${deleteCompanyTarget.name}" removida da plataforma.`);
+    }
+    setDeleteCompanyTarget(null);
+  };
+
+  const handleConfirmDeleteAdmin = () => {
+    if (!deleteAdminTarget) return;
+    setPageError('');
+    const res = onDeleteCompanyAdmin(deleteAdminTarget.id);
+    if (!res.ok) {
+      setPageError(res.error || 'Não foi possível remover o administrador.');
+    } else {
+      setFeedback(`Administrador "${deleteAdminTarget.name}" removido com sucesso.`);
+    }
+    setDeleteAdminTarget(null);
   };
 
   return (
     <div className="space-y-6">
       {/* Super Admin Hero Header */}
-      <div className="bg-[#0A1E36] text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-[#162D4A]">
+      <div className="bg-[#0A1E36] text-white rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 border border-[#162D4A]">
         <div className="space-y-1.5 min-w-0">
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400">
             <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span>Painel do Super Administrador · {superAdminEmail || SUPER_ADMIN_EMAIL}</span>
+            <span>
+              Painel Exclusivo do Super Administrador · {superAdminEmail || SUPER_ADMIN_EMAIL}
+            </span>
           </div>
           <h2 className="font-display font-bold text-xl sm:text-2xl text-white tracking-tight">
-            Cadastro e Gestão Centralizada de Empresas
+            Cadastro de Empresas e Administradores
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-            Apenas a conta do Super Administrador pode cadastrar novas empresas, configurar regimes fiscais AGT, atribuir administradores e supervisionar todas as empresas da plataforma BA FACTURA.
+            O Super Administrador gere exclusivamente o cadastro das empresas angolanas e os seus respectivos Administradores. Produtos, funcionários, RH, stock e faturação são geridos de forma independente pelo Administrador de cada empresa.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold rounded-xl shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Cadastrar Nova Empresa</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setCloudNotice('');
+              setCloudModalOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            title="Sincronização Supabase e Script SQL (RLS)"
+          >
+            <Database className="w-4 h-4 text-emerald-400" />
+            <span>Nuvem &amp; SQL</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openCreateAdminModal()}
+            disabled={companies.length === 0}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white/15 hover:bg-white/25 disabled:opacity-50 border border-white/20 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Novo Administrador</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openCreateCompanyModal}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold rounded-xl shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Cadastrar Empresa</span>
+          </button>
+        </div>
       </div>
 
       {/* Feedback & Errors */}
@@ -384,13 +589,21 @@ export function SuperAdminCompaniesView({
         </div>
       )}
 
-      {formError && !modalOpen && (
-        <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 text-xs rounded-xl">
-          {formError}
+      {pageError && (
+        <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 text-xs rounded-xl flex items-center justify-between gap-3">
+          <span>{pageError}</span>
+          <button
+            type="button"
+            onClick={() => setPageError('')}
+            className="text-red-700 hover:text-red-950 p-1 cursor-pointer"
+            aria-label="Fechar erro"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
-      {/* Global Platform KPI Strip */}
+      {/* Super Admin Governance KPI Strip (Only Companies & Company Admins) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-center gap-4">
           <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
@@ -406,12 +619,17 @@ export function SuperAdminCompaniesView({
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-center gap-4">
           <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
-            <GitBranch className="w-5 h-5" />
+            <UserCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500">Filiais Activas</div>
+            <div className="text-xs font-medium text-slate-500">
+              Administradores Cadastrados
+            </div>
             <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
-              {allBranches.length}
+              {companyAdmins.length}
+            </div>
+            <div className="text-[11px] text-slate-500">
+              {activeAdminsCount} {activeAdminsCount === 1 ? 'activo' : 'activos'}
             </div>
           </div>
         </div>
@@ -421,222 +639,437 @@ export function SuperAdminCompaniesView({
             <Users className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500">Utilizadores nas Empresas</div>
+            <div className="text-xs font-medium text-slate-500">
+              Empresas com Administrador
+            </div>
             <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
-              {allUsers.length}
+              {companiesWithAdminCount}/{companies.length}
+            </div>
+            <div className="text-[11px] text-slate-500">
+              {companies.length - companiesWithAdminCount === 0
+                ? 'Todas atribuídas'
+                : `${companies.length - companiesWithAdminCount} por atribuir`}
             </div>
           </div>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
-            <TrendingUp className="w-5 h-5" />
+          <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500">Facturação Global</div>
-            <div className="font-mono text-lg font-bold text-slate-900 tabular-nums mt-0.5 truncate">
-              {formatKz(totalGlobalRevenue)}
+            <div className="text-xs font-medium text-slate-500">Regime Geral (14%)</div>
+            <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+              {generalRegimeCount}
+            </div>
+            <div className="text-[11px] text-slate-500">
+              {companies.length - generalRegimeCount} Simplificado / Exclusão
             </div>
           </div>
         </div>
       </div>
 
-      {/* Filters & Search */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Pesquisar empresa por nome, NIF, província ou email..."
-            className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
-          />
-        </div>
+      {/* Section Tabs: Empresas | Administradores */}
+      <div className="border-b border-slate-200 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab('companies')}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+            activeTab === 'companies'
+              ? 'border-[#16A34A] text-[#0A1E36]'
+              : 'border-transparent text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <Building2 className="w-4 h-4" />
+          <span>Empresas ({companies.length})</span>
+        </button>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {(
-            [
-              { value: 'ALL', label: 'Todos os Regimes' },
-              { value: 'GERAL', label: 'Geral (14%)' },
-              { value: 'SIMPLIFICADO', label: 'Simplificado (7%)' },
-              { value: 'EXCLUSAO', label: 'Exclusão' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => setRegimeFilter(tab.value)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
-                regimeFilter === tab.value
-                  ? 'bg-[#0A1E36] text-white border-[#0A1E36]'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab('admins')}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+            activeTab === 'admins'
+              ? 'border-[#16A34A] text-[#0A1E36]'
+              : 'border-transparent text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <UserCheck className="w-4 h-4" />
+          <span>Administradores das Empresas ({companyAdmins.length})</span>
+        </button>
       </div>
 
-      {/* Registered Companies Directory */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {filteredCompanies.length === 0 ? (
-          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2">
-            <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
-            <div className="text-sm font-semibold text-slate-800">
-              Nenhuma empresa encontrada
+      {activeTab === 'companies' ? (
+        <>
+          {/* Filters & Search for Companies */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Pesquisar empresa por nome, NIF, província ou administrador..."
+                className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
             </div>
-            <p className="text-xs text-slate-500">
-              Ajuste os filtros de pesquisa ou clique em "Cadastrar Nova Empresa".
-            </p>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {(
+                [
+                  { value: 'ALL', label: 'Todos os Regimes' },
+                  { value: 'GERAL', label: 'Geral (14%)' },
+                  { value: 'SIMPLIFICADO', label: 'Simplificado (7%)' },
+                  { value: 'EXCLUSAO', label: 'Exclusão' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setRegimeFilter(tab.value)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                    regimeFilter === tab.value
+                      ? 'bg-[#0A1E36] text-white border-[#0A1E36]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
-        ) : (
-          filteredCompanies.map((comp) => {
-            const metrics = companyMetrics.get(comp.id);
-            const isActive = comp.id === activeCompanyId;
-            return (
-              <div
-                key={comp.id}
-                className={`bg-white rounded-xl border p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-md ${
-                  isActive
-                    ? 'border-emerald-500 ring-1 ring-emerald-500/30'
-                    : 'border-slate-200'
-                }`}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-display font-bold text-base text-slate-900 truncate">
-                          {comp.name}
-                        </h3>
-                        {isActive && (
-                          <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-800 rounded-md">
-                            Empresa Seleccionada
+
+          {/* Registered Companies Directory */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {filteredCompanies.length === 0 ? (
+              <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2">
+                <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
+                <div className="text-sm font-semibold text-slate-800">
+                  Nenhuma empresa encontrada
+                </div>
+                <p className="text-xs text-slate-500">
+                  Ajuste os filtros de pesquisa ou clique em "Cadastrar Empresa".
+                </p>
+              </div>
+            ) : (
+              filteredCompanies.map((comp) => {
+                const admins = adminsByCompany.get(comp.id) || [];
+                return (
+                  <div
+                    key={comp.id}
+                    className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-md"
+                  >
+                    <div className="space-y-3.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="font-display font-bold text-base text-slate-900 truncate">
+                            {comp.name}
+                          </h3>
+                          <div className="flex items-center gap-2 text-xs text-slate-500 mt-1 flex-wrap">
+                            <span className="font-mono font-semibold text-slate-700">
+                              NIF {comp.nif}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="w-3 h-3" />
+                              {comp.province}
+                              {comp.municipality && comp.municipality !== comp.province
+                                ? `, ${comp.municipality}`
+                                : ''}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                              Regime{' '}
+                              {comp.taxRegime === 'GERAL'
+                                ? 'Geral (14%)'
+                                : comp.taxRegime === 'SIMPLIFICADO'
+                                ? 'Simplificado (7%)'
+                                : 'Exclusão (Isento)'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditCompanyModal(comp)}
+                            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                            title="Editar dados da empresa"
+                            aria-label={`Editar ${comp.name}`}
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={companies.length <= 1}
+                            onClick={() => setDeleteCompanyTarget(comp)}
+                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg cursor-pointer"
+                            title={
+                              companies.length <= 1
+                                ? 'Deve manter pelo menos 1 empresa cadastrada'
+                                : 'Eliminar empresa'
+                            }
+                            aria-label={`Eliminar ${comp.name}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Assigned Company Administrators Block */}
+                      <div className="pt-3 border-t border-slate-100 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            Administradores da Empresa ({admins.length})
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => openCreateAdminModal(comp.id)}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                            <span>Adicionar Admin</span>
+                          </button>
+                        </div>
+
+                        {admins.length === 0 ? (
+                          <div className="bg-amber-50/70 border border-amber-200/80 rounded-lg px-3 py-2.5 text-xs text-amber-900 flex items-center justify-between gap-2">
+                            <span>Nenhum administrador atribuído a esta empresa.</span>
+                            <button
+                              type="button"
+                              onClick={() => openCreateAdminModal(comp.id)}
+                              className="px-2.5 py-1 bg-[#0A1E36] hover:bg-[#102A49] text-white text-[11px] font-semibold rounded-md whitespace-nowrap cursor-pointer"
+                            >
+                              Cadastrar
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {admins.map((adm) => (
+                              <div
+                                key={adm.id}
+                                className="bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-slate-900 truncate">
+                                      {adm.name}
+                                    </span>
+                                    <span
+                                      className={`px-1.5 py-0.5 text-[10px] font-semibold rounded ${
+                                        adm.active
+                                          ? 'bg-emerald-100 text-emerald-800'
+                                          : 'bg-slate-200 text-slate-600'
+                                      }`}
+                                    >
+                                      {adm.active ? 'Activo' : 'Inactivo'}
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                                    {adm.email}
+                                    {adm.phone ? ` · ${adm.phone}` : ''}
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditAdminModal(adm)}
+                                    className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 rounded-md cursor-pointer"
+                                    title="Editar administrador"
+                                    aria-label={`Editar administrador ${adm.name}`}
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeleteAdminTarget(adm)}
+                                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md cursor-pointer"
+                                    title="Remover administrador"
+                                    aria-label={`Remover administrador ${adm.name}`}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-slate-500 mt-1 flex-wrap">
-                        <span className="font-mono font-semibold text-slate-700">
-                          NIF {comp.nif}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3 h-3" />
-                          {comp.province}
-                          {comp.municipality && comp.municipality !== comp.province
-                            ? `, ${comp.municipality}`
-                            : ''}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          Regime{' '}
-                          {comp.taxRegime === 'GERAL'
-                            ? 'Geral (14%)'
-                            : comp.taxRegime === 'SIMPLIFICADO'
-                            ? 'Simplificado (7%)'
-                            : 'Exclusão (Isento)'}
-                        </span>
-                      </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(comp)}
-                        className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
-                        title="Editar dados fiscais da empresa"
-                        aria-label={`Editar ${comp.name}`}
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={companies.length <= 1}
-                        onClick={() => setDeleteTarget(comp)}
-                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg cursor-pointer"
-                        title={
-                          companies.length <= 1
-                            ? 'Deve manter pelo menos 1 empresa activa'
-                            : 'Eliminar empresa'
-                        }
-                        aria-label={`Eliminar ${comp.name}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Metrics Row */}
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs">
-                    <div className="bg-slate-50 rounded-lg px-3 py-2">
-                      <div className="text-[11px] text-slate-500">Filiais</div>
-                      <div className="font-mono font-bold text-slate-900 tabular-nums">
-                        {metrics?.branchesCount ?? 0}
-                      </div>
-                    </div>
-                    <div className="bg-slate-50 rounded-lg px-3 py-2">
-                      <div className="text-[11px] text-slate-500">Equipa</div>
-                      <div className="font-mono font-bold text-slate-900 tabular-nums">
-                        {metrics?.usersCount ?? 0}
-                      </div>
-                    </div>
-                    <div className="bg-slate-50 rounded-lg px-3 py-2">
-                      <div className="text-[11px] text-slate-500">Facturação</div>
-                      <div className="font-mono font-bold text-emerald-700 tabular-nums truncate">
-                        {formatKz(metrics?.revenueKz ?? 0)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Admin & Contact Info */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                    <span className="inline-flex items-center gap-1.5 truncate">
-                      <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">
-                        {metrics?.companyAdmin
-                          ? `Admin: ${metrics.companyAdmin.name} (${metrics.companyAdmin.email})`
-                          : comp.email
-                          ? `Email: ${comp.email}`
-                          : 'Gerida pelo Super Administrador'}
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-500 truncate">
+                        Série <span className="font-mono font-semibold">{comp.invoiceSeries}</span>
+                        {comp.bankName ? ` · ${comp.bankName.split('—')[0].trim()}` : ''}
                       </span>
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-500 shrink-0">
-                      Série {comp.invoiceSeries}
-                    </span>
-                  </div>
-                </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-500 truncate">
-                    {comp.bankName ? comp.bankName.split('—')[0].trim() : 'Sem banco definido'}
-                    {comp.iban ? ` · ${comp.iban}` : ''}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onSelectCompany(comp.id)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      isActive
-                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                        : 'bg-[#0A1E36] hover:bg-[#102A49] text-white'
-                    }`}
-                  >
-                    <span>{isActive ? 'Abrir Painel' : 'Aceder Empresa'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdminCompanyFilter(comp.id);
+                          setActiveTab('admins');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0A1E36] hover:bg-[#102A49] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>Gerir Administradores</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </>
+      ) : (
+        /* COMPANY ADMINISTRATORS DIRECTORY TAB */
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={adminSearch}
+                  onChange={(e) => setAdminSearch(e.target.value)}
+                  placeholder="Pesquisar administrador por nome, email, código ou empresa..."
+                  className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                />
               </div>
-            );
-          })
-        )}
-      </div>
+
+              <select
+                value={adminCompanyFilter}
+                onChange={(e) => setAdminCompanyFilter(e.target.value)}
+                aria-label="Filtrar por empresa"
+                className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              >
+                <option value="ALL">Todas as Empresas ({companies.length})</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                openCreateAdminModal(
+                  adminCompanyFilter !== 'ALL' ? adminCompanyFilter : companies[0]?.id
+                )
+              }
+              disabled={companies.length === 0}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-50 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>Cadastrar Administrador</span>
+            </button>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            {filteredAdmins.length === 0 ? (
+              <div className="p-10 text-center space-y-2">
+                <UserCheck className="w-8 h-8 text-slate-300 mx-auto" />
+                <div className="text-sm font-semibold text-slate-800">
+                  Nenhum administrador cadastrado
+                </div>
+                <p className="text-xs text-slate-500">
+                  Cadastre o Administrador responsável de cada empresa para que possa gerir produtos, funcionários, stock e faturação.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      <th className="py-3 px-4">Administrador</th>
+                      <th className="py-3 px-4">Empresa Atribuída</th>
+                      <th className="py-3 px-4">Contactos</th>
+                      <th className="py-3 px-4">Estado</th>
+                      <th className="py-3 px-4 text-right">Acções</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {filteredAdmins.map((adm) => {
+                      const comp = companyById.get(adm.companyId);
+                      return (
+                        <tr key={adm.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3.5 px-4">
+                            <div className="font-semibold text-slate-900">{adm.name}</div>
+                            <div className="text-xs text-slate-500 font-mono">
+                              {adm.code} · Administrador da Empresa
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-medium text-slate-900">
+                              {comp?.name || 'Empresa removida'}
+                            </div>
+                            {comp && (
+                              <div className="text-xs text-slate-500 font-mono">
+                                NIF {comp.nif} · {comp.province}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 text-xs text-slate-600 space-y-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>{adm.email}</span>
+                            </div>
+                            {adm.phone && (
+                              <div className="flex items-center gap-1.5">
+                                <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <span>{adm.phone}</span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-md ${
+                                adm.active
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-slate-100 text-slate-600 border border-slate-200'
+                              }`}
+                            >
+                              {adm.active ? 'Activo' : 'Inactivo'}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openEditAdminModal(adm)}
+                                className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                                title="Editar administrador"
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteAdminTarget(adm)}
+                                className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                                title="Remover administrador"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Create / Edit Company Modal */}
-      {modalOpen && (
+      {companyModalOpen && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 overflow-y-auto"
-          onClick={() => setModalOpen(false)}
+          onClick={() => setCompanyModalOpen(false)}
         >
           <div
             className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto"
@@ -645,7 +1078,9 @@ export function SuperAdminCompaniesView({
             <div className="px-6 py-4 bg-[#0A1E36] text-white flex items-center justify-between">
               <div>
                 <h3 className="font-display font-bold text-lg">
-                  {form.id ? 'Editar Empresa Cadastrada' : 'Cadastrar Nova Empresa Angolana'}
+                  {companyForm.id
+                    ? 'Editar Empresa Cadastrada'
+                    : 'Cadastrar Nova Empresa Angolana'}
                 </h3>
                 <p className="text-xs text-slate-300 mt-0.5">
                   Registo exclusivo do Super Administrador ({superAdminEmail || SUPER_ADMIN_EMAIL})
@@ -653,7 +1088,7 @@ export function SuperAdminCompaniesView({
               </div>
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={() => setCompanyModalOpen(false)}
                 className="p-1.5 text-slate-300 hover:text-white rounded-lg cursor-pointer"
                 aria-label="Fechar janela"
               >
@@ -662,12 +1097,12 @@ export function SuperAdminCompaniesView({
             </div>
 
             <form
-              onSubmit={handleSubmit}
+              onSubmit={handleSubmitCompany}
               className="p-6 space-y-5 max-h-[80vh] overflow-y-auto app-scroll"
             >
-              {formError && (
+              {companyFormError && (
                 <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
-                  {formError}
+                  {companyFormError}
                 </div>
               )}
 
@@ -679,8 +1114,8 @@ export function SuperAdminCompaniesView({
                   <input
                     type="text"
                     required
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    value={companyForm.name}
+                    onChange={(e) => setCompanyForm({ ...companyForm, name: e.target.value })}
                     placeholder="Ex.: Kwanza Comercial & Serviços, Lda"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
@@ -693,8 +1128,8 @@ export function SuperAdminCompaniesView({
                   <input
                     type="text"
                     required
-                    value={form.nif}
-                    onChange={(e) => setForm({ ...form, nif: e.target.value })}
+                    value={companyForm.nif}
+                    onChange={(e) => setCompanyForm({ ...companyForm, nif: e.target.value })}
                     placeholder="Ex.: 5417209481"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
@@ -705,9 +1140,12 @@ export function SuperAdminCompaniesView({
                     Regime de IVA (AGT)
                   </label>
                   <select
-                    value={form.taxRegime}
+                    value={companyForm.taxRegime}
                     onChange={(e) =>
-                      setForm({ ...form, taxRegime: e.target.value as TaxRegime })
+                      setCompanyForm({
+                        ...companyForm,
+                        taxRegime: e.target.value as TaxRegime,
+                      })
                     }
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   >
@@ -724,10 +1162,10 @@ export function SuperAdminCompaniesView({
                     Província
                   </label>
                   <select
-                    value={form.province}
+                    value={companyForm.province}
                     onChange={(e) =>
-                      setForm({
-                        ...form,
+                      setCompanyForm({
+                        ...companyForm,
                         province: e.target.value,
                         municipality: e.target.value,
                       })
@@ -748,8 +1186,10 @@ export function SuperAdminCompaniesView({
                   </label>
                   <input
                     type="text"
-                    value={form.municipality}
-                    onChange={(e) => setForm({ ...form, municipality: e.target.value })}
+                    value={companyForm.municipality}
+                    onChange={(e) =>
+                      setCompanyForm({ ...companyForm, municipality: e.target.value })
+                    }
                     placeholder="Ex.: Talatona"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
@@ -761,8 +1201,8 @@ export function SuperAdminCompaniesView({
                   </label>
                   <input
                     type="text"
-                    value={form.address}
-                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                    value={companyForm.address}
+                    onChange={(e) => setCompanyForm({ ...companyForm, address: e.target.value })}
                     placeholder="Rua, Bairro, Edifício"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
@@ -774,8 +1214,8 @@ export function SuperAdminCompaniesView({
                   </label>
                   <input
                     type="text"
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    value={companyForm.phone}
+                    onChange={(e) => setCompanyForm({ ...companyForm, phone: e.target.value })}
                     placeholder="+244 923 000 000"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
@@ -787,8 +1227,8 @@ export function SuperAdminCompaniesView({
                   </label>
                   <input
                     type="email"
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    value={companyForm.email}
+                    onChange={(e) => setCompanyForm({ ...companyForm, email: e.target.value })}
                     placeholder="facturacao@empresa.co.ao"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
@@ -799,8 +1239,8 @@ export function SuperAdminCompaniesView({
                     Banco Principal
                   </label>
                   <select
-                    value={form.bankName}
-                    onChange={(e) => setForm({ ...form, bankName: e.target.value })}
+                    value={companyForm.bankName}
+                    onChange={(e) => setCompanyForm({ ...companyForm, bankName: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   >
                     {ANGOLA_BANKS.map((bank) => (
@@ -817,8 +1257,8 @@ export function SuperAdminCompaniesView({
                   </label>
                   <input
                     type="text"
-                    value={form.iban}
-                    onChange={(e) => setForm({ ...form, iban: e.target.value })}
+                    value={companyForm.iban}
+                    onChange={(e) => setCompanyForm({ ...companyForm, iban: e.target.value })}
                     placeholder="AO06 0040 0000 ..."
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
@@ -830,8 +1270,10 @@ export function SuperAdminCompaniesView({
                   </label>
                   <input
                     type="text"
-                    value={form.invoiceSeries}
-                    onChange={(e) => setForm({ ...form, invoiceSeries: e.target.value })}
+                    value={companyForm.invoiceSeries}
+                    onChange={(e) =>
+                      setCompanyForm({ ...companyForm, invoiceSeries: e.target.value })
+                    }
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
@@ -842,76 +1284,87 @@ export function SuperAdminCompaniesView({
                   </label>
                   <input
                     type="text"
-                    value={form.capitalSocial}
-                    onChange={(e) => setForm({ ...form, capitalSocial: e.target.value })}
+                    value={companyForm.capitalSocial}
+                    onChange={(e) =>
+                      setCompanyForm({ ...companyForm, capitalSocial: e.target.value })
+                    }
                     placeholder="Ex.: 5.000.000,00 Kz"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
               </div>
 
-              {!form.id && (
-                <div className="pt-4 border-t border-slate-200 space-y-3">
+              {!companyForm.id && (
+                <div className="pt-4 border-t border-slate-200 space-y-3 bg-emerald-50/50 -mx-6 px-6 py-4">
                   <div>
-                    <div className="text-xs font-semibold text-slate-900">
-                      Administrador Responsável da Empresa (Opcional)
+                    <div className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+                      <UserCheck className="w-4 h-4 text-emerald-700" />
+                      <span>Administrador Responsável da Empresa</span>
                     </div>
-                    <p className="text-[11px] text-slate-500">
-                      Regista automaticamente o perfil de Administrador na equipa interna desta nova empresa.
+                    <p className="text-[11px] text-slate-600 mt-0.5">
+                      O Administrador cadastrado terá autonomia para gerir produtos, funcionários, stock e faturação desta empresa.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input
                       type="text"
-                      value={form.adminName}
-                      onChange={(e) => setForm({ ...form, adminName: e.target.value })}
-                      placeholder="Nome do Administrador"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      value={companyForm.adminName}
+                      onChange={(e) =>
+                        setCompanyForm({ ...companyForm, adminName: e.target.value })
+                      }
+                      placeholder="Nome completo do Administrador"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     />
                     <input
                       type="email"
-                      value={form.adminEmail}
-                      onChange={(e) => setForm({ ...form, adminEmail: e.target.value })}
+                      value={companyForm.adminEmail}
+                      onChange={(e) =>
+                        setCompanyForm({ ...companyForm, adminEmail: e.target.value })
+                      }
                       placeholder="admin@empresa.co.ao"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     />
                     <input
                       type="text"
-                      value={form.adminPhone}
-                      onChange={(e) => setForm({ ...form, adminPhone: e.target.value })}
-                      placeholder="Telefone"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      value={companyForm.adminPhone}
+                      onChange={(e) =>
+                        setCompanyForm({ ...companyForm, adminPhone: e.target.value })
+                      }
+                      placeholder="Telefone do Administrador"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                    <input
+                      type="password"
+                      value={companyForm.adminPassword}
+                      onChange={(e) =>
+                        setCompanyForm({ ...companyForm, adminPassword: e.target.value })
+                      }
+                      placeholder="Palavra-passe inicial (opcional, mín. 6)"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     />
                   </div>
-
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
-                    <input
-                      type="checkbox"
-                      checked={form.activateImmediately}
-                      onChange={(e) =>
-                        setForm({ ...form, activateImmediately: e.target.checked })
-                      }
-                      className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
-                    />
-                    <span>Seleccionar esta empresa como activa imediatamente após o cadastro</span>
-                  </label>
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
+                  onClick={() => setCompanyModalOpen(false)}
                   className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg cursor-pointer"
+                  disabled={savingCompany}
+                  className="px-5 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg cursor-pointer"
                 >
-                  {form.id ? 'Guardar Alterações' : 'Cadastrar Empresa'}
+                  {savingCompany
+                    ? 'A guardar...'
+                    : companyForm.id
+                    ? 'Guardar Alterações'
+                    : 'Cadastrar Empresa'}
                 </button>
               </div>
             </form>
@@ -919,11 +1372,353 @@ export function SuperAdminCompaniesView({
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteTarget && (
+      {/* Create / Edit Company Administrator Modal */}
+      {adminModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setAdminModalOpen(false)}
+        >
+          <div
+            className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 bg-[#0A1E36] text-white flex items-center justify-between">
+              <div>
+                <h3 className="font-display font-bold text-lg">
+                  {adminForm.id
+                    ? 'Editar Administrador da Empresa'
+                    : 'Cadastrar Administrador da Empresa'}
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Perfil exclusivo: Administrador da Empresa (ADMIN)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdminModalOpen(false)}
+                className="p-1.5 text-slate-300 hover:text-white rounded-lg cursor-pointer"
+                aria-label="Fechar janela"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitAdmin} className="p-6 space-y-4">
+              {adminFormError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
+                  {adminFormError}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Empresa Atribuída *
+                </label>
+                <select
+                  required
+                  value={adminForm.companyId}
+                  onChange={(e) =>
+                    setAdminForm({ ...adminForm, companyId: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                >
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} (NIF {c.nif})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Nome Completo do Administrador *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={adminForm.name}
+                    onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })}
+                    placeholder="Ex.: António Manuel Pedro"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Código
+                  </label>
+                  <input
+                    type="text"
+                    value={adminForm.code}
+                    onChange={(e) => setAdminForm({ ...adminForm, code: e.target.value })}
+                    placeholder="ADM-01"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Email de Acesso do Administrador *
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={adminForm.email}
+                  onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
+                  placeholder="admin@empresa.co.ao"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Telefone
+                  </label>
+                  <input
+                    type="text"
+                    value={adminForm.phone}
+                    onChange={(e) => setAdminForm({ ...adminForm, phone: e.target.value })}
+                    placeholder="+244 923 000 000"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    {adminForm.id ? 'Nova Palavra-passe (opcional)' : 'Palavra-passe Inicial'}
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="password"
+                      value={adminForm.password}
+                      onChange={(e) =>
+                        setAdminForm({ ...adminForm, password: e.target.value })
+                      }
+                      placeholder={adminForm.id ? 'Deixar vazio para manter' : 'Mín. 6 caract.'}
+                      className="w-full pl-8 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={adminForm.active}
+                  onChange={(e) => setAdminForm({ ...adminForm, active: e.target.checked })}
+                  className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                />
+                <span>Administrador activo</span>
+              </label>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setAdminModalOpen(false)}
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingAdmin}
+                  className="px-5 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg cursor-pointer"
+                >
+                  {savingAdmin
+                    ? 'A guardar...'
+                    : adminForm.id
+                    ? 'Guardar Alterações'
+                    : 'Cadastrar Administrador'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Supabase Cloud Sync & SQL RLS Modal */}
+      {cloudModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setCloudModalOpen(false)}
+        >
+          <div
+            className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 bg-[#0A1E36] text-white flex items-center justify-between">
+              <div>
+                <h3 className="font-display font-bold text-base">
+                  Sincronização Supabase &amp; Script SQL (RLS)
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Protecção de dados e isolamento de permissões na base de dados
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCloudModalOpen(false)}
+                className="p-1.5 text-slate-300 hover:text-white rounded-lg cursor-pointer"
+                aria-label="Fechar"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto app-scroll">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-slate-800">Estado da Ligação:</span>
+                <span
+                  className={`px-2.5 py-1 rounded-md font-semibold ${
+                    cloudSyncStatus === 'synced'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : cloudSyncStatus === 'error'
+                      ? 'bg-red-50 text-red-700 border border-red-200'
+                      : 'bg-slate-100 text-slate-700 border border-slate-200'
+                  }`}
+                >
+                  {cloudSyncStatus === 'synced'
+                    ? 'Sincronizado em Tempo Real'
+                    : cloudSyncStatus === 'syncing'
+                    ? 'A sincronizar...'
+                    : cloudSyncStatus === 'schema_missing'
+                    ? 'Script SQL pendente'
+                    : cloudSyncStatus === 'offline'
+                    ? 'Modo Offline'
+                    : 'Ligação Activa'}
+                </span>
+              </div>
+
+              {cloudSyncError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
+                  {cloudSyncError}
+                </div>
+              )}
+
+              {cloudNotice && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg">
+                  {cloudNotice}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={cloudBusy}
+                  onClick={async () => {
+                    setCloudBusy(true);
+                    setCloudNotice('');
+                    try {
+                      const res = await onSyncNow(false);
+                      if (res.ok) setCloudNotice('Dados sincronizados a partir do Supabase.');
+                    } finally {
+                      setCloudBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${cloudBusy ? 'animate-spin' : ''}`} />
+                  <span>Sincronizar Agora</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={cloudBusy}
+                  onClick={async () => {
+                    setCloudBusy(true);
+                    setCloudNotice('');
+                    try {
+                      const res = await onSyncNow(true);
+                      if (res.ok) setCloudNotice('Empresas e administradores enviados para o Supabase.');
+                    } finally {
+                      setCloudBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 rounded-lg cursor-pointer"
+                >
+                  <Cloud className="w-3.5 h-3.5" />
+                  <span>Guardar na Nuvem</span>
+                </button>
+              </div>
+
+              <div className="pt-3 border-t border-slate-200 space-y-2.5">
+                <div className="text-xs font-semibold text-slate-900">
+                  Script SQL Actualizado (Row Level Security — Super Admin Isolado)
+                </div>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  Execute este script no SQL Editor do Supabase para aplicar também na base de dados o bloqueio de acesso do Super Administrador às tabelas de produtos, funcionários/RH e operações internas.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(supabaseSchemaSql);
+                        setSqlCopied(true);
+                        setTimeout(() => setSqlCopied(false), 3000);
+                      } catch {
+                        setShowSqlPreview(true);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A1E36] hover:bg-[#102A49] rounded-lg cursor-pointer"
+                  >
+                    {sqlCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>SQL Copiado!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copiar Script SQL (RLS)</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerFileDownload(
+                        'ba_factura_supabase_rls_schema.sql',
+                        supabaseSchemaSql,
+                        'text/sql'
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Descarregar .sql</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowSqlPreview((prev) => !prev)}
+                    className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  >
+                    {showSqlPreview ? 'Ocultar SQL' : 'Ver SQL'}
+                  </button>
+                </div>
+
+                {showSqlPreview && (
+                  <pre className="max-h-64 overflow-auto rounded-lg bg-slate-950 text-slate-100 p-4 text-[11px] font-mono leading-relaxed">
+                    {supabaseSchemaSql}
+                  </pre>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Company Confirmation Modal */}
+      {deleteCompanyTarget && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4"
-          onClick={() => setDeleteTarget(null)}
+          onClick={() => setDeleteCompanyTarget(null)}
         >
           <div
             className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl"
@@ -933,23 +1728,60 @@ export function SuperAdminCompaniesView({
               Eliminar Empresa?
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Tem a certeza que pretende remover <strong>{deleteTarget.name}</strong> (NIF{' '}
-              <span className="font-mono">{deleteTarget.nif}</span>)? Todas as filiais, clientes, produtos e documentos associados a esta empresa serão eliminados.
+              Tem a certeza que pretende remover <strong>{deleteCompanyTarget.name}</strong> (NIF{' '}
+              <span className="font-mono">{deleteCompanyTarget.nif}</span>) e os administradores associados?
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setDeleteTarget(null)}
+                onClick={() => setDeleteCompanyTarget(null)}
                 className="px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="button"
-                onClick={handleConfirmDelete}
+                onClick={handleConfirmDeleteCompany}
                 className="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
               >
                 Confirmar Eliminação
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Admin Confirmation Modal */}
+      {deleteAdminTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4"
+          onClick={() => setDeleteAdminTarget(null)}
+        >
+          <div
+            className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="font-display font-bold text-base text-slate-900">
+              Remover Administrador?
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Tem a certeza que pretende remover <strong>{deleteAdminTarget.name}</strong> (
+              {deleteAdminTarget.email}) da lista de administradores?
+            </p>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteAdminTarget(null)}
+                className="px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteAdmin}
+                className="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
+              >
+                Confirmar Remoção
               </button>
             </div>
           </div>

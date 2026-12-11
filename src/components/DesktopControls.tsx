@@ -139,6 +139,8 @@ export function OfflineIndicator() {
 interface KeyboardShortcutsModalProps {
   open: boolean;
   permissions?: {
+    isSuperAdmin?: boolean;
+    canOperateSales?: boolean;
     canAccessDashboard: boolean;
     canAccessFinance: boolean;
     canManageProducts: boolean;
@@ -147,14 +149,14 @@ interface KeyboardShortcutsModalProps {
 }
 
 const SHORTCUTS_LIST = [
-  { keys: 'Ctrl + K', description: 'Pesquisa rápida de páginas, clientes e documentos', perm: 'always' as const },
-  { keys: 'F2 ou Alt + N', description: 'Emitir nova fatura / documento comercial', perm: 'always' as const },
+  { keys: 'Ctrl + K', description: 'Pesquisa rápida', perm: 'always' as const },
+  { keys: 'F2 ou Alt + N', description: 'Emitir nova fatura / documento comercial', perm: 'sales' as const },
   { keys: 'Alt + 1', description: 'Ir para Painel Geral', perm: 'dashboard' as const },
-  { keys: 'Alt + 2', description: 'Ir para Faturação', perm: 'always' as const },
-  { keys: 'Alt + 3', description: 'Ir para Recibos', perm: 'always' as const },
+  { keys: 'Alt + 2', description: 'Ir para Faturação', perm: 'sales' as const },
+  { keys: 'Alt + 3', description: 'Ir para Recibos', perm: 'sales' as const },
   { keys: 'Alt + 4', description: 'Ir para Gestão Financeira', perm: 'finance' as const },
   { keys: 'Alt + 5', description: 'Ir para Produtos e Serviços', perm: 'products' as const },
-  { keys: 'Alt + 6', description: 'Ir para Controlo de Stock', perm: 'always' as const },
+  { keys: 'Alt + 6', description: 'Ir para Controlo de Stock', perm: 'sales' as const },
   { keys: 'Alt + K', description: 'Mostrar ou ocultar esta janela de atalhos', perm: 'always' as const },
   { keys: 'Esc', description: 'Fechar janela ou modal activo', perm: 'always' as const },
 ];
@@ -166,9 +168,14 @@ export function KeyboardShortcutsModal({
 }: KeyboardShortcutsModalProps) {
   if (!open) return null;
 
+  const canOperateSales = permissions
+    ? permissions.canOperateSales ?? !permissions.isSuperAdmin
+    : true;
+
   const visibleShortcuts = SHORTCUTS_LIST.filter((item) => {
     if (item.perm === 'always') return true;
     if (!permissions) return true;
+    if (item.perm === 'sales') return canOperateSales;
     if (item.perm === 'dashboard') return permissions.canAccessDashboard;
     if (item.perm === 'finance') return permissions.canAccessFinance;
     if (item.perm === 'products') return permissions.canManageProducts;

@@ -101,8 +101,7 @@ export function HrPayrollView({
   onPayPayrollRun,
   onDeletePayrollRun,
 }: HrPayrollViewProps) {
-  const isAdmin =
-    currentUser.role === 'ADMIN' || currentUser.role === 'SUPER_ADMIN';
+  const isAdmin = currentUser.role === 'ADMIN';
   const defaultBranchId = isAdmin
     ? activeBranchId || branches[0]?.id || ''
     : currentUser.branchId || activeBranchId || '';

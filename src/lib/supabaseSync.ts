@@ -87,6 +87,9 @@ const TABLE_TO_STATE_KEY: Record<SyncTableKey, StateCollectionKey> = {
 
 const ALL_BUSINESS_TABLES: SyncTableKey[] = Object.keys(TABLE_TO_STATE_KEY) as SyncTableKey[];
 
+// Super Admin strictly manages companies, headquarters branches, and company ADMIN accounts (no products, employees, or operational data)
+const SUPER_ADMIN_TABLES: SyncTableKey[] = ['companies', 'branches', 'team_members'];
+
 function isMissingSchemaError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const code = 'code' in err ? String((err as { code?: unknown }).code || '') : '';
@@ -368,12 +371,14 @@ export async function upsertUserProfile(
 }
 
 export async function fetchUserWorkspaceFromSupabase(
-  ownerId: string
+  ownerId: string,
+  options?: { isSuperAdmin?: boolean }
 ): Promise<SupabaseFetchResult> {
   if (!supabase) {
     return { status: 'error', error: 'Cliente Supabase não configurado.' };
   }
   const client = supabase;
+  const tablesToFetch = options?.isSuperAdmin ? SUPER_ADMIN_TABLES : ALL_BUSINESS_TABLES;
 
   try {
     const profilePromise = client
@@ -382,13 +387,13 @@ export async function fetchUserWorkspaceFromSupabase(
       .eq('id', ownerId)
       .maybeSingle();
 
-    const tablePromises = ALL_BUSINESS_TABLES.map((table) =>
-      client
-        .from(table)
-        .select('id, payload')
-        .eq('owner_id', ownerId)
-        .then((res) => ({ table, res }))
-    );
+    const tablePromises = tablesToFetch.map((table) => {
+      let query = client.from(table).select('id, payload').eq('owner_id', ownerId);
+      if (options?.isSuperAdmin && table === 'team_members') {
+        query = query.eq('role', 'ADMIN');
+      }
+      return query.then((res) => ({ table, res }));
+    });
 
     const [profileRes, ...tableResults] = await Promise.all([
       profilePromise,
@@ -463,9 +468,15 @@ export async function pushFullWorkspaceToSupabase(
     return profRes;
   }
 
-  for (const table of ALL_BUSINESS_TABLES) {
+  const isSuper = userMeta.role === 'SUPER_ADMIN';
+  const tablesToPush = isSuper ? SUPER_ADMIN_TABLES : ALL_BUSINESS_TABLES;
+
+  for (const table of tablesToPush) {
     const stateKey = TABLE_TO_STATE_KEY[table];
-    const items = (state[stateKey] as { id: string }[] | undefined) || [];
+    let items = (state[stateKey] as { id: string }[] | undefined) || [];
+    if (isSuper && table === 'team_members') {
+      items = (items as SystemUser[]).filter((u) => u.role === 'ADMIN');
+    }
     if (items.length === 0) continue;
 
     const rows = items.map((item) => toDbRow(table, ownerId, item));
@@ -508,10 +519,18 @@ export async function syncWorkspaceDeltaToSupabase(
     if (!profRes.ok) return profRes;
   }
 
-  for (const table of ALL_BUSINESS_TABLES) {
+  const isSuper = userMeta.role === 'SUPER_ADMIN';
+  const tablesToSync = isSuper ? SUPER_ADMIN_TABLES : ALL_BUSINESS_TABLES;
+
+  for (const table of tablesToSync) {
     const stateKey = TABLE_TO_STATE_KEY[table];
-    const prevItems = (prevState[stateKey] as { id: string }[] | undefined) || [];
-    const nextItems = (nextState[stateKey] as { id: string }[] | undefined) || [];
+    let prevItems = (prevState[stateKey] as { id: string }[] | undefined) || [];
+    let nextItems = (nextState[stateKey] as { id: string }[] | undefined) || [];
+
+    if (isSuper && table === 'team_members') {
+      prevItems = (prevItems as SystemUser[]).filter((u) => u.role === 'ADMIN');
+      nextItems = (nextItems as SystemUser[]).filter((u) => u.role === 'ADMIN');
+    }
 
     if (prevItems === nextItems) continue;
 
@@ -581,14 +600,16 @@ export interface RemoteDeltaEvent {
 export function subscribeToWorkspaceRealtime(
   ownerId: string,
   onDelta: (event: RemoteDeltaEvent) => void,
-  onStatusChange?: (status: 'SUBSCRIBED' | 'CLOSED' | 'CHANNEL_ERROR' | 'TIMED_OUT') => void
+  onStatusChange?: (status: 'SUBSCRIBED' | 'CLOSED' | 'CHANNEL_ERROR' | 'TIMED_OUT') => void,
+  options?: { isSuperAdmin?: boolean }
 ): () => void {
   if (!supabase) return () => {};
 
   const channelName = `ba-factura-sync-${ownerId}`;
   let channel: RealtimeChannel = supabase.channel(channelName);
+  const tablesToWatch = options?.isSuperAdmin ? SUPER_ADMIN_TABLES : ALL_BUSINESS_TABLES;
 
-  for (const table of ALL_BUSINESS_TABLES) {
+  for (const table of tablesToWatch) {
     channel = channel.on(
       'postgres_changes',
       {

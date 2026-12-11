@@ -135,7 +135,7 @@ export function isSuperAdminEmail(email?: string | null): boolean {
 }
 
 export function isAdminRole(role?: UserRole | null): boolean {
-  return role === 'SUPER_ADMIN' || role === 'ADMIN';
+  return role === 'ADMIN';
 }
 
 export const USER_ROLES_INFO: Record<
@@ -145,7 +145,7 @@ export const USER_ROLES_INFO: Record<
   SUPER_ADMIN: {
     label: 'Super Administrador',
     summary:
-      'Controlo global da plataforma: cadastra e gere empresas, administradores, filiais, stock, finanças e SAF-T.',
+      'Cadastra e gere exclusivamente empresas e os seus administradores (sem acesso a produtos, funcionários ou operações internas).',
   },
   ADMIN: {
     label: 'Administrador da Empresa',
