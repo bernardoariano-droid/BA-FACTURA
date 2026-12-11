@@ -557,18 +557,18 @@ export function SuperAdminCompaniesView({
   return (
     <div className="space-y-6">
       {/* Super Admin Hero Header */}
-      <div className="bg-[#0A1E36] text-white rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 border border-[#162D4A]">
+      <div className="bg-gradient-to-br from-[#4A0B1D] to-[#6B122B] text-white rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 border border-[#5C1026] shadow-sm">
         <div className="space-y-1.5 min-w-0">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#F3B6C6] flex-wrap">
             <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span>
+            <span className="break-all sm:break-normal">
               Painel Exclusivo do Super Administrador · {superAdminEmail || SUPER_ADMIN_EMAIL}
             </span>
           </div>
-          <h2 className="font-display font-bold text-xl sm:text-2xl text-white tracking-tight">
+          <h2 className="font-display font-bold text-lg sm:text-2xl text-white tracking-tight">
             Cadastro de Empresas e Administradores
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-rose-100/85 max-w-2xl leading-relaxed">
             O Super Administrador gere exclusivamente o cadastro das empresas angolanas e os seus respectivos Administradores. Produtos, funcionários, RH, stock e faturação são geridos de forma independente pelo Administrador de cada empresa.
           </p>
         </div>
@@ -580,10 +580,10 @@ export function SuperAdminCompaniesView({
               setCloudNotice('');
               setCloudModalOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-white/10 hover:bg-white/18 border border-white/20 text-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             title="Sincronização Supabase e Script SQL (RLS)"
           >
-            <Database className="w-4 h-4 text-emerald-400" />
+            <Database className="w-4 h-4 text-[#F3B6C6]" />
             <span>Nuvem &amp; SQL</span>
           </button>
 
@@ -591,7 +591,7 @@ export function SuperAdminCompaniesView({
             type="button"
             onClick={() => openCreateAdminModal()}
             disabled={companies.length === 0}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white/15 hover:bg-white/25 disabled:opacity-50 border border-white/20 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white/15 hover:bg-white/25 disabled:opacity-50 border border-white/25 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>Novo Administrador</span>
@@ -600,7 +600,7 @@ export function SuperAdminCompaniesView({
           <button
             type="button"
             onClick={openCreateCompanyModal}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold rounded-xl shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-white hover:bg-[#FDF2F5] text-[#6B122B] text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Cadastrar Empresa</span>
@@ -642,27 +642,27 @@ export function SuperAdminCompaniesView({
 
       {/* Super Admin Governance KPI Strip (Only Companies & Company Admins) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-[#FDF2F5] border border-[#F1D2DC] text-[#6B122B] flex items-center justify-center shrink-0">
             <Building2 className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-medium text-slate-500">Empresas Cadastradas</div>
-            <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+            <div className="font-mono text-2xl font-bold text-[#1F1216] tabular-nums mt-0.5">
               {companies.length}
             </div>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-[#FDF2F5] border border-[#F1D2DC] text-[#6B122B] flex items-center justify-center shrink-0">
             <UserCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-medium text-slate-500">
               Administradores Cadastrados
             </div>
-            <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+            <div className="font-mono text-2xl font-bold text-[#1F1216] tabular-nums mt-0.5">
               {companyAdmins.length}
             </div>
             <div className="text-[11px] text-slate-500">
@@ -671,15 +671,15 @@ export function SuperAdminCompaniesView({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-[#FDF2F5] border border-[#F1D2DC] text-[#6B122B] flex items-center justify-center shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-medium text-slate-500">
               Empresas com Administrador
             </div>
-            <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+            <div className="font-mono text-2xl font-bold text-[#1F1216] tabular-nums mt-0.5">
               {companiesWithAdminCount}/{companies.length}
             </div>
             <div className="text-[11px] text-slate-500">
@@ -690,13 +690,13 @@ export function SuperAdminCompaniesView({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-[#FDF2F5] border border-[#F1D2DC] text-[#6B122B] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-medium text-slate-500">Regime Geral (14%)</div>
-            <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+            <div className="font-mono text-2xl font-bold text-[#1F1216] tabular-nums mt-0.5">
               {generalRegimeCount}
             </div>
             <div className="text-[11px] text-slate-500">
@@ -707,14 +707,14 @@ export function SuperAdminCompaniesView({
       </div>
 
       {/* Section Tabs: Empresas | Administradores */}
-      <div className="border-b border-slate-200 flex items-center gap-2">
+      <div className="border-b border-[#EADEE2] flex items-center gap-2 overflow-x-auto app-scroll">
         <button
           type="button"
           onClick={() => setActiveTab('companies')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'companies'
-              ? 'border-[#16A34A] text-[#0A1E36]'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
+              ? 'border-[#6B122B] text-[#6B122B]'
+              : 'border-transparent text-slate-500 hover:text-[#1F1216]'
           }`}
         >
           <Building2 className="w-4 h-4" />
@@ -724,10 +724,10 @@ export function SuperAdminCompaniesView({
         <button
           type="button"
           onClick={() => setActiveTab('admins')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'admins'
-              ? 'border-[#16A34A] text-[#0A1E36]'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
+              ? 'border-[#6B122B] text-[#6B122B]'
+              : 'border-transparent text-slate-500 hover:text-[#1F1216]'
           }`}
         >
           <UserCheck className="w-4 h-4" />
@@ -738,15 +738,15 @@ export function SuperAdminCompaniesView({
       {activeTab === 'companies' ? (
         <>
           {/* Filters & Search for Companies */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white border border-[#EADEE2] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#6B122B]/60 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Pesquisar empresa por nome, NIF, província ou administrador..."
-                className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full pl-9 pr-3 py-2 border border-[#DFCFD5] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B] focus:border-[#6B122B]"
               />
             </div>
 
@@ -763,10 +763,10 @@ export function SuperAdminCompaniesView({
                   key={tab.value}
                   type="button"
                   onClick={() => setRegimeFilter(tab.value)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
                     regimeFilter === tab.value
-                      ? 'bg-[#0A1E36] text-white border-[#0A1E36]'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      ? 'bg-[#6B122B] text-white border-[#6B122B]'
+                      : 'bg-white text-slate-700 border-[#EADEE2] hover:bg-[#FDF2F5] hover:text-[#6B122B]'
                   }`}
                 >
                   {tab.label}
@@ -778,9 +778,9 @@ export function SuperAdminCompaniesView({
           {/* Registered Companies Directory */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {filteredCompanies.length === 0 ? (
-              <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2">
-                <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
-                <div className="text-sm font-semibold text-slate-800">
+              <div className="lg:col-span-2 bg-white border border-[#EADEE2] rounded-xl p-10 text-center space-y-2">
+                <Building2 className="w-8 h-8 text-[#6B122B]/30 mx-auto" />
+                <div className="text-sm font-semibold text-[#1F1216]">
                   Nenhuma empresa encontrada
                 </div>
                 <p className="text-xs text-slate-500">
@@ -793,16 +793,16 @@ export function SuperAdminCompaniesView({
                 return (
                   <div
                     key={comp.id}
-                    className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-md"
+                    className="bg-white rounded-xl border border-[#EADEE2] p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-md shadow-xs"
                   >
                     <div className="space-y-3.5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <h3 className="font-display font-bold text-base text-slate-900 truncate">
+                          <h3 className="font-display font-bold text-base text-[#1F1216] truncate">
                             {comp.name}
                           </h3>
                           <div className="flex items-center gap-2 text-xs text-slate-500 mt-1 flex-wrap">
-                            <span className="font-mono font-semibold text-slate-700">
+                            <span className="font-mono font-semibold text-[#6B122B]">
                               NIF {comp.nif}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -829,7 +829,7 @@ export function SuperAdminCompaniesView({
                           <button
                             type="button"
                             onClick={() => openEditCompanyModal(comp)}
-                            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                            className="p-2 text-slate-500 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                             title="Editar dados da empresa"
                             aria-label={`Editar ${comp.name}`}
                           >
@@ -839,7 +839,7 @@ export function SuperAdminCompaniesView({
                             type="button"
                             disabled={companies.length <= 1}
                             onClick={() => setDeleteCompanyTarget(comp)}
-                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg cursor-pointer"
+                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg cursor-pointer transition-colors"
                             title={
                               companies.length <= 1
                                 ? 'Deve manter pelo menos 1 empresa cadastrada'
@@ -853,7 +853,7 @@ export function SuperAdminCompaniesView({
                       </div>
 
                       {/* Assigned Company Administrators Block */}
-                      <div className="pt-3 border-t border-slate-100 space-y-2">
+                      <div className="pt-3 border-t border-[#F2E7EB] space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                             Administradores da Empresa ({admins.length})
@@ -861,7 +861,7 @@ export function SuperAdminCompaniesView({
                           <button
                             type="button"
                             onClick={() => openCreateAdminModal(comp.id)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6B122B] hover:text-[#881637] cursor-pointer"
                           >
                             <UserPlus className="w-3.5 h-3.5" />
                             <span>Adicionar Admin</span>
@@ -874,7 +874,7 @@ export function SuperAdminCompaniesView({
                             <button
                               type="button"
                               onClick={() => openCreateAdminModal(comp.id)}
-                              className="px-2.5 py-1 bg-[#0A1E36] hover:bg-[#102A49] text-white text-[11px] font-semibold rounded-md whitespace-nowrap cursor-pointer"
+                              className="px-2.5 py-1 bg-[#6B122B] hover:bg-[#881637] text-white text-[11px] font-semibold rounded-md whitespace-nowrap cursor-pointer"
                             >
                               Cadastrar
                             </button>
@@ -884,11 +884,11 @@ export function SuperAdminCompaniesView({
                             {admins.map((adm) => (
                               <div
                                 key={adm.id}
-                                className="bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                                className="bg-[#FAF7F8] border border-[#EADEE2] rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs"
                               >
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-slate-900 truncate">
+                                    <span className="font-semibold text-[#1F1216] truncate">
                                       {adm.name}
                                     </span>
                                     <span
@@ -911,7 +911,7 @@ export function SuperAdminCompaniesView({
                                   <button
                                     type="button"
                                     onClick={() => openEditAdminModal(adm)}
-                                    className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 rounded-md cursor-pointer"
+                                    className="p-1.5 text-slate-500 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer"
                                     title="Editar administrador"
                                     aria-label={`Editar administrador ${adm.name}`}
                                   >
@@ -934,7 +934,7 @@ export function SuperAdminCompaniesView({
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="pt-3 border-t border-[#F2E7EB] flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] text-slate-500 truncate">
                         Série <span className="font-mono font-semibold">{comp.invoiceSeries}</span>
                         {comp.bankName ? ` · ${comp.bankName.split('—')[0].trim()}` : ''}
@@ -946,7 +946,7 @@ export function SuperAdminCompaniesView({
                           setAdminCompanyFilter(comp.id);
                           setActiveTab('admins');
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0A1E36] hover:bg-[#102A49] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
                         <span>Gerir Administradores</span>
@@ -961,16 +961,16 @@ export function SuperAdminCompaniesView({
       ) : (
         /* COMPANY ADMINISTRATORS DIRECTORY TAB */
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="bg-white border border-[#EADEE2] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
               <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#6B122B]/60 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={adminSearch}
                   onChange={(e) => setAdminSearch(e.target.value)}
                   placeholder="Pesquisar administrador por nome, email, código ou empresa..."
-                  className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full pl-9 pr-3 py-2 border border-[#DFCFD5] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B] focus:border-[#6B122B]"
                 />
               </div>
 
@@ -978,7 +978,7 @@ export function SuperAdminCompaniesView({
                 value={adminCompanyFilter}
                 onChange={(e) => setAdminCompanyFilter(e.target.value)}
                 aria-label="Filtrar por empresa"
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="px-3 py-2 border border-[#DFCFD5] rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6B122B] focus:border-[#6B122B]"
               >
                 <option value="ALL">Todas as Empresas ({companies.length})</option>
                 {companies.map((c) => (
@@ -997,14 +997,14 @@ export function SuperAdminCompaniesView({
                 )
               }
               disabled={companies.length === 0}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-50 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#6B122B] hover:bg-[#881637] disabled:opacity-50 text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               <span>Cadastrar Administrador</span>
             </button>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden">
             {filteredAdmins.length === 0 ? (
               <div className="p-10 text-center space-y-2">
                 <UserCheck className="w-8 h-8 text-slate-300 mx-auto" />
@@ -1016,10 +1016,10 @@ export function SuperAdminCompaniesView({
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <div className="overflow-x-auto app-scroll">
+                <table className="w-full text-left border-collapse min-w-[680px]">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                       <th className="py-3 px-4">Administrador</th>
                       <th className="py-3 px-4">Empresa Atribuída</th>
                       <th className="py-3 px-4">Contactos</th>
@@ -1027,19 +1027,19 @@ export function SuperAdminCompaniesView({
                       <th className="py-3 px-4 text-right">Acções</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
+                  <tbody className="divide-y divide-[#F2E7EB] text-sm">
                     {filteredAdmins.map((adm) => {
                       const comp = companyById.get(adm.companyId);
                       return (
-                        <tr key={adm.id} className="hover:bg-slate-50/70 transition-colors">
+                        <tr key={adm.id} className="hover:bg-[#FDF2F5]/50 transition-colors">
                           <td className="py-3.5 px-4">
-                            <div className="font-semibold text-slate-900">{adm.name}</div>
+                            <div className="font-semibold text-[#1F1216]">{adm.name}</div>
                             <div className="text-xs text-slate-500 font-mono">
                               {adm.code} · Administrador da Empresa
                             </div>
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="font-medium text-slate-900">
+                            <div className="font-medium text-[#1F1216]">
                               {comp?.name || 'Empresa removida'}
                             </div>
                             {comp && (
@@ -1050,12 +1050,12 @@ export function SuperAdminCompaniesView({
                           </td>
                           <td className="py-3.5 px-4 text-xs text-slate-600 space-y-0.5">
                             <div className="flex items-center gap-1.5">
-                              <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <Mail className="w-3.5 h-3.5 text-[#6B122B]/60 shrink-0" />
                               <span>{adm.email}</span>
                             </div>
                             {adm.phone && (
                               <div className="flex items-center gap-1.5">
-                                <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <Phone className="w-3.5 h-3.5 text-[#6B122B]/60 shrink-0" />
                                 <span>{adm.phone}</span>
                               </div>
                             )}
@@ -1065,7 +1065,7 @@ export function SuperAdminCompaniesView({
                               className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-md ${
                                 adm.active
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                  : 'bg-[#FAF7F8] text-slate-600 border border-[#EADEE2]'
                               }`}
                             >
                               {adm.active ? 'Activo' : 'Inactivo'}
@@ -1076,7 +1076,7 @@ export function SuperAdminCompaniesView({
                               <button
                                 type="button"
                                 onClick={() => openEditAdminModal(adm)}
-                                className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                                className="p-2 text-slate-500 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                                 title="Editar administrador"
                               >
                                 <Edit3 className="w-4 h-4" />
@@ -1105,28 +1105,28 @@ export function SuperAdminCompaniesView({
       {/* Create / Edit Company Modal */}
       {companyModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
           onClick={() => setCompanyModalOpen(false)}
         >
           <div
-            className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto"
+            className="bg-white border border-[#EADEE2] rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 bg-[#0A1E36] text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-display font-bold text-lg">
+            <div className="px-4 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-display font-bold text-base sm:text-lg truncate">
                   {companyForm.id
                     ? 'Editar Empresa Cadastrada'
                     : 'Cadastrar Nova Empresa Angolana'}
                 </h3>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <p className="text-xs text-rose-100/80 mt-0.5 truncate">
                   Registo exclusivo do Super Administrador ({superAdminEmail || SUPER_ADMIN_EMAIL})
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCompanyModalOpen(false)}
-                className="p-1.5 text-slate-300 hover:text-white rounded-lg cursor-pointer"
+                className="p-2 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer shrink-0"
                 aria-label="Fechar janela"
               >
                 <X className="w-5 h-5" />
@@ -1135,7 +1135,7 @@ export function SuperAdminCompaniesView({
 
             <form
               onSubmit={handleSubmitCompany}
-              className="p-6 space-y-5 max-h-[80vh] overflow-y-auto app-scroll"
+              className="p-4 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto app-scroll"
             >
               {companyFormError && (
                 <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
@@ -1154,7 +1154,7 @@ export function SuperAdminCompaniesView({
                     value={companyForm.name}
                     onChange={(e) => setCompanyForm({ ...companyForm, name: e.target.value })}
                     placeholder="Ex.: Kwanza Comercial & Serviços, Lda"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1168,7 +1168,7 @@ export function SuperAdminCompaniesView({
                     value={companyForm.nif}
                     onChange={(e) => setCompanyForm({ ...companyForm, nif: e.target.value })}
                     placeholder="Ex.: 5417209481"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1184,7 +1184,7 @@ export function SuperAdminCompaniesView({
                         taxRegime: e.target.value as TaxRegime,
                       })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {TAX_REGIMES.map((tr) => (
                       <option key={tr.value} value={tr.value}>
@@ -1207,7 +1207,7 @@ export function SuperAdminCompaniesView({
                         municipality: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {ANGOLA_PROVINCES.map((p) => (
                       <option key={p} value={p}>
@@ -1228,7 +1228,7 @@ export function SuperAdminCompaniesView({
                       setCompanyForm({ ...companyForm, municipality: e.target.value })
                     }
                     placeholder="Ex.: Talatona"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1241,7 +1241,7 @@ export function SuperAdminCompaniesView({
                     value={companyForm.address}
                     onChange={(e) => setCompanyForm({ ...companyForm, address: e.target.value })}
                     placeholder="Rua, Bairro, Edifício"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1254,7 +1254,7 @@ export function SuperAdminCompaniesView({
                     value={companyForm.phone}
                     onChange={(e) => setCompanyForm({ ...companyForm, phone: e.target.value })}
                     placeholder="+244 923 000 000"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1267,7 +1267,7 @@ export function SuperAdminCompaniesView({
                     value={companyForm.email}
                     onChange={(e) => setCompanyForm({ ...companyForm, email: e.target.value })}
                     placeholder="facturacao@empresa.co.ao"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1278,7 +1278,7 @@ export function SuperAdminCompaniesView({
                   <select
                     value={companyForm.bankName}
                     onChange={(e) => setCompanyForm({ ...companyForm, bankName: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {ANGOLA_BANKS.map((bank) => (
                       <option key={bank} value={bank}>
@@ -1297,7 +1297,7 @@ export function SuperAdminCompaniesView({
                     value={companyForm.iban}
                     onChange={(e) => setCompanyForm({ ...companyForm, iban: e.target.value })}
                     placeholder="AO06 0040 0000 ..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1311,7 +1311,7 @@ export function SuperAdminCompaniesView({
                     onChange={(e) =>
                       setCompanyForm({ ...companyForm, invoiceSeries: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1326,16 +1326,16 @@ export function SuperAdminCompaniesView({
                       setCompanyForm({ ...companyForm, capitalSocial: e.target.value })
                     }
                     placeholder="Ex.: 5.000.000,00 Kz"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
               </div>
 
               {!companyForm.id && (
-                <div className="pt-4 border-t border-slate-200 space-y-3 bg-emerald-50/70 -mx-6 px-6 py-4">
+                <div className="pt-4 border-t border-[#EADEE2] space-y-3 bg-[#FDF2F5] -mx-4 sm:-mx-6 px-4 sm:px-6 py-4">
                   <div>
-                    <div className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-                      <UserCheck className="w-4 h-4 text-emerald-700" />
+                    <div className="text-xs font-semibold text-[#1F1216] flex items-center gap-1.5">
+                      <UserCheck className="w-4 h-4 text-[#6B122B] shrink-0" />
                       <span>Administrador da Empresa (Credenciais de Acesso Obrigatórias)</span>
                     </div>
                     <p className="text-[11px] text-slate-600 mt-0.5">
@@ -1356,7 +1356,7 @@ export function SuperAdminCompaniesView({
                           setCompanyForm({ ...companyForm, adminName: e.target.value })
                         }
                         placeholder="Ex.: António Manuel Pedro"
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                       />
                     </div>
 
@@ -1372,7 +1372,7 @@ export function SuperAdminCompaniesView({
                           setCompanyForm({ ...companyForm, adminEmail: e.target.value })
                         }
                         placeholder="admin@empresa.co.ao"
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                       />
                     </div>
 
@@ -1392,12 +1392,12 @@ export function SuperAdminCompaniesView({
                             setCompanyForm({ ...companyForm, adminPassword: e.target.value })
                           }
                           placeholder="Mínimo 6 caracteres"
-                          className="w-full pl-8 pr-9 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                          className="w-full pl-8 pr-9 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowCompanyAdminPass((v) => !v)}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#6B122B] cursor-pointer"
                           aria-label={showCompanyAdminPass ? 'Ocultar senha' : 'Mostrar senha'}
                         >
                           {showCompanyAdminPass ? (
@@ -1428,7 +1428,7 @@ export function SuperAdminCompaniesView({
                             })
                           }
                           placeholder="Repita a senha"
-                          className="w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                          className="w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                         />
                       </div>
                     </div>
@@ -1444,25 +1444,25 @@ export function SuperAdminCompaniesView({
                           setCompanyForm({ ...companyForm, adminPhone: e.target.value })
                         }
                         placeholder="+244 923 000 000"
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                       />
                     </div>
                   </div>
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#F2E7EB]">
                 <button
                   type="button"
                   onClick={() => setCompanyModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-[#FAF7F8] rounded-lg cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingCompany}
-                  className="px-5 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="px-5 py-2.5 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] disabled:opacity-60 rounded-lg cursor-pointer shadow-xs"
                 >
                   {savingCompany
                     ? 'A criar empresa e conta...'
@@ -1479,35 +1479,35 @@ export function SuperAdminCompaniesView({
       {/* Create / Edit Company Administrator Modal */}
       {adminModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
           onClick={() => setAdminModalOpen(false)}
         >
           <div
-            className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto"
+            className="bg-white border border-[#EADEE2] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 bg-[#0A1E36] text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-display font-bold text-lg">
+            <div className="px-4 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-display font-bold text-base sm:text-lg truncate">
                   {adminForm.id
                     ? 'Editar Administrador da Empresa'
                     : 'Cadastrar Administrador da Empresa'}
                 </h3>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <p className="text-xs text-rose-100/80 mt-0.5 truncate">
                   Perfil exclusivo: Administrador da Empresa (ADMIN)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAdminModalOpen(false)}
-                className="p-1.5 text-slate-300 hover:text-white rounded-lg cursor-pointer"
+                className="p-2 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer shrink-0"
                 aria-label="Fechar janela"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitAdmin} className="p-6 space-y-4">
+            <form onSubmit={handleSubmitAdmin} className="p-4 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
               {adminFormError && (
                 <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
                   {adminFormError}
@@ -1524,7 +1524,7 @@ export function SuperAdminCompaniesView({
                   onChange={(e) =>
                     setAdminForm({ ...adminForm, companyId: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                 >
                   {companies.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1545,7 +1545,7 @@ export function SuperAdminCompaniesView({
                     value={adminForm.name}
                     onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })}
                     placeholder="Ex.: António Manuel Pedro"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div>
@@ -1557,7 +1557,7 @@ export function SuperAdminCompaniesView({
                     value={adminForm.code}
                     onChange={(e) => setAdminForm({ ...adminForm, code: e.target.value })}
                     placeholder="ADM-01"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
               </div>
@@ -1573,7 +1573,7 @@ export function SuperAdminCompaniesView({
                   value={adminForm.email}
                   onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
                   placeholder="admin@empresa.co.ao"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                 />
               </div>
 
@@ -1586,7 +1586,7 @@ export function SuperAdminCompaniesView({
                   value={adminForm.phone}
                   onChange={(e) => setAdminForm({ ...adminForm, phone: e.target.value })}
                   placeholder="+244 923 000 000"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                 />
               </div>
 
@@ -1608,12 +1608,12 @@ export function SuperAdminCompaniesView({
                           setAdminForm({ ...adminForm, password: e.target.value })
                         }
                         placeholder="Mín. 6 caracteres"
-                        className="w-full pl-8 pr-9 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full pl-8 pr-9 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowAdminModalPass((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#6B122B] cursor-pointer"
                         aria-label={showAdminModalPass ? 'Ocultar senha' : 'Mostrar senha'}
                       >
                         {showAdminModalPass ? (
@@ -1640,13 +1640,13 @@ export function SuperAdminCompaniesView({
                           setAdminForm({ ...adminForm, passwordConfirm: e.target.value })
                         }
                         placeholder="Repita a senha"
-                        className="w-full pl-8 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        className="w-full pl-8 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                       />
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-600">
+                <div className="p-3 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg text-[11px] text-slate-600">
                   Para redefinir a senha deste administrador, utilize a opção <strong>Recuperar Palavra-passe</strong> no ecrã de login.
                 </div>
               )}
@@ -1656,23 +1656,23 @@ export function SuperAdminCompaniesView({
                   type="checkbox"
                   checked={adminForm.active}
                   onChange={(e) => setAdminForm({ ...adminForm, active: e.target.checked })}
-                  className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                  className="w-4 h-4 rounded border-slate-300 accent-[#6B122B] text-[#6B122B] focus:ring-[#6B122B]"
                 />
                 <span>Administrador activo</span>
               </label>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-[#F2E7EB]">
                 <button
                   type="button"
                   onClick={() => setAdminModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-[#FAF7F8] rounded-lg cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingAdmin}
-                  className="px-5 py-2 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="px-5 py-2.5 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] disabled:opacity-60 rounded-lg cursor-pointer shadow-xs"
                 >
                   {savingAdmin
                     ? 'A guardar...'
@@ -1689,42 +1689,42 @@ export function SuperAdminCompaniesView({
       {/* Supabase Cloud Sync & SQL RLS Modal */}
       {cloudModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
           onClick={() => setCloudModalOpen(false)}
         >
           <div
-            className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto"
+            className="bg-white border border-[#EADEE2] rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 bg-[#0A1E36] text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-display font-bold text-base">
+            <div className="px-4 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-display font-bold text-base truncate">
                   Sincronização Supabase &amp; Script SQL (RLS)
                 </h3>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <p className="text-xs text-rose-100/80 mt-0.5 truncate">
                   Protecção de dados e isolamento de permissões na base de dados
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCloudModalOpen(false)}
-                className="p-1.5 text-slate-300 hover:text-white rounded-lg cursor-pointer"
+                className="p-2 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer shrink-0"
                 aria-label="Fechar"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto app-scroll">
+            <div className="p-4 sm:p-6 space-y-4 max-h-[78vh] overflow-y-auto app-scroll">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-slate-800">Estado da Ligação:</span>
+                <span className="font-semibold text-[#1F1216]">Estado da Ligação:</span>
                 <span
                   className={`px-2.5 py-1 rounded-md font-semibold ${
                     cloudSyncStatus === 'synced'
                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                       : cloudSyncStatus === 'error'
                       ? 'bg-red-50 text-red-700 border border-red-200'
-                      : 'bg-slate-100 text-slate-700 border border-slate-200'
+                      : 'bg-[#FAF7F8] text-slate-700 border border-[#EADEE2]'
                   }`}
                 >
                   {cloudSyncStatus === 'synced'
@@ -1765,7 +1765,7 @@ export function SuperAdminCompaniesView({
                       setCloudBusy(false);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#6B122B] hover:bg-[#881637] disabled:opacity-60 rounded-lg cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${cloudBusy ? 'animate-spin' : ''}`} />
                   <span>Sincronizar Agora</span>
@@ -1784,15 +1784,15 @@ export function SuperAdminCompaniesView({
                       setCloudBusy(false);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] disabled:opacity-60 rounded-lg cursor-pointer"
                 >
                   <Cloud className="w-3.5 h-3.5" />
                   <span>Guardar na Nuvem</span>
                 </button>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 space-y-2.5">
-                <div className="text-xs font-semibold text-slate-900">
+              <div className="pt-3 border-t border-[#EADEE2] space-y-2.5">
+                <div className="text-xs font-semibold text-[#1F1216]">
                   Script SQL Actualizado (Row Level Security — Super Admin Isolado)
                 </div>
                 <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -1811,11 +1811,11 @@ export function SuperAdminCompaniesView({
                         setShowSqlPreview(true);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A1E36] hover:bg-[#102A49] rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#4A0B1D] hover:bg-[#6B122B] rounded-lg cursor-pointer"
                   >
                     {sqlCopied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <Check className="w-3.5 h-3.5 text-emerald-300" />
                         <span>SQL Copiado!</span>
                       </>
                     ) : (
@@ -1835,7 +1835,7 @@ export function SuperAdminCompaniesView({
                         'text/sql'
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Descarregar .sql</span>
@@ -1844,14 +1844,14 @@ export function SuperAdminCompaniesView({
                   <button
                     type="button"
                     onClick={() => setShowSqlPreview((prev) => !prev)}
-                    className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                    className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-lg cursor-pointer"
                   >
                     {showSqlPreview ? 'Ocultar SQL' : 'Ver SQL'}
                   </button>
                 </div>
 
                 {showSqlPreview && (
-                  <pre className="max-h-64 overflow-auto rounded-lg bg-slate-950 text-slate-100 p-4 text-[11px] font-mono leading-relaxed">
+                  <pre className="max-h-64 overflow-auto rounded-lg bg-[#2A0510] text-rose-50 p-4 text-[11px] font-mono leading-relaxed">
                     {supabaseSchemaSql}
                   </pre>
                 )}
@@ -1864,25 +1864,25 @@ export function SuperAdminCompaniesView({
       {/* Delete Company Confirmation Modal */}
       {deleteCompanyTarget && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={() => setDeleteCompanyTarget(null)}
         >
           <div
-            className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+            className="bg-white border border-[#EADEE2] rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-display font-bold text-base text-slate-900">
+            <h3 className="font-display font-bold text-base text-[#1F1216]">
               Eliminar Empresa?
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
               Tem a certeza que pretende remover <strong>{deleteCompanyTarget.name}</strong> (NIF{' '}
               <span className="font-mono">{deleteCompanyTarget.nif}</span>) e os administradores associados?
             </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setDeleteCompanyTarget(null)}
-                className="px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-[#FAF7F8] rounded-lg cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1901,25 +1901,25 @@ export function SuperAdminCompaniesView({
       {/* Delete Admin Confirmation Modal */}
       {deleteAdminTarget && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={() => setDeleteAdminTarget(null)}
         >
           <div
-            className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+            className="bg-white border border-[#EADEE2] rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-display font-bold text-base text-slate-900">
+            <h3 className="font-display font-bold text-base text-[#1F1216]">
               Remover Administrador?
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
               Tem a certeza que pretende remover <strong>{deleteAdminTarget.name}</strong> (
               {deleteAdminTarget.email}) da lista de administradores?
             </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setDeleteAdminTarget(null)}
-                className="px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-[#FAF7F8] rounded-lg cursor-pointer"
               >
                 Cancelar
               </button>

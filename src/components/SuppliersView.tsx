@@ -109,31 +109,31 @@ export function SuppliersView({
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Pesquisar fornecedor por nome, NIF ou categoria..."
-            className="w-full sm:w-80 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            className="w-full sm:w-80 pl-9 pr-3 py-2 bg-white border border-[#EADEE2] rounded-lg text-sm text-[#1F1216] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
           />
         </div>
 
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Cadastrar Fornecedor</span>
         </button>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
         {filtered.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <p className="text-sm font-medium text-slate-900">
+            <p className="text-sm font-medium text-[#1F1216]">
               Nenhum fornecedor cadastrado.
             </p>
             <p className="text-xs text-slate-500 mt-1">
@@ -142,7 +142,7 @@ export function SuppliersView({
             <button
               type="button"
               onClick={openCreate}
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg shadow-xs cursor-pointer transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Novo Fornecedor</span>
@@ -151,12 +151,12 @@ export function SuppliersView({
         ) : (
           <>
             {/* Mobile Card List */}
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-[#F2E7EB] md:hidden">
               {filtered.map((sup) => (
-                <div key={sup.id} className="p-4 space-y-2">
+                <div key={sup.id} className="p-4 space-y-2 hover:bg-[#FDF2F5]/35 transition-colors">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-semibold text-sm text-slate-900">{sup.name}</div>
+                      <div className="font-semibold text-sm text-[#1F1216] truncate">{sup.name}</div>
                       <div className="text-xs text-slate-500 font-mono">
                         NIF {sup.nif} · {sup.category}
                       </div>
@@ -165,14 +165,16 @@ export function SuppliersView({
                       <button
                         type="button"
                         onClick={() => openEdit(sup)}
-                        className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                        className="p-2 text-[#6B122B] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
+                        title="Editar fornecedor"
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onDeleteSupplier(sup.id)}
-                        className="p-2 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+                        className="p-2 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
+                        title="Remover fornecedor"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -192,10 +194,10 @@ export function SuppliersView({
             </div>
 
             {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto app-scroll">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                  <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-semibold text-[#4A0B1D]/80">
                     <th className="py-3 px-4 whitespace-nowrap">Fornecedor</th>
                     <th className="py-3 px-4 whitespace-nowrap">NIF</th>
                     <th className="py-3 px-4 whitespace-nowrap">Categoria</th>
@@ -204,11 +206,11 @@ export function SuppliersView({
                     <th className="py-3 px-4 text-right whitespace-nowrap">Acções</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-[#F2E7EB] text-sm">
                   {filtered.map((sup) => (
-                    <tr key={sup.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={sup.id} className="hover:bg-[#FDF2F5]/45 transition-colors">
                       <td className="py-3 px-4 min-w-[200px]">
-                        <div className="font-medium text-slate-900">{sup.name}</div>
+                        <div className="font-medium text-[#1F1216]">{sup.name}</div>
                         <div className="text-xs text-slate-500 truncate max-w-[240px]">
                           {sup.province} · {sup.address}
                         </div>
@@ -220,7 +222,7 @@ export function SuppliersView({
                         {sup.category}
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-600">
-                        <div className="font-medium text-slate-800">
+                        <div className="font-medium text-[#1F1216]">
                           {sup.contactPerson || '—'}
                         </div>
                         <div>{sup.phone || sup.email || '—'}</div>
@@ -236,7 +238,7 @@ export function SuppliersView({
                           <button
                             type="button"
                             onClick={() => openEdit(sup)}
-                            className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                            className="p-1.5 text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
                             title="Editar fornecedor"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -244,7 +246,7 @@ export function SuppliersView({
                           <button
                             type="button"
                             onClick={() => onDeleteSupplier(sup.id)}
-                            className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer transition-colors"
                             title="Remover fornecedor"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -262,22 +264,22 @@ export function SuppliersView({
 
       {/* Add/Edit Supplier Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full overflow-hidden my-auto">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base sm:text-lg text-white">
                 {form.id ? 'Editar Fornecedor' : 'Cadastrar Fornecedor'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
               {error && (
                 <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
                   {error}
@@ -295,7 +297,7 @@ export function SuppliersView({
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     placeholder="Ex.: AngoTech Distribuição Informática, Lda"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -309,7 +311,7 @@ export function SuppliersView({
                     value={form.nif}
                     onChange={(e) => setForm({ ...form, nif: e.target.value })}
                     placeholder="5419082311"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -320,7 +322,7 @@ export function SuppliersView({
                   <select
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {SUPPLIER_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -338,7 +340,7 @@ export function SuppliersView({
                     type="text"
                     value={form.contactPerson}
                     onChange={(e) => setForm({ ...form, contactPerson: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -351,7 +353,7 @@ export function SuppliersView({
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     placeholder="+244 923 000 000"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -363,7 +365,7 @@ export function SuppliersView({
                     type="email"
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -374,7 +376,7 @@ export function SuppliersView({
                   <select
                     value={form.province}
                     onChange={(e) => setForm({ ...form, province: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {ANGOLA_PROVINCES.map((p) => (
                       <option key={p} value={p}>
@@ -392,7 +394,7 @@ export function SuppliersView({
                     type="text"
                     value={form.address}
                     onChange={(e) => setForm({ ...form, address: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -403,7 +405,7 @@ export function SuppliersView({
                   <select
                     value={form.bankName}
                     onChange={(e) => setForm({ ...form, bankName: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {ANGOLA_BANKS.map((b) => (
                       <option key={b} value={b}>
@@ -422,22 +424,22 @@ export function SuppliersView({
                     value={form.iban}
                     onChange={(e) => setForm({ ...form, iban: e.target.value })}
                     placeholder="AO06 0040 ..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#F2E7EB]">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
                   {form.id ? 'Guardar Fornecedor' : 'Cadastrar Fornecedor'}
                 </button>

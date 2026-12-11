@@ -32,17 +32,17 @@ export function ReceiptPreviewModal({
       : '2.ª Via em conformidade com a original';
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/70 flex flex-col overflow-y-auto print-only-container">
+    <div className="fixed inset-0 z-50 bg-[#1F1216]/75 flex flex-col overflow-y-auto print-only-container">
       {/* Top Toolbar */}
-      <div className="sticky top-0 z-20 bg-[#0A1E36] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 no-print">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="sticky top-0 z-20 bg-[#4A0B1D] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 no-print">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <span className="font-mono text-sm font-semibold">{receipt.fullNumber}</span>
-          <div className="flex items-center gap-1 p-0.5 bg-slate-800 rounded-lg">
+          <div className="flex items-center gap-1 p-0.5 bg-[#380715] rounded-lg">
             <button
               type="button"
               onClick={() => setFormatMode('A4')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                formatMode === 'A4' ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'
+                formatMode === 'A4' ? 'bg-white text-[#6B122B]' : 'text-rose-100/80 hover:text-white'
               }`}
             >
               Formato A4
@@ -52,15 +52,15 @@ export function ReceiptPreviewModal({
               onClick={() => setFormatMode('POS80')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                 formatMode === 'POS80'
-                  ? 'bg-white text-slate-900'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-white text-[#6B122B]'
+                  : 'text-rose-100/80 hover:text-white'
               }`}
             >
               Talão 80mm
             </button>
           </div>
 
-          <div className="flex items-center gap-1 p-0.5 bg-slate-800 rounded-lg">
+          <div className="flex items-center gap-1 p-0.5 bg-[#380715] rounded-lg">
             {(
               [
                 { id: 'ORIGINAL', label: 'Original' },
@@ -73,7 +73,7 @@ export function ReceiptPreviewModal({
                 type="button"
                 onClick={() => setCopyMode(opt.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  copyMode === opt.id ? 'bg-slate-600 text-white' : 'text-slate-300 hover:text-white'
+                  copyMode === opt.id ? 'bg-[#6B122B] text-white' : 'text-rose-100/80 hover:text-white'
                 }`}
               >
                 {opt.label}
@@ -86,7 +86,7 @@ export function ReceiptPreviewModal({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-white hover:bg-[#FDF2F5] text-[#6B122B] text-xs font-semibold rounded-lg cursor-pointer shadow-xs"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Imprimir / PDF</span>
@@ -94,7 +94,7 @@ export function ReceiptPreviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg cursor-pointer"
+            className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer"
             aria-label="Fechar pré-visualização do recibo"
           >
             <X className="w-5 h-5" />
@@ -141,8 +141,8 @@ export function ReceiptPreviewModal({
                   <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     Documento de Quitação
                   </div>
-                  <div className="font-display text-2xl font-bold text-slate-900">Recibo</div>
-                  <div className="font-mono text-base font-semibold text-emerald-700">
+                  <div className="font-display text-2xl font-bold text-[#4A0B1D]">Recibo</div>
+                  <div className="font-mono text-base font-semibold text-[#6B122B]">
                     {receipt.fullNumber}
                   </div>
                   <div className="text-xs text-slate-600 pt-1">
@@ -187,7 +187,7 @@ export function ReceiptPreviewModal({
               <div>
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b-2 border-slate-900 text-[11px] font-semibold text-slate-700 uppercase">
+                    <tr className="border-b-2 border-[#6B122B] text-[11px] font-semibold text-[#4A0B1D] uppercase">
                       <th className="py-2 pr-3">Documento Liquidado</th>
                       <th className="py-2 px-3">Descrição</th>
                       <th className="py-2 pl-3 text-right">Valor Recebido (Kz)</th>
@@ -195,13 +195,13 @@ export function ReceiptPreviewModal({
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     <tr>
-                      <td className="py-3 pr-3 font-mono font-semibold text-emerald-700">
+                      <td className="py-3 pr-3 font-mono font-semibold text-[#6B122B]">
                         {receipt.invoiceFullNumber}
                       </td>
                       <td className="py-3 px-3 text-slate-700">
                         Liquidação total ou parcial referente ao documento {receipt.invoiceFullNumber}
                       </td>
-                      <td className="py-3 pl-3 text-right font-mono font-bold text-slate-900 tabular-nums">
+                      <td className="py-3 pl-3 text-right font-mono font-bold text-[#1F1216] tabular-nums">
                         {formatKz(receipt.amount)}
                       </td>
                     </tr>
@@ -210,10 +210,10 @@ export function ReceiptPreviewModal({
               </div>
 
               {/* Amount Summary & In Words */}
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
-                <div className="flex items-center justify-between text-sm font-bold text-slate-900">
+              <div className="p-4 bg-[#FDF2F5] border border-[#E8C5D0] rounded-lg space-y-2">
+                <div className="flex items-center justify-between text-sm font-bold text-[#4A0B1D]">
                   <span>Total Recebido</span>
-                  <span className="font-mono text-lg tabular-nums">{formatKz(receipt.amount)}</span>
+                  <span className="font-mono text-lg text-[#6B122B] tabular-nums">{formatKz(receipt.amount)}</span>
                 </div>
                 <div className="text-xs text-slate-700 border-t border-slate-200 pt-2">
                   <span className="font-semibold">Importância por extenso: </span>

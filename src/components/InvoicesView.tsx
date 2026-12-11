@@ -152,8 +152,8 @@ export function InvoicesView({
   return (
     <div className="space-y-5">
       {/* Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg overflow-x-auto">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+        <div className="flex items-center gap-1 p-1 bg-white border border-[#EADEE2] rounded-xl overflow-x-auto app-scroll shadow-2xs">
           {(
             [
               { id: 'ALL', label: 'Todos' },
@@ -169,10 +169,10 @@ export function InvoicesView({
               key={tab.id}
               type="button"
               onClick={() => setTypeFilter(tab.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 typeFilter === tab.id
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#6B122B] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
               }`}
             >
               {tab.label}
@@ -180,15 +180,15 @@ export function InvoicesView({
           ))}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div className="relative">
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+          <div className="relative flex-1 sm:flex-initial">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Pesquisar n.º, cliente, NIF..."
-              className="w-full sm:w-56 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full sm:w-56 pl-9 pr-3 py-2 bg-white border border-[#EADEE2] rounded-lg text-sm text-[#1F1216] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -196,7 +196,7 @@ export function InvoicesView({
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
             aria-label="Filtrar por estado"
-            className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
+            className="px-3 py-2 bg-white border border-[#EADEE2] rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#6B122B] cursor-pointer"
           >
             <option value="ALL">Todos os estados</option>
             <option value="EMITIDA">Emitida</option>
@@ -210,9 +210,9 @@ export function InvoicesView({
           <button
             type="button"
             onClick={() => setCashCloseOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] text-[#4A0B1D] text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <ClipboardCheck className="w-4 h-4 text-emerald-700" />
+            <ClipboardCheck className="w-4 h-4 text-[#6B122B]" />
             <span>Fecho de Caixa</span>
           </button>
 
@@ -226,10 +226,10 @@ export function InvoicesView({
                   invoices: filtered,
                 })
               }
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] disabled:opacity-50 text-[#4A0B1D] text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
               title="Exportar lista de vendas filtrada em PDF"
             >
-              <FileDown className="w-4 h-4 text-[#0A1E36]" />
+              <FileDown className="w-4 h-4 text-[#6B122B]" />
               <span>Exportar PDF</span>
             </button>
           )}
@@ -237,10 +237,10 @@ export function InvoicesView({
       </div>
 
       {/* Invoices List */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
         {filtered.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <p className="text-sm font-medium text-slate-900">
+            <p className="text-sm font-medium text-[#1F1216]">
               Nenhum documento encontrado com os critérios actuais.
             </p>
             <p className="text-xs text-slate-500 mt-1">
@@ -249,7 +249,7 @@ export function InvoicesView({
             <button
               type="button"
               onClick={() => onCreateInvoice(typeFilter === 'ALL' ? 'FT' : typeFilter)}
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer shadow-xs"
             >
               <Plus className="w-4 h-4" />
               <span>Emitir Documento</span>
@@ -258,7 +258,7 @@ export function InvoicesView({
         ) : (
           <>
             {/* Mobile Card List */}
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-[#F2E7EB] md:hidden">
               {filtered.map((inv) => {
                 const canPay =
                   inv.docType === 'FT' &&
@@ -275,11 +275,11 @@ export function InvoicesView({
                         <button
                           type="button"
                           onClick={() => onPreviewInvoice(inv)}
-                          className="font-mono text-xs font-semibold text-emerald-700 cursor-pointer"
+                          className="font-mono text-xs font-semibold text-[#6B122B] cursor-pointer"
                         >
                           {inv.fullNumber}
                         </button>
-                        <div className="font-medium text-sm text-slate-900 truncate">
+                        <div className="font-medium text-sm text-[#1F1216] truncate">
                           {inv.clientSnapshot.name}
                         </div>
                         <div className="text-xs text-slate-500 font-mono">
@@ -287,7 +287,7 @@ export function InvoicesView({
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                        <div className="font-mono text-sm font-bold text-[#1F1216] tabular-nums">
                           {formatKz(inv.totalPayable)}
                         </div>
                         <div className="mt-1">
@@ -307,14 +307,14 @@ export function InvoicesView({
                             <button
                               type="button"
                               onClick={() => onConvertProforma(inv, 'FT')}
-                              className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
+                              className="px-2.5 py-1.5 text-xs font-medium text-[#6B122B] bg-[#FDF2F5] rounded-lg cursor-pointer"
                             >
                               Converter FT
                             </button>
                             <button
                               type="button"
                               onClick={() => onConvertProforma(inv, 'FR')}
-                              className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
+                              className="px-2.5 py-1.5 text-xs font-medium text-[#6B122B] bg-[#FDF2F5] rounded-lg cursor-pointer"
                             >
                               Converter FR
                             </button>
@@ -324,7 +324,7 @@ export function InvoicesView({
                           <button
                             type="button"
                             onClick={() => onFinalizeDraft(inv.id)}
-                            className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
+                            className="px-2.5 py-1.5 text-xs font-medium text-[#6B122B] bg-[#FDF2F5] rounded-lg cursor-pointer"
                           >
                             Emitir
                           </button>
@@ -333,7 +333,7 @@ export function InvoicesView({
                           <button
                             type="button"
                             onClick={() => onIssueReceipt(inv)}
-                            className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
+                            className="px-2.5 py-1.5 text-xs font-medium text-[#6B122B] bg-[#FDF2F5] rounded-lg cursor-pointer"
                           >
                             Recibo
                           </button>
@@ -342,7 +342,7 @@ export function InvoicesView({
                           <button
                             type="button"
                             onClick={() => onCreateCreditNote(inv)}
-                            className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
+                            className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg cursor-pointer"
                           >
                             NC
                           </button>
@@ -350,7 +350,7 @@ export function InvoicesView({
                         <button
                           type="button"
                           onClick={() => onPreviewInvoice(inv)}
-                          className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
+                          className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg cursor-pointer"
                         >
                           Ver A4
                         </button>
@@ -362,10 +362,10 @@ export function InvoicesView({
             </div>
 
             {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto app-scroll">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                  <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-medium text-slate-500">
                     <th className="py-3 px-4 whitespace-nowrap">Documento</th>
                     <th className="py-3 px-4 whitespace-nowrap">Tipo</th>
                     <th className="py-3 px-4 whitespace-nowrap">Cliente / NIF</th>
@@ -376,7 +376,7 @@ export function InvoicesView({
                     <th className="py-3 px-4 text-right whitespace-nowrap">Acções</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-[#F2E7EB] text-sm">
                   {filtered.map((inv) => {
                     const canPay =
                       inv.docType === 'FT' &&
@@ -388,12 +388,12 @@ export function InvoicesView({
                     const canCancel = inv.status !== 'ANULADA';
 
                     return (
-                      <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
+                      <tr key={inv.id} className="hover:bg-[#FDF2F5]/45 transition-colors">
                         <td className="py-3 px-4 whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => onPreviewInvoice(inv)}
-                            className="font-mono text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
+                            className="font-mono text-xs font-semibold text-[#6B122B] hover:underline cursor-pointer"
                           >
                             {inv.fullNumber}
                           </button>
@@ -445,7 +445,7 @@ export function InvoicesView({
                               <button
                                 type="button"
                                 onClick={() => onConvertProforma(inv, 'FT')}
-                                className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
+                                className="p-1.5 text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
                                 title="Converter Pró-Forma em Fatura (FT)"
                               >
                                 <ArrowRightLeft className="w-4 h-4" />
@@ -455,7 +455,7 @@ export function InvoicesView({
                               <button
                                 type="button"
                                 onClick={() => onFinalizeDraft(inv.id)}
-                                className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
+                                className="p-1.5 text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
                                 title="Finalizar e Emitir Documento"
                               >
                                 <CheckCircle className="w-4 h-4" />
@@ -465,7 +465,7 @@ export function InvoicesView({
                               <button
                                 type="button"
                                 onClick={() => onIssueReceipt(inv)}
-                                className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
+                                className="p-1.5 text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
                                 title="Emitir Recibo de Pagamento"
                               >
                                 <ReceiptIcon className="w-4 h-4" />
@@ -513,9 +513,9 @@ export function InvoicesView({
 
       {/* Cancel Modal */}
       {cancelTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4">
-            <h3 className="font-display font-semibold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+            <h3 className="font-display font-semibold text-lg text-[#1F1216]">
               Anular {cancelTarget.fullNumber}
             </h3>
             <p className="text-sm text-slate-600">
@@ -531,17 +531,17 @@ export function InvoicesView({
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
                 placeholder="Ex.: Erro na identificação do NIF ou duplicação"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => {
                   setCancelTarget(null);
                   setCancelReason('');
                 }}
-                className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-[#FAF7F8] rounded-lg cursor-pointer"
               >
                 Voltar
               </button>
@@ -558,28 +558,28 @@ export function InvoicesView({
       )}
       {/* Daily Cash Closing (Fecho de Caixa) Modal */}
       {cashCloseOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-4 overflow-y-auto print-only-container">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-xl w-full overflow-hidden my-auto print-only-container">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-              <div>
-                <h3 className="font-display font-bold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/60 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto print-only-container">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-xl w-full overflow-hidden my-auto shadow-2xl print-only-container">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-display font-bold text-base sm:text-lg truncate">
                   Fecho de Caixa Diário
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-rose-100/80 truncate">
                   {companyName || 'BA FACTURA'} · Apuramento de recebimentos por meio de pagamento
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCashCloseOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md no-print cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md no-print cursor-pointer shrink-0"
                 aria-label="Fechar fecho de caixa"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-4 sm:p-6 space-y-5 max-h-[75vh] overflow-y-auto app-scroll">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
@@ -589,34 +589,34 @@ export function InvoicesView({
                     type="date"
                     value={cashCloseDate}
                     onChange={(e) => setCashCloseDate(e.target.value)}
-                    className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div className="text-right">
                   <div className="text-xs text-slate-500">Total Entradas em Caixa / Bancos</div>
-                  <div className="font-mono text-xl font-bold text-emerald-700 tabular-nums">
+                  <div className="font-mono text-xl font-bold text-[#6B122B] tabular-nums">
                     {formatKz(dailyClosing.totalCollected)}
                   </div>
                 </div>
               </div>
 
-              <div className="border border-slate-200 rounded-lg overflow-hidden">
-                <table className="w-full text-left border-collapse text-sm">
+              <div className="border border-[#EADEE2] rounded-xl overflow-x-auto app-scroll">
+                <table className="w-full text-left border-collapse text-sm min-w-[340px]">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
+                    <tr className="bg-[#FAF7F8] border-b border-[#EADEE2] text-xs font-medium text-slate-500">
                       <th className="py-2.5 px-4">Meio de Pagamento</th>
                       <th className="py-2.5 px-3 text-right">Operações</th>
                       <th className="py-2.5 px-4 text-right">Total Recebido</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#F2E7EB]">
                     {dailyClosing.byMethod.map((row) => (
                       <tr key={row.value}>
                         <td className="py-2.5 px-4 text-slate-800 font-medium">{row.label}</td>
                         <td className="py-2.5 px-3 text-right font-mono text-xs text-slate-500 tabular-nums">
                           {row.count}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                        <td className="py-2.5 px-4 text-right font-mono font-semibold text-[#1F1216] tabular-nums">
                           {formatKz(row.total)}
                         </td>
                       </tr>
@@ -626,19 +626,19 @@ export function InvoicesView({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                <div className="p-3 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg">
                   <div className="text-slate-500">Fatura-Recibo (FR) + Recibos (RC)</div>
-                  <div className="font-mono font-semibold text-slate-900 mt-1">
+                  <div className="font-mono font-semibold text-[#1F1216] mt-1">
                     {dailyClosing.frCount} FR · {dailyClosing.rcCount} RC
                   </div>
                 </div>
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                <div className="p-3 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg">
                   <div className="text-slate-500">Facturação a Crédito (FT)</div>
-                  <div className="font-mono font-semibold text-slate-900 mt-1 tabular-nums">
+                  <div className="font-mono font-semibold text-[#1F1216] mt-1 tabular-nums">
                     {formatKz(dailyClosing.totalCreditSales)} ({dailyClosing.ftCount})
                   </div>
                 </div>
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                <div className="p-3 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg">
                   <div className="text-slate-500">Notas de Crédito (NC)</div>
                   <div className="font-mono font-semibold text-red-700 mt-1 tabular-nums">
                     {formatKz(dailyClosing.totalCreditNotes)}
@@ -647,18 +647,18 @@ export function InvoicesView({
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 no-print">
+            <div className="px-4 sm:px-6 py-4 bg-[#FAF7F8] border-t border-[#EADEE2] flex flex-wrap items-center justify-between gap-3 no-print">
               <button
                 type="button"
                 onClick={() => setCashCloseOpen(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200/70 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-[#F2E7EB] rounded-lg cursor-pointer"
               >
                 Fechar
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg cursor-pointer shadow-xs"
               >
                 <Printer className="w-4 h-4" />
                 <span>Imprimir Folha de Fecho</span>

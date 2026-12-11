@@ -500,7 +500,7 @@ export function FinanceView({
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-slate-900">
+          <h2 className="font-display text-xl font-bold text-[#1F1216]">
             Gestão Financeira e Tesouraria
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -512,7 +512,7 @@ export function FinanceView({
           <button
             type="button"
             onClick={() => openNewTxModal('RECEITA', 'PAGO')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] text-[#4A0B1D] text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ArrowDownLeft className="w-4 h-4 text-emerald-700" />
             <span>Registar Receita</span>
@@ -520,7 +520,7 @@ export function FinanceView({
           <button
             type="button"
             onClick={() => openNewTxModal('DESPESA', 'PAGO')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Nova Despesa / Pagamento</span>
@@ -530,9 +530,9 @@ export function FinanceView({
 
       {/* 4-Column Financial KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 shadow-2xs">
           <div className="text-xs font-medium text-slate-500">Saldo em Tesouraria</div>
-          <div className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+          <div className="mt-2 font-mono text-2xl font-semibold text-[#4A0B1D] tabular-nums">
             {formatKz(summary.treasuryTotal)}
           </div>
           <div className="mt-2 text-xs text-slate-500 tabular-nums">
@@ -543,7 +543,7 @@ export function FinanceView({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 shadow-2xs">
           <div className="text-xs font-medium text-slate-500">Entradas / Receitas Pagas</div>
           <div className="mt-2 font-mono text-2xl font-semibold text-emerald-700 tabular-nums">
             {formatKz(summary.paidRevenue)}
@@ -553,7 +553,7 @@ export function FinanceView({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 shadow-2xs">
           <div className="text-xs font-medium text-slate-500">Saídas / Despesas Pagas</div>
           <div className="mt-2 font-mono text-2xl font-semibold text-red-700 tabular-nums">
             {formatKz(summary.paidExpense)}
@@ -563,11 +563,11 @@ export function FinanceView({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 shadow-2xs">
           <div className="text-xs font-medium text-slate-500">Resultado Líquido de Caixa</div>
           <div
             className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${
-              summary.netResult >= 0 ? 'text-slate-900' : 'text-red-700'
+              summary.netResult >= 0 ? 'text-[#1F1216]' : 'text-red-700'
             }`}
           >
             {formatKz(summary.netResult)}
@@ -579,14 +579,14 @@ export function FinanceView({
       </div>
 
       {/* Sub-navigation Tabs */}
-      <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto w-fit max-w-full">
+      <div className="flex items-center gap-1 p-1 bg-white border border-[#EADEE2] rounded-xl overflow-x-auto app-scroll shadow-2xs w-fit max-w-full">
         <button
           type="button"
           onClick={() => setTab('ledger')}
-          className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             tab === 'ledger'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-[#6B122B] text-white shadow-xs'
+              : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
           }`}
         >
           Fluxo de Caixa ({transactions.length})
@@ -594,10 +594,10 @@ export function FinanceView({
         <button
           type="button"
           onClick={() => setTab('receivables_payables')}
-          className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             tab === 'receivables_payables'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-[#6B122B] text-white shadow-xs'
+              : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
           }`}
         >
           Contas a Receber & Pagar ({openReceivableInvoices.length + pendingPayables.length})
@@ -605,10 +605,10 @@ export function FinanceView({
         <button
           type="button"
           onClick={() => setTab('accounts')}
-          className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             tab === 'accounts'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-[#6B122B] text-white shadow-xs'
+              : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
           }`}
         >
           Caixas, Bancos & TPA ({accounts.length})
@@ -616,10 +616,10 @@ export function FinanceView({
         <button
           type="button"
           onClick={() => setTab('dre')}
-          className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             tab === 'dre'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-[#6B122B] text-white shadow-xs'
+              : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
           }`}
         >
           DRE & Categorias
@@ -630,7 +630,7 @@ export function FinanceView({
       {tab === 'ledger' && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
+            <div className="flex items-center gap-1 p-1 bg-white border border-[#EADEE2] rounded-xl overflow-x-auto app-scroll shadow-2xs w-fit max-w-full">
               {(
                 [
                   { id: 'ALL', label: 'Todos' },
@@ -643,10 +643,10 @@ export function FinanceView({
                   key={f.id}
                   type="button"
                   onClick={() => setTypeFilter(f.id)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     typeFilter === f.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#6B122B] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
                   }`}
                 >
                   {f.label}
@@ -654,22 +654,22 @@ export function FinanceView({
               ))}
             </div>
 
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Pesquisar descrição, entidade, conta ou referência..."
-                className="w-full sm:w-80 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full sm:w-80 pl-9 pr-3 py-2 bg-white border border-[#EADEE2] rounded-lg text-sm text-[#1F1216] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
             {filteredTransactions.length === 0 ? (
               <div className="px-6 py-12 text-center">
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm font-medium text-[#1F1216]">
                   Nenhum movimento financeiro encontrado.
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
@@ -678,7 +678,7 @@ export function FinanceView({
                 <button
                   type="button"
                   onClick={() => openNewTxModal('DESPESA', 'PAGO')}
-                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Registar Lançamento</span>
@@ -687,18 +687,18 @@ export function FinanceView({
             ) : (
               <>
                 {/* Mobile Card List */}
-                <div className="divide-y divide-slate-100 md:hidden">
+                <div className="divide-y divide-[#F2E7EB] md:hidden">
                   {filteredTransactions.map((tx) => {
                     const isInflow = tx.type === 'RECEITA';
                     const isPaid = tx.status === 'PAGO';
                     return (
-                      <div key={tx.id} className="p-4 space-y-2">
+                      <div key={tx.id} className="p-4 space-y-2 hover:bg-[#FDF2F5]/35 transition-colors">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="font-medium text-sm text-slate-900">
+                            <div className="font-medium text-sm text-[#1F1216] truncate">
                               {tx.description}
                             </div>
-                            <div className="text-xs text-slate-500 mt-0.5">
+                            <div className="text-xs text-slate-500 mt-0.5 truncate">
                               {getCategoryLabel(tx.category)}
                               {tx.entityName ? ` · ${tx.entityName}` : ''}
                             </div>
@@ -713,11 +713,11 @@ export function FinanceView({
                         </div>
 
                         <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
-                          <span className="font-mono">
+                          <span className="font-mono truncate">
                             {formatDateAO(tx.date)} · {tx.accountName}
                           </span>
                           <span
-                            className={`font-medium ${
+                            className={`font-medium shrink-0 ${
                               isPaid ? 'text-emerald-700' : 'text-amber-700'
                             }`}
                           >
@@ -730,7 +730,7 @@ export function FinanceView({
                             <button
                               type="button"
                               onClick={() => openSettleModal(tx)}
-                              className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
+                              className="px-2.5 py-1.5 text-xs font-semibold text-[#6B122B] bg-[#FDF2F5] border border-[#E8C5D0] hover:bg-[#F9E4EA] rounded-lg cursor-pointer transition-colors"
                             >
                               Liquidar
                             </button>
@@ -740,7 +740,7 @@ export function FinanceView({
                               <button
                                 type="button"
                                 onClick={() => openEditTxModal(tx)}
-                                className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                                className="p-1.5 text-[#6B122B] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                                 title="Editar"
                               >
                                 <Edit2 className="w-4 h-4" />
@@ -748,7 +748,7 @@ export function FinanceView({
                               <button
                                 type="button"
                                 onClick={() => onDeleteTransaction(tx.id)}
-                                className="p-1.5 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+                                className="p-1.5 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
                                 title="Eliminar"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -762,10 +762,10 @@ export function FinanceView({
                 </div>
 
                 {/* Desktop Table */}
-                <div className="hidden md:block overflow-x-auto">
+                <div className="hidden md:block overflow-x-auto app-scroll">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                      <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-semibold text-[#4A0B1D]/80">
                         <th className="py-3 px-4 whitespace-nowrap">Data</th>
                         <th className="py-3 px-4 whitespace-nowrap">Descrição / Entidade</th>
                         <th className="py-3 px-4 whitespace-nowrap">Categoria</th>
@@ -775,12 +775,12 @@ export function FinanceView({
                         <th className="py-3 px-4 text-right whitespace-nowrap">Acções</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-sm">
+                    <tbody className="divide-y divide-[#F2E7EB] text-sm">
                       {filteredTransactions.map((tx) => {
                         const isInflow = tx.type === 'RECEITA';
                         const isPaid = tx.status === 'PAGO';
                         return (
-                          <tr key={tx.id} className="hover:bg-slate-50/80 transition-colors">
+                          <tr key={tx.id} className="hover:bg-[#FDF2F5]/45 transition-colors">
                             <td className="py-3 px-4 font-mono text-xs text-slate-700 tabular-nums whitespace-nowrap">
                               <div>{formatDateAO(tx.date)}</div>
                               {tx.dueDate && !isPaid && (
@@ -790,7 +790,7 @@ export function FinanceView({
                               )}
                             </td>
                             <td className="py-3 px-4 min-w-[220px]">
-                              <div className="font-medium text-slate-900">{tx.description}</div>
+                              <div className="font-medium text-[#1F1216]">{tx.description}</div>
                               <div className="text-xs text-slate-500">
                                 {tx.entityName || 'Sem entidade'}
                                 {tx.branchName ? ` · ${tx.branchName}` : ''}
@@ -800,7 +800,7 @@ export function FinanceView({
                               {getCategoryLabel(tx.category)}
                             </td>
                             <td className="py-3 px-4 text-xs text-slate-600">
-                              <div className="font-medium text-slate-800">{tx.accountName}</div>
+                              <div className="font-medium text-[#1F1216]">{tx.accountName}</div>
                               <div className="text-slate-500">
                                 {getPaymentMethodLabel(tx.paymentMethod)}
                                 {tx.reference ? ` · ${tx.reference}` : ''}
@@ -829,7 +829,7 @@ export function FinanceView({
                                   <button
                                     type="button"
                                     onClick={() => openSettleModal(tx)}
-                                    className="px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 rounded-md cursor-pointer"
+                                    className="px-2.5 py-1 text-xs font-semibold text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
                                   >
                                     Liquidar
                                   </button>
@@ -839,7 +839,7 @@ export function FinanceView({
                                     <button
                                       type="button"
                                       onClick={() => openEditTxModal(tx)}
-                                      className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                                      className="p-1.5 text-slate-500 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
                                       title="Editar lançamento"
                                     >
                                       <Edit2 className="w-4 h-4" />
@@ -847,7 +847,7 @@ export function FinanceView({
                                     <button
                                       type="button"
                                       onClick={() => onDeleteTransaction(tx.id)}
-                                      className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer"
+                                      className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer transition-colors"
                                       title="Remover lançamento"
                                     >
                                       <Trash2 className="w-4 h-4" />
@@ -872,10 +872,10 @@ export function FinanceView({
       {tab === 'receivables_payables' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Contas a Receber */}
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+          <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden flex flex-col shadow-2xs">
+            <div className="px-5 py-4 border-b border-[#EADEE2] bg-[#FAF7F8] flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-display font-semibold text-base text-slate-900">
+                <h3 className="font-display font-semibold text-base text-[#1F1216]">
                   Contas a Receber ({openReceivableInvoices.length + pendingReceivablesManual.length})
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -892,22 +892,22 @@ export function FinanceView({
                 Sem contas a receber pendentes no momento.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#F2E7EB]">
                 {openReceivableInvoices.map((inv) => {
                   const remaining = Math.max(0, inv.totalPayable - inv.paidAmount);
                   const isOverdue = inv.status === 'VENCIDA';
                   return (
                     <div
                       key={inv.id}
-                      className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70"
+                      className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FDF2F5]/45 transition-colors"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-sm">
-                          <span className="font-mono font-semibold text-slate-900">
+                          <span className="font-mono font-semibold text-[#6B122B] shrink-0">
                             {inv.fullNumber}
                           </span>
                           <span className="text-slate-400" aria-hidden="true">·</span>
-                          <span className="font-medium text-slate-900 truncate">
+                          <span className="font-medium text-[#1F1216] truncate">
                             {inv.clientSnapshot.name}
                           </span>
                         </div>
@@ -924,7 +924,7 @@ export function FinanceView({
                       <button
                         type="button"
                         onClick={() => onIssueReceiptForInvoice(inv)}
-                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-3 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg shadow-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                       >
                         Receber
                       </button>
@@ -935,10 +935,10 @@ export function FinanceView({
                 {pendingReceivablesManual.map((tx) => (
                   <div
                     key={tx.id}
-                    className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70"
+                    className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FDF2F5]/45 transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-slate-900 truncate">
+                      <div className="text-sm font-medium text-[#1F1216] truncate">
                         {tx.description}
                       </div>
                       <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
@@ -949,7 +949,7 @@ export function FinanceView({
                     <button
                       type="button"
                       onClick={() => openSettleModal(tx)}
-                      className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-3 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg shadow-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                     >
                       Confirmar
                     </button>
@@ -960,10 +960,10 @@ export function FinanceView({
           </div>
 
           {/* Contas a Pagar */}
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+          <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden flex flex-col shadow-2xs">
+            <div className="px-5 py-4 border-b border-[#EADEE2] bg-[#FAF7F8] flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-display font-semibold text-base text-slate-900">
+                <h3 className="font-display font-semibold text-base text-[#1F1216]">
                   Contas a Pagar ({pendingPayables.length})
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -977,7 +977,7 @@ export function FinanceView({
                 <button
                   type="button"
                   onClick={() => openNewTxModal('DESPESA', 'PENDENTE')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#6B122B] bg-[#FDF2F5] border border-[#E8C5D0] hover:bg-[#F9E4EA] rounded-lg cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Agendar</span>
@@ -990,16 +990,16 @@ export function FinanceView({
                 Sem contas a pagar agendadas.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#F2E7EB]">
                 {pendingPayables.map((tx) => {
                   const overdue = (tx.dueDate || tx.date) < getTodayISO();
                   return (
                     <div
                       key={tx.id}
-                      className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70"
+                      className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FDF2F5]/45 transition-colors"
                     >
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-slate-900 truncate">
+                        <div className="text-sm font-medium text-[#1F1216] truncate">
                           {tx.description}
                         </div>
                         <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
@@ -1009,7 +1009,7 @@ export function FinanceView({
                             Venc. {formatDateAO(tx.dueDate || tx.date)}
                           </span>
                           <span aria-hidden="true"> · </span>
-                          <span className="font-semibold text-slate-900">
+                          <span className="font-semibold text-[#1F1216]">
                             {formatKz(tx.amount)}
                           </span>
                         </div>
@@ -1017,7 +1017,7 @@ export function FinanceView({
                       <button
                         type="button"
                         onClick={() => openSettleModal(tx)}
-                        className="px-3 py-1.5 bg-[#0A1E36] hover:bg-[#102A4C] text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-3 py-1.5 bg-[#4A0B1D] hover:bg-[#6B122B] text-white text-xs font-semibold rounded-lg shadow-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                       >
                         Pagar
                       </button>
@@ -1033,14 +1033,14 @@ export function FinanceView({
       {/* TAB 3: CAIXAS, BANCOS & TPA */}
       {tab === 'accounts' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-xs text-slate-600">
               Cada recebimento em Fatura-Recibo (FR) ou Recibo (RC) actualiza automaticamente o saldo da conta correspondente.
             </p>
             <button
               type="button"
               onClick={openNewAccountModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg shadow-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Nova Conta / Caixa</span>
@@ -1065,18 +1065,18 @@ export function FinanceView({
               return (
                 <div
                   key={acc.id}
-                  className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4"
+                  className="bg-white border border-[#EADEE2] rounded-xl p-5 flex flex-col justify-between gap-4 shadow-2xs"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 text-xs text-slate-500">
-                        <Icon className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                        <Icon className="w-3.5 h-3.5 text-[#6B122B] shrink-0" />
                         <span>{getAccountTypeLabel(acc.type)}</span>
                         {!acc.active && (
                           <span className="text-red-700 font-medium">· Inactiva</span>
                         )}
                       </div>
-                      <h3 className="font-display font-semibold text-base text-slate-900 mt-1 truncate">
+                      <h3 className="font-display font-semibold text-base text-[#1F1216] mt-1 truncate">
                         {acc.name}
                       </h3>
                       {acc.bankName && (
@@ -1095,7 +1095,7 @@ export function FinanceView({
                       <button
                         type="button"
                         onClick={() => openEditAccountModal(acc)}
-                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                        className="p-1.5 text-slate-500 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
                         title="Editar conta"
                       >
                         <Edit2 className="w-4 h-4" />
@@ -1104,7 +1104,7 @@ export function FinanceView({
                         <button
                           type="button"
                           onClick={() => onDeleteAccount(acc.id)}
-                          className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer"
+                          className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer transition-colors"
                           title="Remover conta"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1115,12 +1115,12 @@ export function FinanceView({
 
                   <div>
                     <div className="text-[11px] text-slate-500">Saldo Actual</div>
-                    <div className="font-mono text-xl font-bold text-slate-900 tabular-nums mt-0.5">
+                    <div className="font-mono text-xl font-bold text-[#4A0B1D] tabular-nums mt-0.5">
                       {formatKz(stats.balance)}
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-mono tabular-nums">
+                  <div className="pt-3 border-t border-[#F2E7EB] flex items-center justify-between text-xs text-slate-500 font-mono tabular-nums">
                     <span className="text-emerald-700">+{formatKz(stats.inflows)}</span>
                     <span className="text-red-700">-{formatKz(stats.outflows)}</span>
                     <span className="font-sans text-slate-600 truncate max-w-[110px]">
@@ -1137,10 +1137,10 @@ export function FinanceView({
       {/* TAB 4: DRE & CATEGORIAS */}
       {tab === 'dre' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+          <div className="lg:col-span-7 bg-white border border-[#EADEE2] rounded-xl p-5 flex flex-col justify-between shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
               <div>
-                <h3 className="font-display font-semibold text-base text-slate-900">
+                <h3 className="font-display font-semibold text-base text-[#1F1216]">
                   Entradas vs. Saídas Pagas (6 Meses)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -1153,14 +1153,14 @@ export function FinanceView({
                   Entradas
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-slate-800 inline-block" />
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#6B122B] inline-block" />
                   Saídas
                 </span>
               </div>
             </div>
 
             <div className="w-full pt-2">
-              <div className="grid grid-cols-6 gap-3 sm:gap-5 items-end h-48 border-b border-slate-200 pb-3">
+              <div className="grid grid-cols-6 gap-2 sm:gap-5 items-end h-48 border-b border-[#EADEE2] pb-3">
                 {dreData.monthlyBuckets.map((b) => {
                   const inH = Math.max(
                     b.inflows > 0 ? 6 : 0,
@@ -1179,7 +1179,7 @@ export function FinanceView({
                           title={`Entradas: ${formatKz(b.inflows)}`}
                         />
                         <div
-                          className="w-3.5 sm:w-6 bg-slate-800 rounded-t"
+                          className="w-3.5 sm:w-6 bg-[#6B122B] rounded-t"
                           style={{ height: `${outH}%` }}
                           title={`Saídas: ${formatKz(b.outflows)}`}
                         />
@@ -1188,10 +1188,10 @@ export function FinanceView({
                   );
                 })}
               </div>
-              <div className="grid grid-cols-6 gap-3 sm:gap-5 pt-2.5">
+              <div className="grid grid-cols-6 gap-2 sm:gap-5 pt-2.5">
                 {dreData.monthlyBuckets.map((b) => (
                   <div key={b.key} className="text-center">
-                    <div className="text-xs font-medium text-slate-700">{b.label}</div>
+                    <div className="text-xs font-medium text-[#1F1216]">{b.label}</div>
                     <div className="text-[11px] font-mono tabular-nums text-slate-500 truncate">
                       {b.inflows - b.outflows >= 0 ? '+' : ''}
                       {Math.round((b.inflows - b.outflows) / 1000)}k
@@ -1202,9 +1202,9 @@ export function FinanceView({
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+          <div className="lg:col-span-5 bg-white border border-[#EADEE2] rounded-xl p-5 space-y-5 shadow-2xs">
             <div>
-              <h3 className="font-display font-semibold text-base text-slate-900">
+              <h3 className="font-display font-semibold text-base text-[#1F1216]">
                 Resumo de Resultados e Despesas
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1212,16 +1212,16 @@ export function FinanceView({
               </p>
             </div>
 
-            <div className="space-y-2 text-sm border-b border-slate-200 pb-4">
+            <div className="space-y-2 text-sm border-b border-[#EADEE2] pb-4">
               <div className="flex items-center justify-between text-slate-600">
                 <span>Receita Facturada (Base s/ IVA)</span>
-                <span className="font-mono tabular-nums font-medium text-slate-900">
+                <span className="font-mono tabular-nums font-medium text-[#1F1216]">
                   {formatKz(dreData.totalBilled)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-slate-600">
                 <span>IVA Liquidado em Documentos</span>
-                <span className="font-mono tabular-nums font-medium text-slate-900">
+                <span className="font-mono tabular-nums font-medium text-[#1F1216]">
                   {formatKz(dreData.totalIva)}
                 </span>
               </div>
@@ -1237,7 +1237,7 @@ export function FinanceView({
                   - {formatKz(summary.paidExpense)}
                 </span>
               </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between font-bold text-slate-900">
+              <div className="pt-2 border-t border-[#F2E7EB] flex items-center justify-between font-bold text-[#4A0B1D]">
                 <span>Resultado Operacional de Caixa</span>
                 <span className="font-mono tabular-nums">
                   {formatKz(summary.netResult)}
@@ -1246,7 +1246,7 @@ export function FinanceView({
             </div>
 
             <div className="space-y-2.5">
-              <div className="text-xs font-semibold text-slate-700">
+              <div className="text-xs font-semibold text-[#4A0B1D]">
                 Despesas Pagas por Categoria
               </div>
               {dreData.sortedExpenseCategories.length === 0 ? (
@@ -1262,13 +1262,13 @@ export function FinanceView({
                       <div key={item.category} className="space-y-1">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-slate-700 truncate pr-2">{item.label}</span>
-                          <span className="font-mono tabular-nums font-medium text-slate-900 shrink-0">
+                          <span className="font-mono tabular-nums font-medium text-[#1F1216] shrink-0">
                             {formatKz(item.amount)} ({pct}%)
                           </span>
                         </div>
-                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="w-full h-1.5 bg-[#F2E7EB] rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-slate-800"
+                            className="h-full bg-[#6B122B]"
                             style={{ width: `${Math.min(100, pct)}%` }}
                           />
                         </div>
@@ -1284,22 +1284,22 @@ export function FinanceView({
 
       {/* MODAL: NOVA MOVIMENTAÇÃO FINANCEIRA */}
       {txModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-xl w-full overflow-hidden my-auto">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base sm:text-lg text-white">
                 {txForm.id ? 'Editar Lançamento Financeiro' : 'Novo Lançamento Financeiro'}
               </h3>
               <button
                 type="button"
                 onClick={() => setTxModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveTx} className="p-6 space-y-4">
+            <form onSubmit={handleSaveTx} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
               {txError && (
                 <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
                   {txError}
@@ -1307,7 +1307,7 @@ export function FinanceView({
               )}
 
               {/* Type Selector */}
-              <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-lg">
+              <div className="grid grid-cols-2 gap-2 p-1 bg-[#FAF7F8] border border-[#EADEE2] rounded-xl">
                 <button
                   type="button"
                   onClick={() =>
@@ -1317,10 +1317,10 @@ export function FinanceView({
                       category: 'FORNECEDORES',
                     })
                   }
-                  className={`py-2 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`py-2 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                     txForm.type === 'DESPESA'
-                      ? 'bg-white text-red-700 shadow-xs'
-                      : 'text-slate-600'
+                      ? 'bg-[#6B122B] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#6B122B]'
                   }`}
                 >
                   <ArrowUpRight className="w-4 h-4" />
@@ -1335,10 +1335,10 @@ export function FinanceView({
                       category: 'OUTRAS_RECEITAS',
                     })
                   }
-                  className={`py-2 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`py-2 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                     txForm.type === 'RECEITA'
-                      ? 'bg-white text-emerald-700 shadow-xs'
-                      : 'text-slate-600'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-emerald-700'
                   }`}
                 >
                   <ArrowDownLeft className="w-4 h-4" />
@@ -1361,7 +1361,7 @@ export function FinanceView({
                         ? 'Ex.: Pagamento de renda, salários ou factura de fornecedor'
                         : 'Ex.: Aporte de capital ou receita de comissão'
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1374,7 +1374,7 @@ export function FinanceView({
                     onChange={(e) =>
                       setTxForm({ ...txForm, category: e.target.value as FinancialCategory })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {FINANCIAL_CATEGORIES.filter((c) => c.type === txForm.type).map((c) => (
                       <option key={c.value} value={c.value}>
@@ -1396,7 +1396,7 @@ export function FinanceView({
                     value={txForm.amount}
                     onChange={(e) => setTxForm({ ...txForm, amount: e.target.value })}
                     placeholder="0.00"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono tabular-nums"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono tabular-nums text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1415,7 +1415,7 @@ export function FinanceView({
                           entityName: sup ? sup.name : txForm.entityName,
                         });
                       }}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                      className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     >
                       <option value="">Sem fornecedor associado / Outro beneficiário</option>
                       {suppliers.map((s) => (
@@ -1436,7 +1436,7 @@ export function FinanceView({
                     value={txForm.entityName}
                     onChange={(e) => setTxForm({ ...txForm, entityName: e.target.value })}
                     placeholder="Ex.: AGT, ENDE, Fornecedor..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1447,7 +1447,7 @@ export function FinanceView({
                   <select
                     value={txForm.accountId}
                     onChange={(e) => setTxForm({ ...txForm, accountId: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {accounts.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -1469,7 +1469,7 @@ export function FinanceView({
                         status: e.target.value as FinancialTransactionStatus,
                       })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     <option value="PAGO">Liquidado / Pago</option>
                     <option value="PENDENTE">Pendente (Agendado)</option>
@@ -1488,7 +1488,7 @@ export function FinanceView({
                         ? setTxForm({ ...txForm, dueDate: e.target.value })
                         : setTxForm({ ...txForm, date: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1501,7 +1501,7 @@ export function FinanceView({
                     onChange={(e) =>
                       setTxForm({ ...txForm, paymentMethod: e.target.value as PaymentMethod })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     <option value="TRANSFERENCIA">Transferência Bancária</option>
                     <option value="MULTICAIXA">Multicaixa Express</option>
@@ -1519,7 +1519,7 @@ export function FinanceView({
                     value={txForm.branchId}
                     disabled={!isAdmin && Boolean(currentUser.branchId)}
                     onChange={(e) => setTxForm({ ...txForm, branchId: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white disabled:bg-slate-100"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] disabled:bg-[#FAF7F8] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {isAdmin && <option value="">Sede / Geral da Empresa</option>}
                     {branches.map((b) => (
@@ -1539,22 +1539,22 @@ export function FinanceView({
                     value={txForm.reference}
                     onChange={(e) => setTxForm({ ...txForm, reference: e.target.value })}
                     placeholder="Ex.: TRF-BAI-8821, RUPE-2026..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-[#F2E7EB]">
                 <button
                   type="button"
                   onClick={() => setTxModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
                   {txForm.id ? 'Guardar Alterações' : 'Registar Lançamento'}
                 </button>
@@ -1566,22 +1566,22 @@ export function FinanceView({
 
       {/* MODAL: NOVA / EDITAR CONTA FINANCEIRA */}
       {accModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full overflow-hidden my-auto">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base sm:text-lg text-white">
                 {accForm.id ? 'Editar Conta Financeira' : 'Nova Conta / Caixa / TPA'}
               </h3>
               <button
                 type="button"
                 onClick={() => setAccModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveAccount} className="p-6 space-y-4">
+            <form onSubmit={handleSaveAccount} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
               {accError && (
                 <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
                   {accError}
@@ -1599,7 +1599,7 @@ export function FinanceView({
                     value={accForm.name}
                     onChange={(e) => setAccForm({ ...accForm, name: e.target.value })}
                     placeholder="Ex.: BFA — Conta Operacional, Caixa Filial Benguela"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1612,7 +1612,7 @@ export function FinanceView({
                     onChange={(e) =>
                       setAccForm({ ...accForm, type: e.target.value as FinancialAccountType })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     <option value="BANCO">Conta Bancária</option>
                     <option value="CAIXA">Caixa Físico (Numerário)</option>
@@ -1631,7 +1631,7 @@ export function FinanceView({
                     onChange={(e) =>
                       setAccForm({ ...accForm, initialBalance: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono tabular-nums"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono tabular-nums text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -1643,7 +1643,7 @@ export function FinanceView({
                     <select
                       value={accForm.bankName}
                       onChange={(e) => setAccForm({ ...accForm, bankName: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                      className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     >
                       {ANGOLA_BANKS.map((bank) => (
                         <option key={bank} value={bank}>
@@ -1664,7 +1664,7 @@ export function FinanceView({
                       value={accForm.iban}
                       onChange={(e) => setAccForm({ ...accForm, iban: e.target.value })}
                       placeholder="AO06 0040 ..."
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                      className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     />
                   </div>
                 )}
@@ -1677,7 +1677,7 @@ export function FinanceView({
                     value={accForm.branchId}
                     disabled={!isAdmin && Boolean(currentUser.branchId)}
                     onChange={(e) => setAccForm({ ...accForm, branchId: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white disabled:bg-slate-100"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] disabled:bg-[#FAF7F8] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {isAdmin && <option value="">Todas as Filiais (Empresa Global)</option>}
                     {branches.map((b) => (
@@ -1694,24 +1694,24 @@ export function FinanceView({
                       type="checkbox"
                       checked={accForm.active}
                       onChange={(e) => setAccForm({ ...accForm, active: e.target.checked })}
-                      className="rounded border-slate-300 text-emerald-600"
+                      className="rounded border-[#DFCFD4] accent-[#6B122B] text-[#6B122B] focus:ring-[#6B122B]"
                     />
                     <span>Conta activa para movimentos</span>
                   </label>
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-[#F2E7EB]">
                 <button
                   type="button"
                   onClick={() => setAccModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
                   {accForm.id ? 'Guardar Alterações' : 'Criar Conta'}
                 </button>
@@ -1723,29 +1723,29 @@ export function FinanceView({
 
       {/* MODAL: LIQUIDAR CONTA PENDENTE */}
       {settleTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-base text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base text-white">
                 Confirmar Liquidação
               </h3>
               <button
                 type="button"
                 onClick={() => setSettleTarget(null)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleConfirmSettle} className="p-6 space-y-4">
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
-                <div className="text-sm font-medium text-slate-900">
+            <form onSubmit={handleConfirmSettle} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
+              <div className="p-3.5 bg-[#FDF2F5] border border-[#E8C5D0] rounded-lg space-y-1">
+                <div className="text-sm font-medium text-[#1F1216]">
                   {settleTarget.description}
                 </div>
-                <div className="text-xs text-slate-500 flex items-center justify-between">
-                  <span>{settleTarget.entityName || getCategoryLabel(settleTarget.category)}</span>
-                  <span className="font-mono font-bold text-slate-900">
+                <div className="text-xs text-slate-600 flex items-center justify-between gap-2">
+                  <span className="truncate">{settleTarget.entityName || getCategoryLabel(settleTarget.category)}</span>
+                  <span className="font-mono font-bold text-[#4A0B1D] shrink-0">
                     {formatKz(settleTarget.amount)}
                   </span>
                 </div>
@@ -1758,7 +1758,7 @@ export function FinanceView({
                 <select
                   value={settleAccountId}
                   onChange={(e) => setSettleAccountId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                  className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                 >
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -1768,7 +1768,7 @@ export function FinanceView({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Meio
@@ -1776,7 +1776,7 @@ export function FinanceView({
                   <select
                     value={settleMethod}
                     onChange={(e) => setSettleMethod(e.target.value as PaymentMethod)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     <option value="TRANSFERENCIA">Transferência</option>
                     <option value="MULTICAIXA">Multicaixa Express</option>
@@ -1794,7 +1794,7 @@ export function FinanceView({
                     type="date"
                     value={settleDate}
                     onChange={(e) => setSettleDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
               </div>
@@ -1808,21 +1808,21 @@ export function FinanceView({
                   value={settleRef}
                   onChange={(e) => setSettleRef(e.target.value)}
                   placeholder="Ex.: TRF-2026-901"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                  className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#F2E7EB]">
                 <button
                   type="button"
                   onClick={() => setSettleTarget(null)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
                   Confirmar Pagamento
                 </button>

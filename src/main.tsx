@@ -72,14 +72,14 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F1F5F9] p-6">
-          <div className="bg-white border border-slate-200 rounded-2xl p-7 max-w-md w-full shadow-sm text-center space-y-4">
+        <div className="min-h-screen flex items-center justify-center bg-[#FAF7F8] p-6">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl p-7 max-w-md w-full shadow-sm text-center space-y-4">
             <div className="font-display text-xl font-extrabold tracking-tight">
-              <span className="text-[#16A34A]">BA</span>{' '}
-              <span className="text-[#0A1E36]">FACTURA</span>
+              <span className="text-[#6B122B]">BA</span>{' '}
+              <span className="text-[#1F1216]">FACTURA</span>
             </div>
             <div className="space-y-1.5">
-              <h1 className="text-base font-bold text-slate-900">
+              <h1 className="text-base font-bold text-[#1F1216]">
                 Não foi possível abrir a aplicação
               </h1>
               <p className="text-xs text-slate-600 leading-relaxed">
@@ -89,7 +89,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
             <button
               type="button"
               onClick={this.handleResetAndReload}
-              className="w-full px-4 py-2.5 bg-[#0A1E36] hover:bg-[#102A49] text-white text-sm font-semibold rounded-lg cursor-pointer"
+              className="w-full px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg cursor-pointer transition-colors"
             >
               Limpar Cache e Recarregar
             </button>

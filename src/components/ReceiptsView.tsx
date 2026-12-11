@@ -39,10 +39,10 @@ export function ReceiptsView({
     <div className="space-y-6">
       {/* Pending Invoices Ready for Settlement */}
       {openInvoices.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
+          <div className="px-5 py-4 border-b border-[#EADEE2] bg-[#FAF7F8] flex items-center justify-between gap-4">
             <div>
-              <h3 className="font-display font-semibold text-base text-slate-900">
+              <h3 className="font-display font-semibold text-base text-[#1F1216]">
                 Faturas Pendentes de Liquidação ({openInvoices.length})
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -50,21 +50,21 @@ export function ReceiptsView({
               </p>
             </div>
           </div>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#F2E7EB]">
             {openInvoices.map((inv) => {
               const remaining = Math.max(0, inv.totalPayable - inv.paidAmount);
               return (
                 <div
                   key={inv.id}
-                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70"
+                  className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FDF2F5]/45"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-sm">
-                      <span className="font-mono font-semibold text-slate-900">
+                      <span className="font-mono font-semibold text-[#6B122B]">
                         {inv.fullNumber}
                       </span>
                       <span className="text-slate-400" aria-hidden="true">·</span>
-                      <span className="font-medium text-slate-900 truncate">
+                      <span className="font-medium text-[#1F1216] truncate">
                         {inv.clientSnapshot.name}
                       </span>
                     </div>
@@ -75,7 +75,7 @@ export function ReceiptsView({
                   <button
                     type="button"
                     onClick={() => onIssueReceiptForInvoice(inv)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Emitir Recibo</span>
@@ -96,19 +96,19 @@ export function ReceiptsView({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Pesquisar recibo, fatura ou referência..."
-            className="w-full sm:w-80 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            className="w-full sm:w-80 pl-9 pr-3 py-2 bg-white border border-[#EADEE2] rounded-lg text-sm text-[#1F1216] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
           />
         </div>
         <div className="text-sm text-slate-600 font-mono tabular-nums">
-          Total recebido em recibos: <strong className="text-slate-900">{formatKz(totalReceived)}</strong>
+          Total recebido em recibos: <strong className="text-[#6B122B]">{formatKz(totalReceived)}</strong>
         </div>
       </div>
 
       {/* Receipts List */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
         {filtered.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <p className="text-sm font-medium text-slate-900">
+            <p className="text-sm font-medium text-[#1F1216]">
               Sem recibos emitidos até ao momento.
             </p>
             <p className="text-xs text-slate-500 mt-1">
@@ -118,7 +118,7 @@ export function ReceiptsView({
         ) : (
           <>
             {/* Mobile Cards */}
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-[#F2E7EB] md:hidden">
               {filtered.map((rc) => (
                 <div key={rc.id} className="p-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
@@ -126,11 +126,11 @@ export function ReceiptsView({
                       <button
                         type="button"
                         onClick={() => onPreviewReceipt(rc)}
-                        className="font-mono text-xs font-semibold text-emerald-700 cursor-pointer"
+                        className="font-mono text-xs font-semibold text-[#6B122B] cursor-pointer"
                       >
                         {rc.fullNumber}
                       </button>
-                      <div className="font-medium text-sm text-slate-900 truncate">
+                      <div className="font-medium text-sm text-[#1F1216] truncate">
                         {rc.clientName}
                       </div>
                       <div className="text-xs text-slate-500 font-mono">
@@ -148,7 +148,7 @@ export function ReceiptsView({
                     <button
                       type="button"
                       onClick={() => onPreviewReceipt(rc)}
-                      className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs font-medium text-[#4A0B1D] bg-[#FDF2F5] border border-[#EADEE2] rounded-lg cursor-pointer"
                     >
                       Ver / Imprimir
                     </button>
@@ -158,10 +158,10 @@ export function ReceiptsView({
             </div>
 
             {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto app-scroll">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                  <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-medium text-slate-500">
                     <th className="py-3 px-4 whitespace-nowrap">Recibo</th>
                     <th className="py-3 px-4 whitespace-nowrap">Fatura Liquidada</th>
                     <th className="py-3 px-4 whitespace-nowrap">Cliente</th>
@@ -171,14 +171,14 @@ export function ReceiptsView({
                     <th className="py-3 px-4 text-right whitespace-nowrap">Acções</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-[#F2E7EB] text-sm">
                   {filtered.map((rc) => (
-                    <tr key={rc.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-900 whitespace-nowrap">
+                    <tr key={rc.id} className="hover:bg-[#FDF2F5]/45 transition-colors">
+                      <td className="py-3 px-4 font-mono text-xs font-semibold text-[#1F1216] whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => onPreviewReceipt(rc)}
-                          className="text-emerald-700 hover:underline cursor-pointer"
+                          className="text-[#6B122B] hover:underline cursor-pointer"
                         >
                           {rc.fullNumber}
                         </button>
@@ -187,7 +187,7 @@ export function ReceiptsView({
                         {rc.invoiceFullNumber}
                       </td>
                       <td className="py-3 px-4 min-w-[180px]">
-                        <div className="font-medium text-slate-900">{rc.clientName}</div>
+                        <div className="font-medium text-[#1F1216]">{rc.clientName}</div>
                         <div className="text-xs text-slate-500 font-mono tabular-nums">
                           NIF {rc.clientNif}
                         </div>
@@ -210,7 +210,7 @@ export function ReceiptsView({
                         <button
                           type="button"
                           onClick={() => onPreviewReceipt(rc)}
-                          className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                          className="p-1.5 text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
                           title="Visualizar / Imprimir Recibo"
                         >
                           <Eye className="w-4 h-4" />

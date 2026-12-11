@@ -80,17 +80,17 @@ export function InvoicePreviewModal({
       invoice.status === 'VENCIDA');
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/70 flex flex-col overflow-y-auto print-only-container">
+    <div className="fixed inset-0 z-50 bg-[#1F1216]/75 flex flex-col overflow-y-auto print-only-container">
       {/* Top Toolbar (Hidden when printing) */}
-      <div className="sticky top-0 z-20 bg-[#0A1E36] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 no-print">
-        <div className="flex items-center gap-3">
+      <div className="sticky top-0 z-20 bg-[#4A0B1D] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 no-print">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <span className="font-mono text-sm font-semibold">{invoice.fullNumber}</span>
-          <div className="flex items-center gap-1 p-0.5 bg-slate-800 rounded-lg">
+          <div className="flex items-center gap-1 p-0.5 bg-[#380715] rounded-lg">
             <button
               type="button"
               onClick={() => setFormatMode('A4')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                formatMode === 'A4' ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'
+                formatMode === 'A4' ? 'bg-white text-[#6B122B]' : 'text-rose-100/80 hover:text-white'
               }`}
             >
               Formato A4
@@ -99,13 +99,13 @@ export function InvoicePreviewModal({
               type="button"
               onClick={() => setFormatMode('POS80')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                formatMode === 'POS80' ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'
+                formatMode === 'POS80' ? 'bg-white text-[#6B122B]' : 'text-rose-100/80 hover:text-white'
               }`}
             >
               Talão 80mm
             </button>
           </div>
-          <div className="flex items-center gap-1 p-0.5 bg-slate-800 rounded-lg">
+          <div className="flex items-center gap-1 p-0.5 bg-[#380715] rounded-lg">
             {(
               [
                 { id: 'ORIGINAL', label: 'Original' },
@@ -118,7 +118,7 @@ export function InvoicePreviewModal({
                 type="button"
                 onClick={() => setCopyMode(opt.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  copyMode === opt.id ? 'bg-slate-600 text-white' : 'text-slate-300 hover:text-white'
+                  copyMode === opt.id ? 'bg-[#6B122B] text-white' : 'text-rose-100/80 hover:text-white'
                 }`}
               >
                 {opt.label}
@@ -133,7 +133,7 @@ export function InvoicePreviewModal({
               <button
                 type="button"
                 onClick={() => onConvertProforma(invoice, 'FT')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-medium rounded-lg cursor-pointer"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5" />
                 <span>Converter em Fatura (FT)</span>
@@ -141,7 +141,7 @@ export function InvoicePreviewModal({
               <button
                 type="button"
                 onClick={() => onConvertProforma(invoice, 'FR')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-medium rounded-lg cursor-pointer"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5" />
                 <span>Converter em FR</span>
@@ -152,7 +152,7 @@ export function InvoicePreviewModal({
             <button
               type="button"
               onClick={() => onIssueReceipt(invoice)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-medium rounded-lg cursor-pointer"
             >
               <ReceiptIcon className="w-3.5 h-3.5" />
               <span>Emitir Recibo</span>
@@ -161,7 +161,7 @@ export function InvoicePreviewModal({
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-white hover:bg-[#FDF2F5] text-[#6B122B] text-xs font-semibold rounded-lg cursor-pointer shadow-xs"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Imprimir / PDF</span>
@@ -169,7 +169,7 @@ export function InvoicePreviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg cursor-pointer"
+            className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer"
             aria-label="Fechar pré-visualização"
           >
             <X className="w-5 h-5" />
@@ -234,10 +234,10 @@ export function InvoicePreviewModal({
                   <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     {docInfo.isFiscal ? 'Documento Fiscal' : 'Documento Não Fiscal'}
                   </div>
-                  <div className="font-display text-2xl font-bold text-slate-900">
+                  <div className="font-display text-2xl font-bold text-[#4A0B1D]">
                     {docInfo.name}
                   </div>
-                  <div className="font-mono text-base font-semibold text-emerald-700">
+                  <div className="font-mono text-base font-semibold text-[#6B122B]">
                     {invoice.fullNumber}
                   </div>
                   <div className="text-xs text-slate-600 pt-1">
@@ -337,7 +337,7 @@ export function InvoicePreviewModal({
               <div className="py-6 overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b-2 border-slate-900 text-[11px] font-semibold text-slate-700 uppercase">
+                    <tr className="border-b-2 border-[#6B122B] text-[11px] font-semibold text-[#4A0B1D] uppercase">
                       <th className="py-2 pr-2">Cód.</th>
                       <th className="py-2 px-2">Descrição</th>
                       <th className="py-2 px-2 text-right">Qtd.</th>
@@ -471,9 +471,9 @@ export function InvoicePreviewModal({
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between py-2.5 border-t-2 border-slate-900 text-sm font-bold text-slate-900">
+                  <div className="flex justify-between py-2.5 border-t-2 border-[#6B122B] text-sm font-bold text-[#4A0B1D]">
                     <span>Total a Pagar</span>
-                    <span className="font-mono tabular-nums text-base">
+                    <span className="font-mono tabular-nums text-base text-[#6B122B]">
                       {formatKz(invoice.totalPayable)}
                     </span>
                   </div>

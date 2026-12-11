@@ -12,10 +12,10 @@ import type {
 } from '../types/billing';
 import { amountInWordsKz, formatDateAO, formatKz, formatNumber, getTodayISO } from './formatters';
 
-const NAVY: [number, number, number] = [10, 30, 54];
-const EMERALD: [number, number, number] = [22, 163, 74];
-const SLATE_TEXT: [number, number, number] = [51, 65, 85];
-const LIGHT_BG: [number, number, number] = [241, 245, 249];
+const WINE_DARK: [number, number, number] = [74, 11, 29];
+const WINE_PRIMARY: [number, number, number] = [107, 18, 43];
+const SLATE_TEXT: [number, number, number] = [45, 29, 34];
+const LIGHT_BG: [number, number, number] = [250, 247, 248];
 
 function drawPdfHeader(
   doc: jsPDF,
@@ -25,12 +25,12 @@ function drawPdfHeader(
 ): number {
   const pageWidth = doc.internal.pageSize.getWidth();
 
-  // Top Navy Brand Banner
-  doc.setFillColor(...NAVY);
+  // Top Deep Wine Brand Banner
+  doc.setFillColor(...WINE_DARK);
   doc.rect(0, 0, pageWidth, 24, 'F');
 
-  doc.setFillColor(...EMERALD);
-  doc.rect(0, 24, pageWidth, 1.5, 'F');
+  doc.setFillColor(...WINE_PRIMARY);
+  doc.rect(0, 24, pageWidth, 1.8, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
@@ -39,7 +39,7 @@ function drawPdfHeader(
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.setTextColor(203, 213, 225);
+  doc.setTextColor(248, 224, 232);
   const companyMeta = `NIF: ${company.nif}  |  ${company.province}, Angola${company.phone ? `  |  ${company.phone}` : ''}`;
   doc.text(companyMeta, 14, 17);
 
@@ -51,7 +51,7 @@ function drawPdfHeader(
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.setTextColor(134, 239, 172);
+  doc.setTextColor(243, 182, 198);
   doc.text(subtitle, pageWidth - 14, 17, { align: 'right' });
 
   return 32;
@@ -142,14 +142,14 @@ export function exportPayrollSheetPdf(company: CompanyProfile, run: PayrollRun) 
       lineWidth: 0.2,
     },
     headStyles: {
-      fillColor: NAVY,
+      fillColor: WINE_DARK,
       textColor: [255, 255, 255],
       fontStyle: 'bold',
       fontSize: 7.5,
     },
     footStyles: {
-      fillColor: [236, 253, 245],
-      textColor: [6, 78, 59],
+      fillColor: [253, 242, 245],
+      textColor: [74, 11, 29],
       fontStyle: 'bold',
     },
     columnStyles: {
@@ -262,7 +262,7 @@ export function exportPayslipPdf(
     margin: { left: 14, right: 14 },
     theme: 'grid',
     styles: { fontSize: 9, cellPadding: 3, textColor: SLATE_TEXT },
-    headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold' },
+    headStyles: { fillColor: WINE_DARK, textColor: [255, 255, 255], fontStyle: 'bold' },
     columnStyles: {
       1: { halign: 'right' },
       2: { halign: 'right' },
@@ -313,13 +313,13 @@ export function exportPayslipPdf(
   const finalY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 155;
 
   // Net Salary Box
-  doc.setFillColor(236, 253, 245);
-  doc.setDrawColor(...EMERALD);
+  doc.setFillColor(253, 242, 245);
+  doc.setDrawColor(...WINE_PRIMARY);
   doc.roundedRect(14, finalY + 8, 182, 22, 2, 2, 'FD');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.setTextColor(6, 95, 70);
+  doc.setTextColor(...WINE_DARK);
   doc.text('VALOR LÍQUIDO A RECEBER:', 19, finalY + 16);
 
   doc.setFontSize(14);
@@ -412,7 +412,7 @@ export function exportSalesHistoryPdf(params: {
       lineColor: [226, 232, 240],
       lineWidth: 0.2,
     },
-    headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold' },
+    headStyles: { fillColor: WINE_DARK, textColor: [255, 255, 255], fontStyle: 'bold' },
     columnStyles: {
       5: { halign: 'right' },
       6: { halign: 'right' },
@@ -501,7 +501,7 @@ export function exportPurchaseHistoryPdf(params: {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.setTextColor(...NAVY);
+  doc.setTextColor(...WINE_DARK);
   doc.text('1. Registos de Entradas / Compras de Mercadoria em Stock', 14, y + 2);
 
   autoTable(doc, {
@@ -509,7 +509,7 @@ export function exportPurchaseHistoryPdf(params: {
     margin: { left: 14, right: 14, bottom: 18 },
     theme: 'grid',
     styles: { fontSize: 7.8, cellPadding: 2.2, textColor: SLATE_TEXT },
-    headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold' },
+    headStyles: { fillColor: WINE_DARK, textColor: [255, 255, 255], fontStyle: 'bold' },
     columnStyles: {
       4: { halign: 'right' },
       5: { halign: 'right' },
@@ -539,7 +539,7 @@ export function exportPurchaseHistoryPdf(params: {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.setTextColor(...NAVY);
+  doc.setTextColor(...WINE_DARK);
   doc.text('2. Lançamentos Financeiros de Compras a Fornecedores', 14, afterTable1 + 9);
 
   autoTable(doc, {
@@ -547,7 +547,7 @@ export function exportPurchaseHistoryPdf(params: {
     margin: { left: 14, right: 14, bottom: 18 },
     theme: 'grid',
     styles: { fontSize: 7.8, cellPadding: 2.2, textColor: SLATE_TEXT },
-    headStyles: { fillColor: EMERALD, textColor: [255, 255, 255], fontStyle: 'bold' },
+    headStyles: { fillColor: WINE_PRIMARY, textColor: [255, 255, 255], fontStyle: 'bold' },
     columnStyles: { 4: { halign: 'right', fontStyle: 'bold' } },
     head: [['Data', 'Descrição', 'Fornecedor', 'Conta / Referência', 'Valor (Kz)', 'Estado']],
     body:
@@ -635,7 +635,7 @@ export function exportExecutiveReportPdf(params: {
     margin: { left: 14, right: 14 },
     theme: 'grid',
     styles: { fontSize: 8.8, cellPadding: 2.8, textColor: SLATE_TEXT },
-    headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold' },
+    headStyles: { fillColor: WINE_DARK, textColor: [255, 255, 255], fontStyle: 'bold' },
     columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
     head: [['Indicador Consolidado da Empresa', 'Valor / Posição']],
     body: [
@@ -680,7 +680,7 @@ export function exportExecutiveReportPdf(params: {
   if (catRows.length > 0) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
-    doc.setTextColor(...NAVY);
+    doc.setTextColor(...WINE_DARK);
     doc.text('Discriminação de Despesas Liquidadas por Categoria', 14, afterMain + 10);
 
     autoTable(doc, {
@@ -688,7 +688,7 @@ export function exportExecutiveReportPdf(params: {
       margin: { left: 14, right: 14, bottom: 18 },
       theme: 'grid',
       styles: { fontSize: 8.5, cellPadding: 2.5, textColor: SLATE_TEXT },
-      headStyles: { fillColor: EMERALD, textColor: [255, 255, 255], fontStyle: 'bold' },
+      headStyles: { fillColor: WINE_PRIMARY, textColor: [255, 255, 255], fontStyle: 'bold' },
       columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
       head: [['Categoria de Despesa', 'Montante Pago (Kz)']],
       body: catRows.map(([cat, amt]) => [cat.replace(/_/g, ' '), formatKz(amt)]),

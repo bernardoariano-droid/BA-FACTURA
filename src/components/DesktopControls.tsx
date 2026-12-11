@@ -31,11 +31,11 @@ export function DesktopInstallButton({
 
   const buttonClass = compact
     ? variant === 'dark'
-      ? 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer'
-      : 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer'
+      ? 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/18 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer'
+      : 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FDF2F5] hover:bg-[#F9E4EA] border border-[#E8C5D0] text-[#6B122B] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer'
     : variant === 'dark'
-    ? 'w-full flex items-center justify-center gap-2 px-3 py-2 bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg text-xs font-medium text-emerald-300 transition-colors cursor-pointer whitespace-nowrap'
-    : 'w-full flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-xs font-medium text-emerald-800 transition-colors cursor-pointer whitespace-nowrap';
+    ? 'w-full flex items-center justify-center gap-2 px-3 py-2 bg-white/10 hover:bg-white/18 border border-white/18 rounded-lg text-xs font-medium text-[#F3B6C6] hover:text-white transition-colors cursor-pointer whitespace-nowrap'
+    : 'w-full flex items-center justify-center gap-2 px-3 py-2 bg-[#FDF2F5] hover:bg-[#F9E4EA] border border-[#E8C5D0] rounded-lg text-xs font-semibold text-[#6B122B] transition-colors cursor-pointer whitespace-nowrap';
 
   return (
     <>
@@ -54,30 +54,30 @@ export function DesktopInstallButton({
       </button>
 
       {showGuide && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full overflow-hidden my-auto">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-base text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base text-white">
                 Instalar BA FACTURA no Computador
               </h3>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
                 aria-label="Fechar guia"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4 text-sm text-slate-700">
+            <div className="p-5 sm:p-6 space-y-4 text-sm text-slate-700">
               <p className="text-xs text-slate-600 leading-relaxed">
-                O <strong>BA FACTURA</strong> funciona em janela própria no Windows, macOS e Linux, com atalho no Ambiente de Trabalho/Dock e suporte para trabalhar mesmo sem ligação à Internet.
+                O <strong className="text-[#4A0B1D]">BA FACTURA</strong> funciona em janela própria no Windows, macOS e Linux, com atalho no Ambiente de Trabalho/Dock e suporte para trabalhar mesmo sem ligação à Internet.
               </p>
 
               {isIOS ? (
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5 text-xs">
-                  <div className="font-semibold text-slate-900">iPhone / iPad (Safari)</div>
+                <div className="p-3.5 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg space-y-1.5 text-xs">
+                  <div className="font-semibold text-[#1F1216]">iPhone / iPad (Safari)</div>
                   <p>
                     1. Toque no botão <strong>Partilhar</strong> na barra do Safari.
                   </p>
@@ -87,16 +87,16 @@ export function DesktopInstallButton({
                 </div>
               ) : (
                 <div className="space-y-2.5 text-xs">
-                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
-                    <div className="font-semibold text-slate-900">
+                  <div className="p-3.5 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg space-y-1">
+                    <div className="font-semibold text-[#1F1216]">
                       Windows / macOS / Linux (Chrome ou Microsoft Edge)
                     </div>
                     <p>
                       Clique no ícone de instalação na barra de endereço do navegador (ou abra o menu <strong>⋮ / … &gt; Aplicações &gt; Instalar BA FACTURA</strong>).
                     </p>
                   </div>
-                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
-                    <div className="font-semibold text-slate-900">macOS (Safari)</div>
+                  <div className="p-3.5 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg space-y-1">
+                    <div className="font-semibold text-[#1F1216]">macOS (Safari)</div>
                     <p>
                       No menu superior do Safari, clique em <strong>Ficheiro &gt; Adicionar à Dock</strong>.
                     </p>
@@ -108,7 +108,7 @@ export function DesktopInstallButton({
                 <button
                   type="button"
                   onClick={() => setShowGuide(false)}
-                  className="px-4 py-2 bg-[#0A1E36] hover:bg-[#102A4C] text-white text-xs font-medium rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors"
                 >
                   Entendido
                 </button>
@@ -183,44 +183,44 @@ export function KeyboardShortcutsModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-4">
+      <div className="bg-white border border-[#EADEE2] rounded-xl max-w-md w-full overflow-hidden shadow-xl">
+        <div className="px-6 py-4 border-b border-[#EADEE2] flex items-center justify-between bg-[#FAF7F8]">
           <div className="flex items-center gap-2">
-            <Keyboard className="w-4 h-4 text-slate-700" />
-            <h3 className="font-display font-semibold text-base text-slate-900">
+            <Keyboard className="w-4 h-4 text-[#6B122B]" />
+            <h3 className="font-display font-semibold text-base text-[#1F1216]">
               Atalhos de Teclado Desktop
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+            className="p-1.5 text-slate-500 hover:text-[#6B122B] rounded-md cursor-pointer"
             aria-label="Fechar atalhos"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 divide-y divide-slate-100">
+        <div className="p-6 divide-y divide-[#F2E7EB]">
           {visibleShortcuts.map((item) => (
             <div
               key={item.keys}
               className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4 text-xs"
             >
               <span className="text-slate-700">{item.description}</span>
-              <kbd className="px-2 py-1 bg-slate-100 border border-slate-200 rounded font-mono text-[11px] font-semibold text-slate-900 whitespace-nowrap shrink-0">
+              <kbd className="px-2 py-1 bg-[#FDF2F5] border border-[#EBD0D9] rounded font-mono text-[11px] font-semibold text-[#6B122B] whitespace-nowrap shrink-0">
                 {item.keys}
               </kbd>
             </div>
           ))}
         </div>
 
-        <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <div className="px-6 py-3 border-t border-[#EADEE2] bg-[#FAF7F8] flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-[#0A1E36] hover:bg-[#102A4C] text-white text-xs font-medium rounded-lg cursor-pointer"
+            className="px-4 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors"
           >
             Fechar
           </button>

@@ -61,7 +61,7 @@ interface DashboardViewProps {
   onIssueReceipt: (invoice: Invoice) => void;
 }
 
-const DONUT_COLORS = ['#2563EB', '#F59E0B', '#10B981', '#7C3AED'];
+const DONUT_COLORS = ['#6B122B', '#A63A56', '#C98A9C', '#380715'];
 
 const FULL_MONTH_NAMES = [
   'Janeiro',
@@ -634,13 +634,13 @@ export function DashboardView({
     <div className="space-y-6">
       {/* Admin / Manager Control Scope Bar */}
       {(isAdmin || branches.length > 0) && (
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
+        <div className="bg-white border border-[#EADEE2] rounded-xl px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-lg bg-[#0A1E36] text-emerald-400 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-lg bg-[#6B122B] text-white flex items-center justify-center shrink-0">
               <Filter className="w-4 h-4" />
             </span>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-slate-900 truncate">
+              <div className="text-xs font-bold text-[#1F1216] truncate">
                 {isAdmin ? 'Controlo Geral do Administrador' : 'Controlo Operacional'}
               </div>
               <div className="text-[11px] text-slate-500 truncate">
@@ -649,7 +649,7 @@ export function DashboardView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
             {branches.length > 0 && (
               <select
                 value={selectedBranchId}
@@ -664,7 +664,7 @@ export function DashboardView({
                   }
                 }}
                 aria-label="Filtrar painel por filial"
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
+                className="px-3 py-2 sm:py-1.5 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg text-xs font-medium text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B] cursor-pointer"
               >
                 <option value="ALL">Todas as Filiais (Geral)</option>
                 {branches.map((b) => (
@@ -679,7 +679,7 @@ export function DashboardView({
               value={selectedSellerId}
               onChange={(e) => setSelectedSellerId(e.target.value)}
               aria-label="Filtrar painel por vendedor"
-              className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
+              className="px-3 py-2 sm:py-1.5 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg text-xs font-medium text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B] cursor-pointer"
             >
               <option value="ALL">Todos os Vendedores</option>
               {sellersList.map((s) => (
@@ -696,7 +696,7 @@ export function DashboardView({
                   setSelectedBranchId('ALL');
                   setSelectedSellerId('ALL');
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-semibold text-[#6B122B] bg-[#FDF2F5] hover:bg-[#F9E4EA] border border-[#E8C5D0] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Visão Geral</span>
@@ -706,78 +706,78 @@ export function DashboardView({
         </div>
       )}
 
-      {/* 4 Vibrant Color-Coded KPI Cards */}
+      {/* 4 Executive White & Wine KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* 1. Emerald Card */}
+        {/* 1. Primary Hero Wine Card */}
         <button
           type="button"
           onClick={() => onNavigate('invoices')}
-          className="bg-gradient-to-br from-emerald-600 to-emerald-700 hover:from-emerald-600 hover:to-emerald-800 text-white rounded-xl p-5 text-left shadow-sm transition-all cursor-pointer group"
+          className="bg-gradient-to-br from-[#6B122B] to-[#4A0B1D] hover:from-[#881637] hover:to-[#560E23] text-white rounded-xl p-5 text-left shadow-sm transition-all cursor-pointer group border border-[#560E23]"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
               <ShoppingCart className="w-5 h-5 text-white" />
             </div>
-            <ArrowRight className="w-4 h-4 text-white/60 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+            <ArrowRight className="w-4 h-4 text-rose-200/70 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
           </div>
-          <div className="mt-3 text-xs font-medium text-emerald-100">
+          <div className="mt-3 text-xs font-medium text-rose-100/90">
             Volume Facturado
           </div>
           <div className="mt-1 font-mono text-xl sm:text-2xl font-bold tabular-nums truncate">
             {formatKz(stats.grossBilled)}
           </div>
-          <div className="mt-2 text-[11px] font-medium text-emerald-100 tabular-nums">
+          <div className="mt-2 text-[11px] font-medium text-rose-200/90 tabular-nums">
             {stats.billedToday > 0
               ? `Hoje: ${formatKz(stats.billedToday)}`
               : `${stats.docCount} ${stats.docCount === 1 ? 'documento fiscal' : 'documentos fiscais'}`}
           </div>
         </button>
 
-        {/* 2. Royal Blue Card */}
+        {/* 2. White & Wine Card — Por Receber */}
         <button
           type="button"
           onClick={() => onNavigate('receipts')}
-          className="bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white rounded-xl p-5 text-left shadow-sm transition-all cursor-pointer group"
+          className="bg-white hover:border-[#C78EA0] border border-[#EADEE2] text-[#1F1216] rounded-xl p-5 text-left shadow-2xs transition-all cursor-pointer group"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-              <ShoppingBag className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-xl bg-[#FDF2F5] border border-[#F1D2DC] flex items-center justify-center shrink-0">
+              <ShoppingBag className="w-5 h-5 text-[#6B122B]" />
             </div>
-            <ArrowRight className="w-4 h-4 text-white/60 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#6B122B] group-hover:translate-x-0.5 transition-all" />
           </div>
-          <div className="mt-3 text-xs font-medium text-blue-100">
+          <div className="mt-3 text-xs font-medium text-slate-500">
             Por Receber (Em Aberto)
           </div>
-          <div className="mt-1 font-mono text-xl sm:text-2xl font-bold tabular-nums truncate">
+          <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-[#1F1216] tabular-nums truncate">
             {formatKz(stats.openReceivable)}
           </div>
-          <div className="mt-2 text-[11px] font-medium text-blue-100 tabular-nums">
+          <div className="mt-2 text-[11px] font-medium text-[#6B122B] tabular-nums">
             {stats.openInvoicesCount}{' '}
             {stats.openInvoicesCount === 1 ? 'fatura por liquidar' : 'faturas por liquidar'}
           </div>
         </button>
 
-        {/* 3. Warm Amber/Orange Card */}
+        {/* 3. White & Wine Card — Saldo em Caixa */}
         <button
           type="button"
           onClick={() => onNavigate(canAccessFinance ? 'finance' : 'stock')}
-          className="bg-gradient-to-br from-amber-500 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white rounded-xl p-5 text-left shadow-sm transition-all cursor-pointer group"
+          className="bg-white hover:border-[#C78EA0] border border-[#EADEE2] text-[#1F1216] rounded-xl p-5 text-left shadow-2xs transition-all cursor-pointer group"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-              <Coins className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-xl bg-[#FDF2F5] border border-[#F1D2DC] flex items-center justify-center shrink-0">
+              <Coins className="w-5 h-5 text-[#6B122B]" />
             </div>
-            <ArrowRight className="w-4 h-4 text-white/60 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#6B122B] group-hover:translate-x-0.5 transition-all" />
           </div>
-          <div className="mt-3 text-xs font-medium text-amber-50">
+          <div className="mt-3 text-xs font-medium text-slate-500">
             {canAccessFinance ? 'Saldo em Caixa e Bancos' : 'Alertas de Stock'}
           </div>
-          <div className="mt-1 font-mono text-xl sm:text-2xl font-bold tabular-nums truncate">
+          <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-[#1F1216] tabular-nums truncate">
             {canAccessFinance
               ? formatKz(stats.totalCashBalance)
               : `${stats.lowStockCount} ${stats.lowStockCount === 1 ? 'artigo' : 'artigos'}`}
           </div>
-          <div className="mt-2 text-[11px] font-medium text-amber-50 tabular-nums">
+          <div className="mt-2 text-[11px] font-medium text-slate-500 tabular-nums">
             {canAccessFinance
               ? `${stats.activeAccountsCount} ${stats.activeAccountsCount === 1 ? 'conta activa' : 'contas activas'}`
               : stats.lowStockCount === 0
@@ -786,26 +786,26 @@ export function DashboardView({
           </div>
         </button>
 
-        {/* 4. Violet Card */}
+        {/* 4. White & Wine Card — Facturas Emitidas */}
         <button
           type="button"
           onClick={() => onNavigate(canAccessSaft ? 'saft' : 'invoices')}
-          className="bg-gradient-to-br from-violet-600 to-purple-700 hover:from-violet-600 hover:to-purple-800 text-white rounded-xl p-5 text-left shadow-sm transition-all cursor-pointer group"
+          className="bg-white hover:border-[#C78EA0] border border-[#EADEE2] text-[#1F1216] rounded-xl p-5 text-left shadow-2xs transition-all cursor-pointer group"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-              <FileText className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-xl bg-[#FDF2F5] border border-[#F1D2DC] flex items-center justify-center shrink-0">
+              <FileText className="w-5 h-5 text-[#6B122B]" />
             </div>
-            <ArrowRight className="w-4 h-4 text-white/60 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#6B122B] group-hover:translate-x-0.5 transition-all" />
           </div>
-          <div className="mt-3 text-xs font-medium text-violet-100">
+          <div className="mt-3 text-xs font-medium text-slate-500">
             Facturas Emitidas
           </div>
-          <div className="mt-1 font-mono text-xl sm:text-2xl font-bold tabular-nums">
+          <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-[#1F1216] tabular-nums">
             {stats.docCount}
           </div>
-          <div className="mt-2 text-[11px] font-medium text-violet-100 tabular-nums truncate">
-            IVA liquidado: {formatKz(stats.totalTaxCollected)}
+          <div className="mt-2 text-[11px] font-medium text-slate-500 tabular-nums truncate">
+            IVA liquidado: <span className="text-[#6B122B] font-semibold">{formatKz(stats.totalTaxCollected)}</span>
           </div>
         </button>
       </div>
@@ -815,27 +815,27 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onCreateInvoice('FT')}
-          className="bg-[#0A1E36] hover:bg-[#102A49] text-white rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
+          className="bg-[#4A0B1D] hover:bg-[#6B122B] text-white rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3 shadow-xs"
         >
-          <span className="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center shrink-0">
-            <FilePlus2 className="w-4 h-4 text-white" />
+          <span className="w-9 h-9 rounded-lg bg-white text-[#6B122B] flex items-center justify-center shrink-0">
+            <FilePlus2 className="w-4 h-4" />
           </span>
           <div className="min-w-0">
             <div className="text-xs font-semibold truncate">Nova Fatura (FT)</div>
-            <div className="text-[11px] text-slate-300 truncate">Venda a prazo</div>
+            <div className="text-[11px] text-rose-200/85 truncate">Venda a prazo</div>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => onCreateInvoice('FR')}
-          className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
+          className="bg-white hover:bg-[#FDF2F5] border border-[#EADEE2] rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
         >
-          <span className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
-            <Receipt className="w-4 h-4 text-emerald-700" />
+          <span className="w-9 h-9 rounded-lg bg-[#FDF2F5] border border-[#F1D2DC] flex items-center justify-center shrink-0">
+            <Receipt className="w-4 h-4 text-[#6B122B]" />
           </span>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-slate-900 truncate">Fatura-Recibo</div>
+            <div className="text-xs font-semibold text-[#1F1216] truncate">Fatura-Recibo</div>
             <div className="text-[11px] text-slate-500 truncate">Pronto pagamento</div>
           </div>
         </button>
@@ -843,13 +843,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onCreateInvoice('GR')}
-          className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
+          className="bg-white hover:bg-[#FDF2F5] border border-[#EADEE2] rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
         >
-          <span className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-            <Truck className="w-4 h-4 text-slate-700" />
+          <span className="w-9 h-9 rounded-lg bg-[#FAF7F8] border border-[#EADEE2] flex items-center justify-center shrink-0">
+            <Truck className="w-4 h-4 text-[#6B122B]" />
           </span>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-slate-900 truncate">Guia Remessa</div>
+            <div className="text-xs font-semibold text-[#1F1216] truncate">Guia Remessa</div>
             <div className="text-[11px] text-slate-500 truncate">Circulação bens</div>
           </div>
         </button>
@@ -857,13 +857,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate('clients')}
-          className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
+          className="bg-white hover:bg-[#FDF2F5] border border-[#EADEE2] rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
         >
-          <span className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-            <Users className="w-4 h-4 text-slate-700" />
+          <span className="w-9 h-9 rounded-lg bg-[#FAF7F8] border border-[#EADEE2] flex items-center justify-center shrink-0">
+            <Users className="w-4 h-4 text-[#6B122B]" />
           </span>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-slate-900 truncate">Clientes</div>
+            <div className="text-xs font-semibold text-[#1F1216] truncate">Clientes</div>
             <div className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
               {clientsCount} registados
             </div>
@@ -873,13 +873,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate('stock')}
-          className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
+          className="bg-white hover:bg-[#FDF2F5] border border-[#EADEE2] rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
         >
-          <span className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-            <Boxes className="w-4 h-4 text-slate-700" />
+          <span className="w-9 h-9 rounded-lg bg-[#FAF7F8] border border-[#EADEE2] flex items-center justify-center shrink-0">
+            <Boxes className="w-4 h-4 text-[#6B122B]" />
           </span>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-slate-900 truncate">Controlo Stock</div>
+            <div className="text-xs font-semibold text-[#1F1216] truncate">Controlo Stock</div>
             <div className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
               {formatNumber(stockControl.scopedUnits, 0)} un. em armazém
             </div>
@@ -889,13 +889,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate('branches_sellers')}
-          className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
+          className="bg-white hover:bg-[#FDF2F5] border border-[#EADEE2] rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
         >
-          <span className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-            <GitBranch className="w-4 h-4 text-slate-700" />
+          <span className="w-9 h-9 rounded-lg bg-[#FAF7F8] border border-[#EADEE2] flex items-center justify-center shrink-0">
+            <GitBranch className="w-4 h-4 text-[#6B122B]" />
           </span>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-slate-900 truncate">Filiais / Equipa</div>
+            <div className="text-xs font-semibold text-[#1F1216] truncate">Filiais / Equipa</div>
             <div className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
               {branchesCount} fil. · {sellersCount} util.
             </div>
@@ -906,14 +906,14 @@ export function DashboardView({
       {/* Middle Analytics Split: 6-Month Area Line Chart + Category Donut Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Vendas dos Últimos 6 Meses */}
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between shadow-2xs">
+        <div className="lg:col-span-7 bg-white border border-[#EADEE2] rounded-xl p-5 flex flex-col justify-between shadow-2xs">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
             <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-4 h-4 text-emerald-600" />
+              <span className="w-8 h-8 rounded-lg bg-[#FDF2F5] border border-[#F1D2DC] flex items-center justify-center shrink-0">
+                <TrendingUp className="w-4 h-4 text-[#6B122B]" />
               </span>
               <div>
-                <h2 className="font-display font-bold text-base text-slate-900">
+                <h2 className="font-display font-bold text-base text-[#1F1216]">
                   Vendas dos Últimos 6 Meses
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -925,11 +925,11 @@ export function DashboardView({
             </div>
 
             {activeBucket && (
-              <div className="bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-xs text-right">
+              <div className="bg-[#FAF7F8] border border-[#EADEE2] rounded-xl px-3.5 py-2 text-right">
                 <div className="text-xs font-medium text-slate-500">
                   {activeBucket.fullLabel}
                 </div>
-                <div className="font-mono text-sm sm:text-base font-bold text-slate-900 tabular-nums">
+                <div className="font-mono text-sm sm:text-base font-bold text-[#6B122B] tabular-nums">
                   {formatKz(activeBucket.billed)}
                 </div>
               </div>
@@ -944,9 +944,9 @@ export function DashboardView({
               aria-label="Gráfico de vendas dos últimos 6 meses"
             >
               <defs>
-                <linearGradient id="baEmeraldArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#16A34A" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#16A34A" stopOpacity="0.02" />
+                <linearGradient id="baWineArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#6B122B" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="#6B122B" stopOpacity="0.02" />
                 </linearGradient>
               </defs>
 
@@ -957,7 +957,7 @@ export function DashboardView({
                     y1={tick.y}
                     x2={chartGeometry.W - chartGeometry.padR}
                     y2={tick.y}
-                    stroke="#E2E8F0"
+                    stroke="#EFE4E8"
                     strokeWidth="1"
                   />
                   <text
@@ -972,13 +972,13 @@ export function DashboardView({
               ))}
 
               {chartGeometry.areaPath && (
-                <path d={chartGeometry.areaPath} fill="url(#baEmeraldArea)" />
+                <path d={chartGeometry.areaPath} fill="url(#baWineArea)" />
               )}
               {chartGeometry.linePath && (
                 <path
                   d={chartGeometry.linePath}
                   fill="none"
-                  stroke="#16A34A"
+                  stroke="#6B122B"
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -1000,10 +1000,10 @@ export function DashboardView({
                         y1={pt.y}
                         x2={pt.x}
                         y2={chartGeometry.baselineY}
-                        stroke="#16A34A"
+                        stroke="#6B122B"
                         strokeWidth="1"
                         strokeDasharray="3 3"
-                        opacity="0.5"
+                        opacity="0.45"
                       />
                     )}
                     <rect
@@ -1017,8 +1017,8 @@ export function DashboardView({
                       cx={pt.x}
                       cy={pt.y}
                       r={isSelected ? 6.5 : 4.5}
-                      fill={isSelected ? '#16A34A' : '#FFFFFF'}
-                      stroke="#16A34A"
+                      fill={isSelected ? '#6B122B' : '#FFFFFF'}
+                      stroke="#6B122B"
                       strokeWidth="2.5"
                     />
                     <text
@@ -1027,7 +1027,7 @@ export function DashboardView({
                       textAnchor="middle"
                       className={`text-[12px] ${
                         isSelected
-                          ? 'fill-emerald-700 font-bold'
+                          ? 'fill-[#6B122B] font-bold'
                           : 'fill-slate-600 font-medium'
                       }`}
                     >
@@ -1041,7 +1041,7 @@ export function DashboardView({
         </div>
 
         {/* Right: Por Categoria (Donut Chart) */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between shadow-2xs">
+        <div className="lg:col-span-5 bg-white border border-[#EADEE2] rounded-xl p-5 flex flex-col justify-between shadow-2xs">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
               <h2 className="font-display font-bold text-base text-slate-900">
@@ -1134,14 +1134,14 @@ export function DashboardView({
       {/* ADMIN COMMAND SECTION: CONTROLO DE VENDAS POR FILIAL E POR VENDEDOR */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Vendas por Filial */}
-        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div className="lg:col-span-6 bg-white border border-[#EADEE2] rounded-xl shadow-2xs overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-[#EADEE2] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                <GitBranch className="w-4 h-4 text-[#0A1E36]" />
+              <span className="w-8 h-8 rounded-lg bg-[#FDF2F5] border border-[#F1D2DC] flex items-center justify-center shrink-0">
+                <GitBranch className="w-4 h-4 text-[#6B122B]" />
               </span>
               <div>
-                <h2 className="font-display font-bold text-base text-slate-900">
+                <h2 className="font-display font-bold text-base text-[#1F1216]">
                   Vendas por Filial
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -1152,7 +1152,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('branches_sellers')}
-              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-xs font-semibold text-[#6B122B] hover:text-[#881637] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Filiais</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -1164,7 +1164,7 @@ export function DashboardView({
               Sem filiais registadas.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#F2E7EB]">
               {branchSalesBreakdown.rows.map((row) => {
                 const isSelected = selectedBranchId === row.id;
                 const sharePct = Math.max(
@@ -1175,7 +1175,7 @@ export function DashboardView({
                   <div
                     key={row.id}
                     className={`px-5 py-3.5 space-y-2 transition-colors ${
-                      isSelected ? 'bg-emerald-50/60' : 'hover:bg-slate-50/70'
+                      isSelected ? 'bg-[#FDF2F5]' : 'hover:bg-[#FAF7F8]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -1184,7 +1184,7 @@ export function DashboardView({
                           <span className="font-mono text-[11px] font-semibold text-slate-500">
                             {row.code}
                           </span>
-                          <span className="font-semibold text-sm text-slate-900 truncate">
+                          <span className="font-semibold text-sm text-[#1F1216] truncate">
                             {row.name}
                           </span>
                         </div>
@@ -1195,8 +1195,8 @@ export function DashboardView({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0">
-                        <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                        <div className="font-mono text-xs sm:text-sm font-bold text-[#1F1216] tabular-nums">
                           {formatKz(row.totalBilled)}
                         </div>
                         {row.id !== 'UNASSIGNED' && (
@@ -1207,8 +1207,8 @@ export function DashboardView({
                             }
                             className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                               isSelected
-                                ? 'bg-[#0A1E36] text-white'
-                                : 'bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700'
+                                ? 'bg-[#6B122B] text-white'
+                                : 'bg-[#FAF7F8] border border-[#EADEE2] hover:bg-[#FDF2F5] text-slate-700 hover:text-[#6B122B]'
                             }`}
                           >
                             {isSelected ? 'Activa' : 'Filtrar'}
@@ -1216,9 +1216,9 @@ export function DashboardView({
                         )}
                       </div>
                     </div>
-                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="w-full h-1.5 bg-[#F2E7EB] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-emerald-600 rounded-full transition-all"
+                        className="h-full bg-[#6B122B] rounded-full transition-all"
                         style={{ width: `${sharePct}%` }}
                       />
                     </div>
@@ -1230,14 +1230,14 @@ export function DashboardView({
         </div>
 
         {/* Right: Vendas por Vendedor */}
-        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div className="lg:col-span-6 bg-white border border-[#EADEE2] rounded-xl shadow-2xs overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-[#EADEE2] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
-                <Award className="w-4 h-4 text-emerald-700" />
+              <span className="w-8 h-8 rounded-lg bg-[#FDF2F5] border border-[#F1D2DC] flex items-center justify-center shrink-0">
+                <Award className="w-4 h-4 text-[#6B122B]" />
               </span>
               <div>
-                <h2 className="font-display font-bold text-base text-slate-900">
+                <h2 className="font-display font-bold text-base text-[#1F1216]">
                   Desempenho por Vendedor
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -1248,7 +1248,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('branches_sellers')}
-              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-xs font-semibold text-[#6B122B] hover:text-[#881637] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Equipa</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -1260,7 +1260,7 @@ export function DashboardView({
               Sem vendas registadas por vendedor neste filtro.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#F2E7EB]">
               {sellerSalesBreakdown.rows.map((seller) => {
                 const isSelected = selectedSellerId === seller.id;
                 const commissionAmt = (seller.totalBilled * seller.commissionPercent) / 100;
@@ -1275,7 +1275,7 @@ export function DashboardView({
                   <div
                     key={seller.id}
                     className={`px-5 py-3.5 space-y-2 transition-colors ${
-                      isSelected ? 'bg-emerald-50/60' : 'hover:bg-slate-50/70'
+                      isSelected ? 'bg-[#FDF2F5]' : 'hover:bg-[#FAF7F8]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -1284,7 +1284,7 @@ export function DashboardView({
                           <span className="font-mono text-[11px] font-semibold text-slate-500">
                             {seller.code}
                           </span>
-                          <span className="font-semibold text-sm text-slate-900 truncate">
+                          <span className="font-semibold text-sm text-[#1F1216] truncate">
                             {seller.name}
                           </span>
                         </div>
@@ -1297,8 +1297,8 @@ export function DashboardView({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0">
-                        <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                        <div className="font-mono text-xs sm:text-sm font-bold text-[#1F1216] tabular-nums">
                           {formatKz(seller.totalBilled)}
                         </div>
                         {seller.id !== 'DIRECT' && (
@@ -1309,8 +1309,8 @@ export function DashboardView({
                             }
                             className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                               isSelected
-                                ? 'bg-[#0A1E36] text-white'
-                                : 'bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700'
+                                ? 'bg-[#6B122B] text-white'
+                                : 'bg-[#FAF7F8] border border-[#EADEE2] hover:bg-[#FDF2F5] text-slate-700 hover:text-[#6B122B]'
                             }`}
                           >
                             {isSelected ? 'Activo' : 'Filtrar'}
@@ -1318,9 +1318,9 @@ export function DashboardView({
                         )}
                       </div>
                     </div>
-                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="w-full h-1.5 bg-[#F2E7EB] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-blue-600 rounded-full transition-all"
+                        className="h-full bg-[#A63A56] rounded-full transition-all"
                         style={{ width: `${sharePct}%` }}
                       />
                     </div>
@@ -1333,14 +1333,14 @@ export function DashboardView({
       </div>
 
       {/* ADMIN COMMAND SECTION: CONTROLO DE STOCK GERAL E POR FILIAL */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-[#EADEE2] rounded-xl shadow-2xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#EADEE2] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
-              <Package className="w-4 h-4 text-amber-700" />
+            <span className="w-8 h-8 rounded-lg bg-[#FDF2F5] border border-[#F1D2DC] flex items-center justify-center shrink-0">
+              <Package className="w-4 h-4 text-[#6B122B]" />
             </span>
             <div>
-              <h2 className="font-display font-bold text-base text-slate-900">
+              <h2 className="font-display font-bold text-base text-[#1F1216]">
                 Controlo de Stock — Geral e por Filial
               </h2>
               <p className="text-xs text-slate-500">
@@ -1352,7 +1352,7 @@ export function DashboardView({
           <button
             type="button"
             onClick={() => onNavigate('stock')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0A1E36] hover:bg-[#102A4C] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>Gerir Inventário</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -1360,29 +1360,29 @@ export function DashboardView({
         </div>
 
         {/* 4-Metric Hairline Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/50">
-          <div className="px-5 py-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#EADEE2] border-b border-[#EADEE2] bg-[#FAF7F8]">
+          <div className="px-4 sm:px-5 py-3.5">
             <div className="text-xs text-slate-500">Artigos em Inventário</div>
-            <div className="font-mono text-lg font-bold text-slate-900 tabular-nums mt-0.5">
+            <div className="font-mono text-lg font-bold text-[#1F1216] tabular-nums mt-0.5">
               {stockControl.scopedTrackedCount}
             </div>
           </div>
-          <div className="px-5 py-3.5">
+          <div className="px-4 sm:px-5 py-3.5">
             <div className="text-xs text-slate-500">Unidades Totais (Stock)</div>
-            <div className="font-mono text-lg font-bold text-slate-900 tabular-nums mt-0.5">
+            <div className="font-mono text-lg font-bold text-[#1F1216] tabular-nums mt-0.5">
               {formatNumber(stockControl.scopedUnits, 0)} un.
             </div>
           </div>
-          <div className="px-5 py-3.5">
+          <div className="px-4 sm:px-5 py-3.5">
             <div className="text-xs text-slate-500">Valorização (Custo / Venda)</div>
-            <div className="font-mono text-sm sm:text-base font-bold text-slate-900 tabular-nums mt-0.5 truncate">
+            <div className="font-mono text-sm sm:text-base font-bold text-[#1F1216] tabular-nums mt-0.5 truncate">
               {formatKz(stockControl.scopedCost)}
             </div>
             <div className="text-[11px] font-mono text-slate-500 tabular-nums">
               Venda: {formatKz(stockControl.scopedRetail)}
             </div>
           </div>
-          <div className="px-5 py-3.5">
+          <div className="px-4 sm:px-5 py-3.5">
             <div className="text-xs text-slate-500">Alertas de Stock Mínimo</div>
             <div
               className={`font-mono text-lg font-bold tabular-nums mt-0.5 ${
@@ -1396,10 +1396,10 @@ export function DashboardView({
         </div>
 
         {/* Stock Breakdown Table by Branch */}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto app-scroll">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-500">
+              <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-semibold text-slate-600">
                 <th className="py-3 px-5 whitespace-nowrap">Filial / Armazém</th>
                 <th className="py-3 px-4 text-right whitespace-nowrap">Artigos</th>
                 <th className="py-3 px-4 text-right whitespace-nowrap">Unidades</th>
@@ -1409,30 +1409,30 @@ export function DashboardView({
                 <th className="py-3 px-5 text-right whitespace-nowrap">Acção</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
+            <tbody className="divide-y divide-[#F2E7EB] text-sm">
               {stockControl.branchRows.map((row) => {
                 const isSelected = selectedBranchId === row.id;
                 return (
                   <tr
                     key={row.id}
                     className={
-                      isSelected ? 'bg-emerald-50/60' : 'hover:bg-slate-50/80 transition-colors'
+                      isSelected ? 'bg-[#FDF2F5]' : 'hover:bg-[#FAF7F8] transition-colors'
                     }
                   >
                     <td className="py-3 px-5">
-                      <div className="font-medium text-slate-900">{row.name}</div>
+                      <div className="font-medium text-[#1F1216]">{row.name}</div>
                       <div className="text-[11px] font-mono text-slate-500">{row.code}</div>
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700">
                       {row.itemCount}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-slate-900">
+                    <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-[#1F1216]">
                       {formatNumber(row.totalUnits, 0)}
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
                       {formatKz(row.costValue)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-[#1F1216] whitespace-nowrap">
                       {formatKz(row.retailValue)}
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums">
@@ -1451,7 +1451,7 @@ export function DashboardView({
                         <button
                           type="button"
                           onClick={() => onNavigate('stock')}
-                          className="text-xs font-medium text-emerald-700 hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[#6B122B] hover:underline cursor-pointer"
                         >
                           Ver Global
                         </button>
@@ -1461,10 +1461,10 @@ export function DashboardView({
                           onClick={() =>
                             setSelectedBranchId(isSelected ? 'ALL' : row.id)
                           }
-                          className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                          className={`px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer ${
                             isSelected
-                              ? 'bg-[#0A1E36] text-white'
-                              : 'text-slate-700 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700'
+                              ? 'bg-[#6B122B] text-white'
+                              : 'text-slate-700 bg-[#FAF7F8] border border-[#EADEE2] hover:bg-[#FDF2F5] hover:text-[#6B122B]'
                           }`}
                         >
                           {isSelected ? 'Filtrada' : 'Filtrar Filial'}
@@ -1510,10 +1510,10 @@ export function DashboardView({
       {/* Bottom Operational Split: Últimas Vendas + Resumo Financeiro */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Últimas Vendas */}
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div className="lg:col-span-7 bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs flex flex-col">
+          <div className="px-5 py-4 border-b border-[#EADEE2] flex items-center justify-between gap-4">
             <div>
-              <h2 className="font-display font-bold text-base text-slate-900">
+              <h2 className="font-display font-bold text-base text-[#1F1216]">
                 Últimas Vendas
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1525,7 +1525,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('invoices')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Ver Todas</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -1534,13 +1534,13 @@ export function DashboardView({
 
           {recentInvoices.length === 0 ? (
             <div className="px-6 py-12 text-center">
-              <p className="text-sm font-medium text-slate-900">
+              <p className="text-sm font-medium text-[#1F1216]">
                 Nenhum documento encontrado para este filtro.
               </p>
               <button
                 type="button"
                 onClick={() => onCreateInvoice('FT')}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Emitir Documento</span>
@@ -1549,7 +1549,7 @@ export function DashboardView({
           ) : (
             <>
               {/* Mobile Cards */}
-              <div className="divide-y divide-slate-100 md:hidden">
+              <div className="divide-y divide-[#F2E7EB] md:hidden">
                 {recentInvoices.map((inv) => {
                   const canPay =
                     inv.docType === 'FT' &&
@@ -1560,10 +1560,10 @@ export function DashboardView({
                     <div key={inv.id} className="p-4 space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="font-mono text-xs font-semibold text-emerald-700">
+                          <div className="font-mono text-xs font-semibold text-[#6B122B]">
                             {inv.fullNumber}
                           </div>
-                          <div className="font-medium text-sm text-slate-900 truncate">
+                          <div className="font-medium text-sm text-[#1F1216] truncate">
                             {inv.clientSnapshot.name}
                           </div>
                           <div className="text-[11px] text-slate-500 truncate">
@@ -1572,7 +1572,7 @@ export function DashboardView({
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                          <div className="font-mono text-sm font-bold text-[#1F1216] tabular-nums">
                             {formatKz(inv.totalPayable)}
                           </div>
                           <div className="text-[11px] font-mono text-slate-500">
@@ -1587,7 +1587,7 @@ export function DashboardView({
                             <button
                               type="button"
                               onClick={() => onIssueReceipt(inv)}
-                              className="px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-semibold text-[#6B122B] bg-[#FDF2F5] border border-[#E8C5D0] rounded-lg cursor-pointer"
                             >
                               Recibo
                             </button>
@@ -1595,7 +1595,7 @@ export function DashboardView({
                           <button
                             type="button"
                             onClick={() => onPreviewInvoice(inv)}
-                            className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg cursor-pointer"
                           >
                             Ver A4
                           </button>
@@ -1607,10 +1607,10 @@ export function DashboardView({
               </div>
 
               {/* Desktop Table */}
-              <div className="hidden md:block overflow-x-auto">
+              <div className="hidden md:block overflow-x-auto app-scroll">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-500">
+                    <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-semibold text-slate-600">
                       <th className="py-3 px-4 whitespace-nowrap">Data / Doc.</th>
                       <th className="py-3 px-4 whitespace-nowrap">Cliente / Filial</th>
                       <th className="py-3 px-4 text-right whitespace-nowrap">Valor</th>
@@ -1618,7 +1618,7 @@ export function DashboardView({
                       <th className="py-3 px-4 text-right whitespace-nowrap">Acções</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
+                  <tbody className="divide-y divide-[#F2E7EB] text-sm">
                     {recentInvoices.map((inv) => {
                       const canPay =
                         inv.docType === 'FT' &&
@@ -1627,22 +1627,22 @@ export function DashboardView({
                           inv.status === 'VENCIDA');
 
                       return (
-                        <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
+                        <tr key={inv.id} className="hover:bg-[#FAF7F8] transition-colors">
                           <td className="py-3 px-4 whitespace-nowrap">
                             <div className="flex items-center gap-2">
-                              <FileText className="w-4 h-4 text-slate-400 shrink-0" />
+                              <FileText className="w-4 h-4 text-[#6B122B]/65 shrink-0" />
                               <div>
                                 <div className="font-mono text-xs font-medium text-slate-700 tabular-nums">
                                   {formatDateAO(inv.issueDate)}
                                 </div>
-                                <div className="font-mono text-[11px] font-semibold text-emerald-700">
+                                <div className="font-mono text-[11px] font-semibold text-[#6B122B]">
                                   {inv.fullNumber}
                                 </div>
                               </div>
                             </div>
                           </td>
                           <td className="py-3 px-4 min-w-[160px]">
-                            <div className="font-medium text-slate-900 truncate max-w-[200px]">
+                            <div className="font-medium text-[#1F1216] truncate max-w-[200px]">
                               {inv.clientSnapshot.name}
                             </div>
                             <div className="text-[11px] text-slate-500 truncate max-w-[200px]">
@@ -1650,7 +1650,7 @@ export function DashboardView({
                               {inv.sellerName ? ` · ${inv.sellerName}` : ''}
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs sm:text-sm font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                          <td className="py-3 px-4 text-right font-mono text-xs sm:text-sm font-bold text-[#1F1216] tabular-nums whitespace-nowrap">
                             {formatKz(inv.totalPayable)}
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap">
@@ -1662,7 +1662,7 @@ export function DashboardView({
                                 <button
                                   type="button"
                                   onClick={() => onIssueReceipt(inv)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
                                   title="Emitir Recibo"
                                 >
                                   <Receipt className="w-3.5 h-3.5" />
@@ -1671,7 +1671,7 @@ export function DashboardView({
                               <button
                                 type="button"
                                 onClick={() => onPreviewInvoice(inv)}
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-[#FAF7F8] rounded-md transition-colors cursor-pointer"
                                 title="Visualizar A4"
                               >
                                 <Eye className="w-3.5 h-3.5" />
@@ -1690,17 +1690,17 @@ export function DashboardView({
         </div>
 
         {/* Right: Resumo Financeiro + Principais Clientes */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 shadow-2xs flex flex-col justify-between gap-5">
+        <div className="lg:col-span-5 bg-white border border-[#EADEE2] rounded-xl p-5 shadow-2xs flex flex-col justify-between gap-5">
           {canAccessFinance ? (
             <div>
               <div className="flex items-center justify-between gap-2 mb-4">
-                <h2 className="font-display font-bold text-base text-slate-900">
+                <h2 className="font-display font-bold text-base text-[#1F1216]">
                   Resumo Financeiro
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigate('finance')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#FDF2F5] hover:bg-[#F9E4EA] border border-[#E8C5D0] text-[#6B122B] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>Ver Detalhes</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1708,32 +1708,32 @@ export function DashboardView({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
-                  <div className="w-7 h-7 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <div className="bg-[#FAF7F8] border border-[#EADEE2] rounded-xl p-3 text-center">
+                  <div className="w-7 h-7 mx-auto rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
                     <ArrowUp className="w-4 h-4" />
                   </div>
                   <div className="mt-2 text-xs text-slate-500 font-medium">Receitas</div>
-                  <div className="mt-0.5 font-mono text-xs sm:text-sm font-bold text-slate-900 tabular-nums truncate">
+                  <div className="mt-0.5 font-mono text-xs sm:text-sm font-bold text-[#1F1216] tabular-nums truncate">
                     {formatKz(stats.totalReceitas)}
                   </div>
                 </div>
 
-                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
-                  <div className="w-7 h-7 mx-auto rounded-full bg-red-100 text-red-700 flex items-center justify-center">
+                <div className="bg-[#FAF7F8] border border-[#EADEE2] rounded-xl p-3 text-center">
+                  <div className="w-7 h-7 mx-auto rounded-lg bg-red-100 text-red-700 flex items-center justify-center">
                     <ArrowDown className="w-4 h-4" />
                   </div>
                   <div className="mt-2 text-xs text-slate-500 font-medium">Despesas</div>
-                  <div className="mt-0.5 font-mono text-xs sm:text-sm font-bold text-slate-900 tabular-nums truncate">
+                  <div className="mt-0.5 font-mono text-xs sm:text-sm font-bold text-[#1F1216] tabular-nums truncate">
                     {formatKz(stats.totalDespesas)}
                   </div>
                 </div>
 
-                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
-                  <div className="w-7 h-7 mx-auto rounded-full bg-blue-100 text-blue-700 flex items-center justify-center">
+                <div className="bg-[#FDF2F5] border border-[#E8C5D0] rounded-xl p-3 text-center">
+                  <div className="w-7 h-7 mx-auto rounded-lg bg-[#6B122B] text-white flex items-center justify-center">
                     <Calculator className="w-4 h-4" />
                   </div>
-                  <div className="mt-2 text-xs text-slate-500 font-medium">Saldo</div>
-                  <div className="mt-0.5 font-mono text-xs sm:text-sm font-bold text-slate-900 tabular-nums truncate">
+                  <div className="mt-2 text-xs text-[#6B122B] font-medium">Saldo</div>
+                  <div className="mt-0.5 font-mono text-xs sm:text-sm font-bold text-[#1F1216] tabular-nums truncate">
                     {formatKz(stats.totalCashBalance)}
                   </div>
                 </div>
@@ -1741,15 +1741,15 @@ export function DashboardView({
             </div>
           ) : null}
 
-          <div className={canAccessFinance ? 'pt-4 border-t border-slate-100' : ''}>
+          <div className={canAccessFinance ? 'pt-4 border-t border-[#F2E7EB]' : ''}>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="font-display font-semibold text-sm text-slate-900">
+              <h3 className="font-display font-semibold text-sm text-[#1F1216]">
                 Principais Clientes
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate('clients')}
-                className="text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs font-semibold text-[#6B122B] hover:text-[#881637] inline-flex items-center gap-1 cursor-pointer"
               >
                 <span>Ver todos</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1761,21 +1761,21 @@ export function DashboardView({
                 Sem clientes facturados neste filtro.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#F2E7EB]">
                 {topClients.map((client) => (
                   <div
                     key={client.nif + client.name}
                     className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-slate-900 truncate">
+                      <div className="text-xs font-semibold text-[#1F1216] truncate">
                         {client.name}
                       </div>
                       <div className="text-[11px] text-slate-500 font-mono tabular-nums">
                         NIF {client.nif} · {client.count} doc.
                       </div>
                     </div>
-                    <div className="font-mono text-xs font-bold text-slate-900 tabular-nums shrink-0">
+                    <div className="font-mono text-xs font-bold text-[#6B122B] tabular-nums shrink-0">
                       {formatKz(client.total)}
                     </div>
                   </div>

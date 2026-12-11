@@ -475,11 +475,11 @@ export function CommandPaletteModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/55 flex items-start justify-center p-3 sm:p-6 pt-12 sm:pt-20 overflow-y-auto no-print"
+      className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-start justify-center p-3 sm:p-6 pt-12 sm:pt-20 overflow-y-auto no-print"
       onClick={onClose}
     >
       <div
-        className="bg-white border border-slate-200 rounded-xl max-w-2xl w-full shadow-2xl overflow-hidden"
+        className="bg-white border border-[#EADEE2] rounded-xl max-w-2xl w-full shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
         role="dialog"
@@ -487,8 +487,8 @@ export function CommandPaletteModal({
         aria-label="Pesquisa rápida e navegação"
       >
         {/* Search Bar */}
-        <div className="px-4 py-3.5 border-b border-slate-200 flex items-center gap-3">
-          <Search className="w-4 h-4 text-slate-400 shrink-0" />
+        <div className="px-4 py-3.5 border-b border-[#EADEE2] flex items-center gap-3">
+          <Search className="w-4 h-4 text-[#6B122B] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -499,12 +499,12 @@ export function CommandPaletteModal({
                 ? 'Pesquisar empresas cadastradas ou administradores...'
                 : 'Pesquisar páginas, faturas, clientes, artigos ou emitir documento...'
             }
-            className="flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[#1F1216] placeholder:text-slate-400 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-700 rounded-md cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-[#6B122B] rounded-md cursor-pointer"
             aria-label="Fechar pesquisa rápida"
           >
             <X className="w-4 h-4" />
@@ -534,13 +534,13 @@ export function CommandPaletteModal({
                         onMouseEnter={() => setSelectedIndex(flatIndex)}
                         onClick={item.action}
                         className={`w-full px-3 py-2.5 rounded-lg flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
-                          active ? 'bg-[#0A1E36] text-white' : 'text-slate-800 hover:bg-slate-100'
+                          active ? 'bg-[#6B122B] text-white' : 'text-[#1F1216] hover:bg-[#FDF2F5]'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <Icon
                             className={`w-4 h-4 shrink-0 ${
-                              active ? 'text-emerald-400' : 'text-slate-400'
+                              active ? 'text-[#F3B6C6]' : 'text-[#6B122B]/70'
                             }`}
                           />
                           <div className="min-w-0">
@@ -548,7 +548,7 @@ export function CommandPaletteModal({
                             {item.subtitle && (
                               <div
                                 className={`text-xs truncate ${
-                                  active ? 'text-slate-300' : 'text-slate-500'
+                                  active ? 'text-rose-100/85' : 'text-slate-500'
                                 }`}
                               >
                                 {item.subtitle}
@@ -561,7 +561,7 @@ export function CommandPaletteModal({
                           {item.rightText && (
                             <span
                               className={`font-mono text-xs font-semibold tabular-nums ${
-                                active ? 'text-white' : 'text-slate-900'
+                                active ? 'text-white' : 'text-[#1F1216]'
                               }`}
                             >
                               {item.rightText}
@@ -571,8 +571,8 @@ export function CommandPaletteModal({
                             <kbd
                               className={`px-1.5 py-0.5 text-[10px] font-mono rounded border ${
                                 active
-                                  ? 'bg-slate-800 border-slate-700 text-slate-200'
-                                  : 'bg-slate-50 border-slate-200 text-slate-500'
+                                  ? 'bg-[#4A0B1D] border-white/20 text-rose-100'
+                                  : 'bg-[#FAF7F8] border-[#EADEE2] text-slate-500'
                               }`}
                             >
                               {item.shortcut}
@@ -594,7 +594,7 @@ export function CommandPaletteModal({
         </div>
 
         {/* Footer Hints */}
-        <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-[11px] text-slate-500">
+        <div className="px-4 py-2.5 border-t border-[#EADEE2] bg-[#FAF7F8] flex items-center justify-between text-[11px] text-slate-500">
           <div className="flex items-center gap-3">
             <span>↑↓ Navegar</span>
             <span>Enter Abrir</span>

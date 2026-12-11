@@ -205,11 +205,11 @@ export default function App() {
 
   if (store.authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F1F5F9] p-6">
-        <div className="bg-white border border-slate-200 rounded-2xl px-8 py-7 shadow-sm text-center space-y-2.5 max-w-sm w-full">
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF7F8] p-6">
+        <div className="bg-white border border-[#EADEE2] rounded-2xl px-8 py-7 shadow-sm text-center space-y-2.5 max-w-sm w-full">
           <div className="font-display text-xl font-extrabold tracking-tight">
-            <span className="text-[#16A34A]">BA</span>{' '}
-            <span className="text-[#0A1E36]">FACTURA</span>
+            <span className="text-[#6B122B]">BA</span>{' '}
+            <span className="text-[#1F1216]">FACTURA</span>
           </div>
           <p className="text-xs text-slate-600">
             A verificar sessão segura e sincronização de dados...
@@ -256,7 +256,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F1F5F9] text-slate-900">
+    <div className="min-h-screen flex bg-[#FAF7F8] text-[#1F1216] overflow-x-clip">
       <Sidebar
         currentUser={store.currentUser}
         permissions={store.permissions}
@@ -294,7 +294,7 @@ export default function App() {
           onCreateInvoice={() => openNewInvoiceEditor('FT')}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8 max-w-[1440px] w-full mx-auto no-print">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto min-w-0 no-print">
           {store.permissions.isAdmin &&
             store.cloudSyncStatus === 'schema_missing' &&
             !dismissedSchemaNotice && (
@@ -309,7 +309,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveRoute('settings')}
-                    className="px-3 py-1.5 bg-[#0A1E36] hover:bg-[#102A49] text-white font-semibold rounded-lg cursor-pointer"
+                    className="px-3 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white font-semibold rounded-lg cursor-pointer transition-colors"
                   >
                     Abrir Script SQL
                   </button>

@@ -194,11 +194,13 @@ export function CompanySettingsView({
   return (
     <div className="space-y-6 max-w-4xl">
       {/* Multi-Company Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white border border-[#EADEE2] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
-          <Building2 className="w-5 h-5 text-slate-700 shrink-0" />
+          <div className="w-9 h-9 rounded-lg bg-[#FDF2F5] border border-[#E8C5D0] text-[#6B122B] flex items-center justify-center shrink-0">
+            <Building2 className="w-4 h-4" />
+          </div>
           <div className="min-w-0">
-            <div className="text-sm font-semibold text-slate-900 truncate">
+            <div className="text-sm font-semibold text-[#1F1216] truncate">
               Empresas Configuradas ({companies.length})
             </div>
             <div className="text-xs text-slate-500">
@@ -214,7 +216,7 @@ export function CompanySettingsView({
               <button
                 type="button"
                 onClick={onOpenSuperAdminCompanies}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FDF2F5] hover:bg-[#F9E4EA] text-[#6B122B] border border-[#E8C5D0] text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Painel de Empresas</span>
@@ -223,7 +225,7 @@ export function CompanySettingsView({
             <button
               type="button"
               onClick={() => setNewCompanyModal(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0A1E36] hover:bg-[#102A49] text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Adicionar Nova Empresa</span>
@@ -235,11 +237,11 @@ export function CompanySettingsView({
       {/* Main Company Profile Form */}
       <form
         onSubmit={handleSave}
-        className="bg-white border border-slate-200 rounded-xl p-6 space-y-6"
+        className="bg-white border border-[#EADEE2] rounded-xl p-5 sm:p-6 space-y-6 shadow-xs"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EADEE2] pb-4">
           <div>
-            <h2 className="font-display font-bold text-lg text-slate-900">
+            <h2 className="font-display font-bold text-lg text-[#1F1216]">
               Identidade Fiscal e Facturação da Empresa
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -262,7 +264,7 @@ export function CompanySettingsView({
 
         {/* Logo Upload */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-2">
-          <div className="w-20 h-20 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+          <div className="w-20 h-20 rounded-xl border border-[#EADEE2] bg-[#FAF7F8] flex items-center justify-center overflow-hidden shrink-0">
             {form.logoDataUrl ? (
               <img
                 src={form.logoDataUrl}
@@ -270,12 +272,12 @@ export function CompanySettingsView({
                 className="w-full h-full object-contain p-1.5"
               />
             ) : (
-              <Building2 className="w-7 h-7 text-slate-400" />
+              <Building2 className="w-7 h-7 text-[#6B122B]/50" />
             )}
           </div>
           <div className="space-y-1.5">
             <div className="text-xs font-medium text-slate-700">Logotipo da Empresa (Faturas A4)</div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={logoInputRef}
                 type="file"
@@ -286,7 +288,7 @@ export function CompanySettingsView({
               <button
                 type="button"
                 onClick={() => logoInputRef.current?.click()}
-                className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                className="px-3 py-1.5 text-xs font-medium text-[#6B122B] bg-[#FDF2F5] border border-[#E8C5D0] hover:bg-[#F9E4EA] rounded-lg cursor-pointer transition-colors"
               >
                 Carregar Logotipo
               </button>
@@ -297,7 +299,7 @@ export function CompanySettingsView({
                     setForm((prev) => ({ ...prev, logoDataUrl: undefined }));
                     onUpdateCompany({ logoDataUrl: undefined });
                   }}
-                  className="px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
                 >
                   Remover
                 </button>
@@ -318,7 +320,7 @@ export function CompanySettingsView({
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -331,7 +333,7 @@ export function CompanySettingsView({
               required
               value={form.nif}
               onChange={(e) => setForm({ ...form, nif: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -344,7 +346,7 @@ export function CompanySettingsView({
               onChange={(e) =>
                 setForm({ ...form, taxRegime: e.target.value as TaxRegime })
               }
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             >
               {TAX_REGIMES.map((tr) => (
                 <option key={tr.value} value={tr.value}>
@@ -361,7 +363,7 @@ export function CompanySettingsView({
             <select
               value={form.province}
               onChange={(e) => setForm({ ...form, province: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             >
               {ANGOLA_PROVINCES.map((p) => (
                 <option key={p} value={p}>
@@ -379,7 +381,7 @@ export function CompanySettingsView({
               type="text"
               value={form.municipality}
               onChange={(e) => setForm({ ...form, municipality: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -391,7 +393,7 @@ export function CompanySettingsView({
               type="text"
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -403,7 +405,7 @@ export function CompanySettingsView({
               type="text"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -415,7 +417,7 @@ export function CompanySettingsView({
               type="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -427,7 +429,7 @@ export function CompanySettingsView({
               type="text"
               value={form.conservatoria}
               onChange={(e) => setForm({ ...form, conservatoria: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -440,7 +442,7 @@ export function CompanySettingsView({
                 type="text"
                 value={form.matricula}
                 onChange={(e) => setForm({ ...form, matricula: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
             <div>
@@ -451,14 +453,14 @@ export function CompanySettingsView({
                 type="text"
                 value={form.capitalSocial}
                 onChange={(e) => setForm({ ...form, capitalSocial: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
           </div>
         </div>
 
         {/* Banking & Series */}
-        <div className="pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="pt-4 border-t border-[#EADEE2] grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
               Banco Principal
@@ -466,7 +468,7 @@ export function CompanySettingsView({
             <select
               value={form.bankName}
               onChange={(e) => setForm({ ...form, bankName: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             >
               {ANGOLA_BANKS.map((bank) => (
                 <option key={bank} value={bank}>
@@ -485,7 +487,7 @@ export function CompanySettingsView({
               value={form.iban}
               onChange={(e) => setForm({ ...form, iban: e.target.value })}
               placeholder="AO06 0040 0000 ..."
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -497,7 +499,7 @@ export function CompanySettingsView({
               type="text"
               value={form.invoiceSeries}
               onChange={(e) => setForm({ ...form, invoiceSeries: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -513,7 +515,7 @@ export function CompanySettingsView({
               onChange={(e) =>
                 setForm({ ...form, defaultPaymentDays: Number(e.target.value) || 0 })
               }
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -528,7 +530,7 @@ export function CompanySettingsView({
                 setForm({ ...form, agtCertificateNumber: e.target.value })
               }
               placeholder="Ex.: 000/AGT/2026"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
 
@@ -551,7 +553,7 @@ export function CompanySettingsView({
                     },
                   })
                 }
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
             <div>
@@ -572,7 +574,7 @@ export function CompanySettingsView({
                     },
                   })
                 }
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
           </div>
@@ -585,7 +587,7 @@ export function CompanySettingsView({
               type="text"
               value={form.defaultNotes}
               onChange={(e) => setForm({ ...form, defaultNotes: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
         </div>
@@ -593,7 +595,7 @@ export function CompanySettingsView({
         <div className="flex justify-end pt-2">
           <button
             type="submit"
-            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+            className="px-5 py-2.5 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-medium rounded-lg cursor-pointer shadow-xs transition-colors"
           >
             Guardar Dados da Empresa
           </button>
@@ -601,14 +603,14 @@ export function CompanySettingsView({
       </form>
 
       {/* Supabase Cloud Database & Real-Time Synchronization */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="bg-white border border-[#EADEE2] rounded-xl p-5 sm:p-6 space-y-4 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EADEE2] pb-4">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#0A1E36] text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#4A0B1D] text-white flex items-center justify-center shrink-0">
               <Database className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-display font-semibold text-base text-slate-900">
+              <h3 className="font-display font-semibold text-base text-[#1F1216]">
                 Base de Dados na Nuvem (Supabase & Tempo Real)
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -618,14 +620,14 @@ export function CompanySettingsView({
           </div>
 
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 self-start sm:self-auto ${
               cloudSyncStatus === 'synced'
                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                 : cloudSyncStatus === 'schema_missing'
                 ? 'bg-amber-50 text-amber-800 border border-amber-200'
                 : cloudSyncStatus === 'error'
                 ? 'bg-red-50 text-red-700 border border-red-200'
-                : 'bg-slate-100 text-slate-700 border border-slate-200'
+                : 'bg-[#FAF7F8] text-slate-700 border border-[#EADEE2]'
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -691,7 +693,7 @@ export function CompanySettingsView({
                     setCloudBusy(false);
                   }
                 }}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#6B122B] hover:bg-[#881637] disabled:opacity-60 rounded-lg cursor-pointer transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${cloudBusy ? 'animate-spin' : ''}`} />
                 <span>Sincronizar Agora</span>
@@ -717,9 +719,9 @@ export function CompanySettingsView({
                     setCloudBusy(false);
                   }
                 }}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-[#DFCFD4] hover:bg-[#FAF7F8] disabled:opacity-60 rounded-lg cursor-pointer transition-colors"
               >
-                <Cloud className="w-3.5 h-3.5" />
+                <Cloud className="w-3.5 h-3.5 text-[#6B122B]" />
                 <span>Enviar Dados Actuais para a Nuvem</span>
               </button>
             </>
@@ -746,7 +748,7 @@ export function CompanySettingsView({
                   setCloudBusy(false);
                 }
               }}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#0A1E36] bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 disabled:opacity-60 rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#6B122B] bg-[#FDF2F5] border border-[#E8C5D0] hover:bg-[#F9E4EA] disabled:opacity-60 rounded-lg cursor-pointer transition-colors"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Migrar Dados Locais Anteriores</span>
@@ -755,14 +757,14 @@ export function CompanySettingsView({
         </div>
 
         {/* One-Click SQL Schema Copy & Download for Supabase SQL Editor */}
-        <div className="pt-3 border-t border-slate-100 space-y-3">
+        <div className="pt-3 border-t border-[#F2E7EB] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-semibold text-slate-800">
+              <div className="text-xs font-semibold text-[#1F1216]">
                 Script SQL de Tabelas, Row Level Security (RLS) e Realtime
               </div>
               <div className="text-[11px] text-slate-500">
-                Cria todas as 15 tabelas isoladas por utilizador (<code className="font-mono">auth.uid() = owner_id</code>) e activa replicação em tempo real.
+                Cria todas as 15 tabelas isoladas por utilizador (<code className="font-mono text-[#6B122B]">auth.uid() = owner_id</code>) e activa replicação em tempo real.
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -777,11 +779,11 @@ export function CompanySettingsView({
                     setShowSqlPreview(true);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A1E36] hover:bg-[#102A49] rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#4A0B1D] hover:bg-[#6B122B] rounded-lg cursor-pointer transition-colors"
               >
                 {sqlCopied ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <Check className="w-3.5 h-3.5 text-emerald-300" />
                     <span>SQL Copiado!</span>
                   </>
                 ) : (
@@ -801,7 +803,7 @@ export function CompanySettingsView({
                     'text/sql'
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-[#DFCFD4] hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Descarregar .sql</span>
@@ -810,7 +812,7 @@ export function CompanySettingsView({
               <button
                 type="button"
                 onClick={() => setShowSqlPreview((prev) => !prev)}
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-2.5 py-1.5 text-xs font-medium text-[#6B122B] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
               >
                 {showSqlPreview ? 'Ocultar SQL' : 'Ver SQL'}
               </button>
@@ -818,7 +820,7 @@ export function CompanySettingsView({
           </div>
 
           {showSqlPreview && (
-            <pre className="max-h-72 overflow-auto rounded-lg bg-slate-950 text-slate-100 p-4 text-[11px] font-mono leading-relaxed">
+            <pre className="max-h-72 overflow-auto rounded-lg bg-[#2B0813] text-rose-50 border border-[#4A0B1D] p-4 text-[11px] font-mono leading-relaxed app-scroll">
               {supabaseSchemaSql}
             </pre>
           )}
@@ -826,8 +828,8 @@ export function CompanySettingsView({
       </div>
 
       {/* Data Backup & Workspace Management */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <h3 className="font-display font-semibold text-base text-slate-900">
+      <div className="bg-white border border-[#EADEE2] rounded-xl p-5 sm:p-6 space-y-4 shadow-xs">
+        <h3 className="font-display font-semibold text-base text-[#1F1216]">
           Cópia de Segurança e Limpeza de Dados
         </h3>
         <p className="text-xs text-slate-600">
@@ -844,9 +846,9 @@ export function CompanySettingsView({
                 'application/json'
               )
             }
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-[#DFCFD4] hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4 text-[#6B122B]" />
             <span>Exportar Cópia (.json)</span>
           </button>
 
@@ -860,16 +862,16 @@ export function CompanySettingsView({
           <button
             type="button"
             onClick={() => backupInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-[#DFCFD4] hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
           >
-            <Upload className="w-4 h-4" />
+            <Upload className="w-4 h-4 text-[#6B122B]" />
             <span>Importar Cópia (.json)</span>
           </button>
 
           <button
             type="button"
             onClick={onClearDocuments}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
           >
             <span>Limpar Faturas desta Empresa (Iniciar Série no 1)</span>
           </button>
@@ -877,7 +879,7 @@ export function CompanySettingsView({
           <button
             type="button"
             onClick={onResetDemo}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Repor Dados de Exemplo</span>
@@ -885,17 +887,17 @@ export function CompanySettingsView({
         </div>
 
         {companies.length > 1 && (
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <div className="pt-3 border-t border-[#F2E7EB] flex flex-wrap items-center gap-2 text-xs text-slate-600">
             <span>Alternar rapidamente:</span>
             {companies.map((c) => (
               <button
                 key={c.id}
                 type="button"
                 onClick={() => onSwitchCompany(c.id)}
-                className={`px-2.5 py-1 rounded-md border cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md border cursor-pointer transition-colors ${
                   c.id === company.id
-                    ? 'bg-emerald-600 text-white border-emerald-600'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    ? 'bg-[#6B122B] text-white border-[#6B122B]'
+                    : 'bg-white text-slate-700 border-[#EADEE2] hover:bg-[#FDF2F5] hover:text-[#6B122B]'
                 }`}
               >
                 {c.name}
@@ -907,22 +909,22 @@ export function CompanySettingsView({
 
       {/* Add New Company Modal */}
       {newCompanyModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base sm:text-lg">
                 Configurar Nova Empresa Angolana
               </h3>
               <button
                 type="button"
                 onClick={() => setNewCompanyModal(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateNewCompany} className="p-6 space-y-4">
+            <form onSubmit={handleCreateNewCompany} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -934,7 +936,7 @@ export function CompanySettingsView({
                     value={newCompForm.name}
                     onChange={(e) => setNewCompForm({ ...newCompForm, name: e.target.value })}
                     placeholder="Ex.: Benguela Agro-Comercial, Lda"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div>
@@ -947,7 +949,7 @@ export function CompanySettingsView({
                     value={newCompForm.nif}
                     onChange={(e) => setNewCompForm({ ...newCompForm, nif: e.target.value })}
                     placeholder="Ex.: 5401122334"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div>
@@ -959,7 +961,7 @@ export function CompanySettingsView({
                     onChange={(e) =>
                       setNewCompForm({ ...newCompForm, taxRegime: e.target.value as TaxRegime })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {TAX_REGIMES.map((tr) => (
                       <option key={tr.value} value={tr.value}>
@@ -975,7 +977,7 @@ export function CompanySettingsView({
                   <select
                     value={newCompForm.province}
                     onChange={(e) => setNewCompForm({ ...newCompForm, province: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {ANGOLA_PROVINCES.map((p) => (
                       <option key={p} value={p}>
@@ -994,7 +996,7 @@ export function CompanySettingsView({
                     onChange={(e) =>
                       setNewCompForm({ ...newCompForm, invoiceSeries: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1006,7 +1008,7 @@ export function CompanySettingsView({
                     value={newCompForm.address}
                     onChange={(e) => setNewCompForm({ ...newCompForm, address: e.target.value })}
                     placeholder="Rua, Bairro, Edifício"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1018,22 +1020,22 @@ export function CompanySettingsView({
                     value={newCompForm.iban}
                     onChange={(e) => setNewCompForm({ ...newCompForm, iban: e.target.value })}
                     placeholder="AO06 0040 ..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-[#EADEE2]">
                 <button
                   type="button"
                   onClick={() => setNewCompanyModal(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg cursor-pointer transition-colors"
                 >
                   Criar e Activar Empresa
                 </button>

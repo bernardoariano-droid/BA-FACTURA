@@ -494,24 +494,24 @@ export function InvoiceEditorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div className="bg-white border border-slate-200 rounded-xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden my-auto">
+    <div className="fixed inset-0 z-50 bg-[#1F1216]/60 backdrop-blur-[1px] flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+      <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden my-auto shadow-2xl">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+        <div className="px-4 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-4 shrink-0">
           <div className="min-w-0">
-            <h2 className="font-display font-bold text-base sm:text-lg text-slate-900 truncate">
+            <h2 className="font-display font-bold text-base sm:text-lg truncate">
               {creditNoteSource
                 ? `Emitir Nota de Crédito (${creditNoteSource.fullNumber})`
                 : 'Emitir Documento Comercial'}
             </h2>
-            <p className="text-xs text-slate-500 font-mono mt-0.5 truncate">
-              Numeração: <strong className="text-slate-900">{nextDocNumber}</strong> · {company.name}
+            <p className="text-xs text-rose-100/80 font-mono mt-0.5 truncate">
+              Numeração: <strong className="text-white">{nextDocNumber}</strong> · {company.name}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer shrink-0"
+            className="p-2 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer shrink-0"
             aria-label="Fechar editor"
           >
             <X className="w-5 h-5" />
@@ -519,7 +519,7 @@ export function InvoiceEditorModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto app-scroll p-4 sm:p-6 space-y-6">
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-sm rounded-lg">
               {error}
@@ -536,7 +536,7 @@ export function InvoiceEditorModal({
                 value={docType}
                 disabled={Boolean(creditNoteSource)}
                 onChange={(e) => handleDocTypeChange(e.target.value as InvoiceDocType)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:bg-slate-100"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-[#6B122B] disabled:bg-slate-100"
               >
                 <option value="FT">FT — Fatura (Pagamento posterior)</option>
                 <option value="FR">FR — Fatura-Recibo (Pagamento imediato)</option>
@@ -555,7 +555,7 @@ export function InvoiceEditorModal({
                 type="date"
                 value={issueDate}
                 onChange={(e) => setIssueDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
 
@@ -567,7 +567,7 @@ export function InvoiceEditorModal({
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
 
@@ -580,7 +580,7 @@ export function InvoiceEditorModal({
                 <button
                   type="button"
                   onClick={() => setShowQuickClient(!showQuickClient)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#6B122B] hover:text-[#881637] cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>{showQuickClient ? 'Fechar' : 'Novo cliente'}</span>
@@ -589,7 +589,7 @@ export function InvoiceEditorModal({
               <select
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               >
                 <option value="">Seleccione um cliente...</option>
                 {clients.map((c) => (
@@ -609,7 +609,7 @@ export function InvoiceEditorModal({
                 value={branchId}
                 disabled={isBranchLocked}
                 onChange={(e) => setBranchId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:bg-slate-100 disabled:text-slate-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6B122B] disabled:bg-slate-100 disabled:text-slate-700"
               >
                 {branches.length === 0 && <option value="">Sede Principal</option>}
                 {branches.map((b) => (
@@ -629,7 +629,7 @@ export function InvoiceEditorModal({
                 value={sellerId}
                 disabled={isSellerLocked}
                 onChange={(e) => setSellerId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:bg-slate-100 disabled:text-slate-700"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6B122B] disabled:bg-slate-100 disabled:text-slate-700"
               >
                 {!isSellerLocked && <option value="">Sem vendedor</option>}
                 {sellers.map((s) => (
@@ -647,7 +647,7 @@ export function InvoiceEditorModal({
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                className="w-full sm:w-80 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full sm:w-80 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm.value} value={pm.value}>
@@ -711,7 +711,7 @@ export function InvoiceEditorModal({
                   <button
                     type="button"
                     onClick={handleQuickClientSave}
-                    className="px-3 py-2 bg-[#0A1E36] hover:bg-[#102A4C] text-white text-xs font-medium rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-3 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Criar
                   </button>
@@ -752,9 +752,9 @@ export function InvoiceEditorModal({
 
           {/* Transport Details for Guia de Remessa (GR) */}
           {docType === 'GR' && (
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
-                <Truck className="w-4 h-4 text-emerald-700" />
+            <div className="p-4 bg-[#FAF7F8] border border-[#EADEE2] rounded-xl space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#1F1216]">
+                <Truck className="w-4 h-4 text-[#6B122B]" />
                 <span>Dados de Transporte — Regime Jurídico dos Bens em Circulação</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -828,7 +828,7 @@ export function InvoiceEditorModal({
                 <button
                   type="button"
                   onClick={addEmptyLine}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#6B122B] hover:bg-[#FDF2F5] border border-[#E8C5D0] rounded-lg transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Linha Manual</span>
@@ -838,10 +838,10 @@ export function InvoiceEditorModal({
 
             {/* Fast Search & Multi-Product Picker */}
             {branchScopedProducts.length > 0 && (
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+              <div className="bg-[#FAF7F8] border border-[#EADEE2] rounded-xl p-3 space-y-2.5">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                   <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-emerald-700 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-[#6B122B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={productQuery}
@@ -860,13 +860,13 @@ export function InvoiceEditorModal({
                         }
                       }}
                       placeholder="Pesquisar produto ou serviço por nome, código (ex.: ART-001) ou descrição..."
-                      className="w-full pl-9 pr-8 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full pl-9 pr-8 py-2 bg-white border border-slate-300 rounded-lg text-sm text-[#1F1216] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     />
                     {productQuery && (
                       <button
                         type="button"
                         onClick={() => setProductQuery('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-[#6B122B] cursor-pointer"
                         aria-label="Limpar pesquisa de produtos"
                       >
                         <X className="w-4 h-4" />
@@ -874,7 +874,7 @@ export function InvoiceEditorModal({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-lg shrink-0">
+                  <div className="flex items-center gap-1 p-1 bg-white border border-[#EADEE2] rounded-lg shrink-0">
                     {(
                       [
                         { id: 'ALL', label: 'Todos' },
@@ -891,8 +891,8 @@ export function InvoiceEditorModal({
                         }}
                         className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                           catalogTypeFilter === opt.id
-                            ? 'bg-[#0A1E36] text-white'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'bg-[#6B122B] text-white'
+                            : 'text-slate-600 hover:text-[#6B122B]'
                         }`}
                       >
                         {opt.label}
@@ -903,9 +903,9 @@ export function InvoiceEditorModal({
                   <button
                     type="button"
                     onClick={() => setCatalogOpen((prev) => !prev)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-[#FDF2F5] border border-[#EADEE2] text-xs font-semibold text-[#4A0B1D] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Package className="w-3.5 h-3.5 text-emerald-700" />
+                    <Package className="w-3.5 h-3.5 text-[#6B122B]" />
                     <span>
                       {catalogOpen
                         ? 'Ocultar Lista'
@@ -915,13 +915,13 @@ export function InvoiceEditorModal({
                 </div>
 
                 {(catalogOpen || productQuery.trim().length > 0) && (
-                  <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+                  <div className="bg-white border border-[#EADEE2] rounded-lg overflow-hidden">
                     {filteredCatalogProducts.length === 0 ? (
                       <div className="px-4 py-5 text-center text-xs text-slate-500">
                         Nenhum produto ou serviço encontrado para &ldquo;{productQuery}&rdquo;.
                       </div>
                     ) : (
-                      <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+                      <div className="max-h-60 overflow-y-auto app-scroll divide-y divide-[#F2E7EB]">
                         {filteredCatalogProducts.map((prod) => {
                           const existingLine = lines.find((l) => l.productId === prod.id);
                           const isChecked = selectedCatalogIds.includes(prod.id);
@@ -933,10 +933,10 @@ export function InvoiceEditorModal({
                               key={prod.id}
                               className={`px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 text-xs transition-colors ${
                                 isChecked
-                                  ? 'bg-emerald-50/70'
+                                  ? 'bg-[#FDF2F5]'
                                   : existingLine
-                                  ? 'bg-slate-50/70'
-                                  : 'hover:bg-slate-50'
+                                  ? 'bg-[#FAF7F8]'
+                                  : 'hover:bg-[#FDF2F5]/40'
                               }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -945,7 +945,7 @@ export function InvoiceEditorModal({
                                   checked={isChecked}
                                   onChange={() => toggleCatalogSelection(prod.id)}
                                   aria-label={`Selecionar ${prod.name}`}
-                                  className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600 cursor-pointer shrink-0"
+                                  className="w-4 h-4 rounded border-slate-300 accent-[#6B122B] text-[#6B122B] focus:ring-[#6B122B] cursor-pointer shrink-0"
                                 />
                                 <button
                                   type="button"
@@ -956,7 +956,7 @@ export function InvoiceEditorModal({
                                     <span className="font-mono text-[11px] font-semibold text-slate-500">
                                       {prod.code}
                                     </span>
-                                    <span className="font-semibold text-slate-900 truncate">
+                                    <span className="font-semibold text-[#1F1216] truncate">
                                       {prod.name}
                                     </span>
                                     {prod.type === 'P' && prod.trackStock ? (
@@ -987,7 +987,7 @@ export function InvoiceEditorModal({
 
                               <div className="flex items-center gap-3 ml-auto shrink-0">
                                 <div className="text-right">
-                                  <div className="font-mono font-bold text-slate-900 tabular-nums">
+                                  <div className="font-mono font-bold text-[#1F1216] tabular-nums">
                                     {formatKz(prod.unitPrice)}
                                   </div>
                                   <div className="text-[10px] text-slate-500 font-mono">
@@ -996,22 +996,22 @@ export function InvoiceEditorModal({
                                 </div>
 
                                 {existingLine ? (
-                                  <div className="inline-flex items-center gap-1 bg-emerald-50 border border-emerald-200 rounded-lg px-1 py-0.5">
+                                  <div className="inline-flex items-center gap-1 bg-[#FDF2F5] border border-[#E8C5D0] rounded-lg px-1 py-0.5">
                                     <button
                                       type="button"
                                       onClick={() => adjustProductQtyInLines(prod.id, -1)}
-                                      className="p-1 text-emerald-800 hover:bg-emerald-100 rounded cursor-pointer"
+                                      className="p-1 text-[#6B122B] hover:bg-[#F9E3EA] rounded cursor-pointer"
                                       title="Diminuir quantidade"
                                     >
                                       <Minus className="w-3.5 h-3.5" />
                                     </button>
-                                    <span className="font-mono font-bold text-emerald-900 px-1.5 tabular-nums">
+                                    <span className="font-mono font-bold text-[#4A0B1D] px-1.5 tabular-nums">
                                       {existingLine.quantity}
                                     </span>
                                     <button
                                       type="button"
                                       onClick={() => adjustProductQtyInLines(prod.id, 1)}
-                                      className="p-1 text-emerald-800 hover:bg-emerald-100 rounded cursor-pointer"
+                                      className="p-1 text-[#6B122B] hover:bg-[#F9E3EA] rounded cursor-pointer"
                                       title="Aumentar quantidade"
                                     >
                                       <Plus className="w-3.5 h-3.5" />
@@ -1021,7 +1021,7 @@ export function InvoiceEditorModal({
                                   <button
                                     type="button"
                                     onClick={() => addOrIncrementProduct(prod, 1)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg whitespace-nowrap cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white font-medium rounded-lg whitespace-nowrap cursor-pointer"
                                   >
                                     <Plus className="w-3.5 h-3.5" />
                                     <span>Adicionar</span>
@@ -1035,7 +1035,7 @@ export function InvoiceEditorModal({
                     )}
 
                     {/* Multi-Add Footer Bar */}
-                    <div className="px-3 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="px-3 py-2 bg-[#FAF7F8] border-t border-[#EADEE2] flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="text-slate-500">
                         {filteredCatalogProducts.length} artigo(s) · Clique em &ldquo;+ Adicionar&rdquo; ou marque vários abaixo
                       </span>
@@ -1045,16 +1045,16 @@ export function InvoiceEditorModal({
                             <button
                               type="button"
                               onClick={() => setSelectedCatalogIds([])}
-                              className="px-2.5 py-1 text-slate-600 hover:text-slate-900 cursor-pointer"
+                              className="px-2.5 py-1 text-slate-600 hover:text-[#6B122B] cursor-pointer"
                             >
                               Limpar
                             </button>
                             <button
                               type="button"
                               onClick={handleAddSelectedProducts}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0A1E36] hover:bg-[#102A4C] text-white font-semibold rounded-lg cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#4A0B1D] hover:bg-[#6B122B] text-white font-semibold rounded-lg cursor-pointer"
                             >
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <Check className="w-3.5 h-3.5 text-rose-200" />
                               <span>
                                 Adicionar {selectedCatalogIds.length} selecionado(s)
                               </span>
@@ -1165,17 +1165,17 @@ export function InvoiceEditorModal({
                       updateLine(target.id, { unitPrice: converted });
                     }
                   }}
-                  className="px-3 py-1.5 bg-[#0A1E36] hover:bg-[#102A4C] text-white font-medium rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white font-medium rounded-lg cursor-pointer"
                 >
                   Aplicar Preço (Kz)
                 </button>
               </div>
             )}
 
-            <div className="border border-slate-200 rounded-xl overflow-x-auto">
+            <div className="border border-[#EADEE2] rounded-xl overflow-x-auto app-scroll">
               <table className="w-full text-left border-collapse min-w-[760px]">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-500">
+                  <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-[11px] font-medium text-slate-500">
                     <th className="py-2.5 px-3 w-[28%]">Artigo / Descrição</th>
                     <th className="py-2.5 px-2 w-[9%]">Unid.</th>
                     <th className="py-2.5 px-2 w-[10%] text-right">Qtd.</th>
@@ -1214,7 +1214,7 @@ export function InvoiceEditorModal({
                               updateLine(line.id, { description: e.target.value })
                             }
                             placeholder="Descrição do bem ou serviço..."
-                            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs text-[#1F1216] focus:outline-none focus:ring-1 focus:ring-[#6B122B]"
                           />
                         </td>
 
@@ -1339,15 +1339,15 @@ export function InvoiceEditorModal({
           {/* Fiscal Options & Totals Summary */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
             <div className="lg:col-span-7 space-y-4">
-              <label className="flex items-start gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+              <label className="flex items-start gap-3 p-3.5 border border-[#EADEE2] rounded-xl cursor-pointer hover:bg-[#FDF2F5]/40">
                 <input
                   type="checkbox"
                   checked={withholdingEnabled}
                   onChange={(e) => setWithholdingEnabled(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                  className="mt-0.5 rounded border-slate-300 accent-[#6B122B] text-[#6B122B] focus:ring-[#6B122B]"
                 />
                 <div>
-                  <div className="text-sm font-medium text-slate-900">
+                  <div className="text-sm font-medium text-[#1F1216]">
                     Aplicar Retenção na Fonte (6,5% — Imposto Industrial)
                   </div>
                   <div className="text-xs text-slate-500 mt-0.5">
@@ -1364,12 +1364,12 @@ export function InvoiceEditorModal({
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                 />
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 text-sm">
+            <div className="lg:col-span-5 bg-[#FAF7F8] border border-[#EADEE2] rounded-xl p-4 space-y-2.5 text-sm">
               <div className="flex items-center justify-between text-slate-600">
                 <span>Subtotal Ilíquido</span>
                 <span className="font-mono tabular-nums">{formatKz(totals.subtotalGross)}</span>
@@ -1402,9 +1402,9 @@ export function InvoiceEditorModal({
                   </span>
                 </div>
               )}
-              <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between text-base font-bold text-slate-900">
+              <div className="pt-2.5 border-t border-[#EADEE2] flex items-center justify-between text-base font-bold text-[#4A0B1D]">
                 <span>Total a Pagar</span>
-                <span className="font-mono tabular-nums text-lg">
+                <span className="font-mono tabular-nums text-lg text-[#6B122B]">
                   {formatKz(totals.totalPayable)}
                 </span>
               </div>
@@ -1413,27 +1413,27 @@ export function InvoiceEditorModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="px-4 sm:px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-t border-[#EADEE2] bg-[#FAF7F8] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200/70 rounded-lg cursor-pointer"
+            className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-[#F2E7EB] rounded-lg cursor-pointer"
           >
             Cancelar
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => handleSave(true)}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer"
+              className="px-4 py-2 text-sm font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer"
             >
               Guardar Rascunho
             </button>
             <button
               type="button"
               onClick={() => handleSave(false)}
-              className="px-4 sm:px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+              className="px-4 sm:px-5 py-2 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg cursor-pointer shadow-xs"
             >
               Emitir {DOC_TYPE_INFO[docType].name}
             </button>

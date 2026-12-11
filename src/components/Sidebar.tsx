@@ -155,7 +155,10 @@ export function BaFacturaLogo({
   dark?: boolean;
   size?: number;
 }) {
-  const strokeColor = dark ? '#FFFFFF' : '#0A1E36';
+  const strokeColor = dark ? '#FFFFFF' : '#6B122B';
+  const sealFill = dark ? '#FFFFFF' : '#6B122B';
+  const sealStroke = dark ? '#4A0B1D' : '#FFFFFF';
+  const checkStroke = dark ? '#6B122B' : '#FFFFFF';
   return (
     <svg
       width={size}
@@ -180,10 +183,10 @@ export function BaFacturaLogo({
         strokeWidth="2.1"
         strokeLinecap="round"
       />
-      <circle cx="22.5" cy="22.5" r="7" fill="#16A34A" stroke={dark ? '#0A1E36' : '#FFFFFF'} strokeWidth="1.5" />
+      <circle cx="22.5" cy="22.5" r="7" fill={sealFill} stroke={sealStroke} strokeWidth="1.5" />
       <path
         d="M19.5 22.6L21.5 24.6L25.6 20.5"
-        stroke="#FFFFFF"
+        stroke={checkStroke}
         strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -236,17 +239,17 @@ export function Sidebar({
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#0A1E36] text-white border-r border-[#162D4A] w-64 shrink-0">
+    <div className="flex flex-col h-full bg-[#4A0B1D] text-white border-r border-[#681830] w-[82vw] max-w-[292px] lg:w-64 shrink-0 shadow-xl lg:shadow-none">
       {/* Brand Wordmark */}
-      <div className="h-16 px-5 flex items-center justify-between border-b border-white/10 shrink-0">
+      <div className="h-14 sm:h-16 px-5 flex items-center justify-between border-b border-white/12 shrink-0">
         <button
           type="button"
           onClick={() => handleNav(homeRoute)}
-          className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-md cursor-pointer"
+          className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-md cursor-pointer"
         >
           <BaFacturaLogo dark size={30} />
           <span className="font-display font-bold text-lg tracking-tight whitespace-nowrap">
-            <span className="text-emerald-400">BA</span>{' '}
+            <span className="text-[#F3B6C6]">BA</span>{' '}
             <span className="text-white">FACTURA</span>
           </span>
         </button>
@@ -254,7 +257,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={onCloseMobile}
-          className="lg:hidden p-2 text-slate-300 hover:text-white rounded-md cursor-pointer"
+          className="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-rose-100/80 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer transition-colors"
           aria-label="Fechar menu"
         >
           <X className="w-5 h-5" />
@@ -263,45 +266,45 @@ export function Sidebar({
 
       {/* Active Company & Branch Selectors (or Super Admin Global Context) */}
       {permissions.isSuperAdmin ? (
-        <div className="px-4 py-3.5 border-b border-white/10 space-y-2 shrink-0 bg-[#08192E]/60">
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+        <div className="px-4 py-3.5 border-b border-white/12 space-y-2 shrink-0 bg-[#380715]/80">
+          <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#F3B6C6]">
             Painel Global
           </span>
           <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-semibold text-white">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-[#F3B6C6] shrink-0" />
             <span className="truncate">Super Administração</span>
           </div>
-          <div className="text-[11px] text-slate-300 font-mono tabular-nums">
+          <div className="text-[11px] text-rose-100/80 font-mono tabular-nums">
             Empresas cadastradas: <strong className="text-white">{companies.length}</strong>
           </div>
         </div>
       ) : (
-        <div className="px-4 py-3.5 border-b border-white/10 space-y-2.5 shrink-0 bg-[#08192E]/60">
+        <div className="px-4 py-3.5 border-b border-white/12 space-y-2.5 shrink-0 bg-[#380715]/80">
           <div>
-            <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-rose-200/75 mb-1">
               Empresa Activa
             </span>
             {permissions.canSwitchCompanies ? (
               <div className="relative">
-                <Building2 className="w-4 h-4 text-emerald-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Building2 className="w-4 h-4 text-[#F3B6C6] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <select
                   id="company-switcher"
                   aria-label="Empresa Activa"
                   value={activeCompany.id}
                   onChange={(e) => onSwitchCompany(e.target.value)}
-                  className="w-full appearance-none bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg pl-8 pr-7 py-2 text-xs font-semibold text-white truncate focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                  className="w-full appearance-none bg-white/10 hover:bg-white/15 border border-white/18 rounded-lg pl-8 pr-7 py-2 text-xs font-semibold text-white truncate focus:outline-none focus:ring-2 focus:ring-white/60 cursor-pointer"
                 >
                   {companies.map((c) => (
-                    <option key={c.id} value={c.id} className="bg-[#0A1E36] text-white">
+                    <option key={c.id} value={c.id} className="bg-[#4A0B1D] text-white">
                       {c.name}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-3.5 h-3.5 text-rose-100/80 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             ) : (
-              <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-lg px-2.5 py-2 text-xs font-semibold text-white">
-                <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 bg-white/10 border border-white/18 rounded-lg px-2.5 py-2 text-xs font-semibold text-white">
+                <Building2 className="w-4 h-4 text-[#F3B6C6] shrink-0" />
                 <span className="truncate">{activeCompany.name}</span>
               </div>
             )}
@@ -309,39 +312,39 @@ export function Sidebar({
 
           {branches.length > 0 && (
             <div>
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-rose-200/75 mb-1">
                 Filial / Ponto de Venda
               </span>
               {permissions.canSwitchBranches ? (
                 <div className="relative">
-                  <GitBranch className="w-3.5 h-3.5 text-slate-300 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <GitBranch className="w-3.5 h-3.5 text-rose-200/85 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <select
                     id="branch-switcher"
                     aria-label="Filial / Ponto de Venda"
                     value={activeBranch?.id || ''}
                     onChange={(e) => onSwitchBranch(e.target.value)}
-                    className="w-full appearance-none bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg pl-8 pr-7 py-1.5 text-xs font-medium text-slate-100 truncate focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                    className="w-full appearance-none bg-white/10 hover:bg-white/15 border border-white/18 rounded-lg pl-8 pr-7 py-1.5 text-xs font-medium text-rose-50 truncate focus:outline-none focus:ring-2 focus:ring-white/60 cursor-pointer"
                   >
                     {branches.map((b) => (
-                      <option key={b.id} value={b.id} className="bg-[#0A1E36] text-white">
+                      <option key={b.id} value={b.id} className="bg-[#4A0B1D] text-white">
                         {b.name}
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-3.5 h-3.5 text-rose-100/80 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               ) : (
-                <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-100">
-                  <GitBranch className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                <div className="flex items-center gap-2 bg-white/10 border border-white/18 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-50">
+                  <GitBranch className="w-3.5 h-3.5 text-rose-200/85 shrink-0" />
                   <span className="truncate">{activeBranch?.name || 'Sede Principal'}</span>
                 </div>
               )}
             </div>
           )}
 
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-300 font-mono tabular-nums truncate">
+          <div className="flex items-center gap-1.5 text-[11px] text-rose-100/80 font-mono tabular-nums truncate">
             <span>NIF {activeCompany.nif}</span>
-            <span aria-hidden="true" className="text-slate-500">·</span>
+            <span aria-hidden="true" className="text-rose-300/50">·</span>
             <span>Série {activeBranch?.seriesSuffix || activeCompany.invoiceSeries}</span>
           </div>
         </div>
@@ -354,7 +357,7 @@ export function Sidebar({
       >
         {visibleGroups.map((group) => (
           <div key={group.title} className="space-y-1">
-            <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400/90">
+            <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-rose-200/65">
               {group.title}
             </div>
             {group.items.map((item) => {
@@ -367,16 +370,16 @@ export function Sidebar({
                   type="button"
                   onClick={() => handleNav(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-slate-200 hover:text-white hover:bg-white/10'
+                      ? 'bg-white text-[#6B122B] font-semibold shadow-sm'
+                      : 'text-rose-50/90 font-medium hover:text-white hover:bg-white/10'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        isActive ? 'text-white' : 'text-slate-400'
+                        isActive ? 'text-[#6B122B]' : 'text-rose-200/80'
                       }`}
                     />
                     <span className="truncate">{item.label}</span>
@@ -384,12 +387,12 @@ export function Sidebar({
 
                   {counter && (
                     <span
-                      className={`font-mono text-[11px] font-semibold tabular-nums shrink-0 px-1.5 py-0.5 rounded-full ${
+                      className={`font-mono text-[11px] font-semibold tabular-nums shrink-0 px-1.5 py-0.5 rounded-md ${
                         isActive
-                          ? 'bg-emerald-700/80 text-white'
+                          ? 'bg-[#FDF2F5] text-[#6B122B]'
                           : counter.alert
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'bg-white/10 text-slate-200'
+                          ? 'bg-amber-400/20 text-amber-200'
+                          : 'bg-white/12 text-rose-50'
                       }`}
                     >
                       {counter.value}
@@ -403,15 +406,15 @@ export function Sidebar({
       </nav>
 
       {/* Logged-in User & Logout Footer */}
-      <div className="px-4 py-3 border-t border-white/10 space-y-2.5 shrink-0 bg-[#08192E]/80">
+      <div className="px-4 py-3 border-t border-white/12 space-y-2.5 shrink-0 bg-[#380715]/90">
         <div className="min-w-0">
           <div className="text-xs font-semibold text-white truncate">
             {currentUser.name}
           </div>
-          <div className="text-[11px] font-medium text-emerald-400 truncate">
+          <div className="text-[11px] font-medium text-[#F3B6C6] truncate">
             {USER_ROLES_INFO[currentUser.role].label}
           </div>
-          <div className="text-[11px] text-slate-400 truncate mt-0.5">
+          <div className="text-[11px] text-rose-200/75 truncate mt-0.5">
             {permissions.isSuperAdmin ? (
               'Acesso exclusivo: Empresas e Administradores'
             ) : (
@@ -437,7 +440,7 @@ export function Sidebar({
                 onCloseMobile();
                 onOpenShortcuts();
               }}
-              className="hidden lg:inline-flex items-center justify-center p-2 bg-white/10 hover:bg-white/15 border border-white/15 rounded-lg text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="hidden lg:inline-flex items-center justify-center p-2 bg-white/10 hover:bg-white/18 border border-white/15 rounded-lg text-rose-100 transition-colors cursor-pointer shrink-0"
               title="Atalhos de Teclado (Alt+K)"
               aria-label="Atalhos de Teclado"
             >
@@ -450,7 +453,7 @@ export function Sidebar({
               onCloseMobile();
               onLogout();
             }}
-            className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-red-500/15 hover:bg-red-500/25 border border-red-400/25 rounded-lg text-xs font-semibold text-red-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="flex-1 min-h-[38px] flex items-center justify-center gap-2 px-3 py-2 bg-white/10 hover:bg-white hover:text-[#6B122B] border border-white/20 rounded-lg text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>Sair</span>
@@ -469,7 +472,7 @@ export function Sidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex no-print">
           <div
-            className="fixed inset-0 bg-slate-900/50"
+            className="fixed inset-0 bg-[#1F1216]/60 backdrop-blur-[1px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
@@ -496,7 +499,7 @@ export function MobileBottomNav({
   onOpenMore,
 }: MobileBottomNavProps) {
   const tabs: { id: ActiveRoute; label: string; icon: typeof LayoutDashboard }[] = isSuperAdmin
-    ? [{ id: 'super_admin_companies', label: 'Empresas e Admins', icon: ShieldCheck }]
+    ? [{ id: 'super_admin_companies', label: 'Empresas', icon: ShieldCheck }]
     : canAccessDashboard
     ? [
         { id: 'dashboard', label: 'Painel', icon: LayoutDashboard },
@@ -514,7 +517,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Atalhos móveis"
-      className={`lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-white border-t border-slate-200 grid ${
+      className={`lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#EADEE2] shadow-[0_-4px_16px_rgba(74,11,29,0.06)] pb-[env(safe-area-inset-bottom)] grid ${
         isSuperAdmin ? 'grid-cols-2' : 'grid-cols-5'
       } no-print`}
     >
@@ -526,10 +529,19 @@ export function MobileBottomNav({
             key={t.id}
             type="button"
             onClick={() => onNavigate(t.id)}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap cursor-pointer ${
-              active ? 'text-emerald-700 font-semibold' : 'text-slate-500 hover:text-slate-900'
+            aria-current={active ? 'page' : undefined}
+            className={`relative min-h-[56px] flex flex-col items-center justify-center gap-0.5 text-[11px] whitespace-nowrap cursor-pointer transition-colors ${
+              active
+                ? 'text-[#6B122B] font-semibold bg-[#FDF2F5]/60'
+                : 'text-slate-500 font-medium hover:text-[#6B122B]'
             }`}
           >
+            {active && (
+              <span
+                aria-hidden="true"
+                className="absolute top-0 inset-x-3 h-[2.5px] rounded-b-full bg-[#6B122B]"
+              />
+            )}
             <Icon className="w-4 h-4 shrink-0" />
             <span>{t.label}</span>
           </button>
@@ -538,7 +550,7 @@ export function MobileBottomNav({
       <button
         type="button"
         onClick={onOpenMore}
-        className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 whitespace-nowrap cursor-pointer"
+        className="min-h-[56px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-[#6B122B] whitespace-nowrap cursor-pointer transition-colors"
       >
         <Menu className="w-4 h-4 shrink-0" />
         <span>Menu</span>

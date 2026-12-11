@@ -177,10 +177,10 @@ export function SaftExportView({
   return (
     <div className="space-y-6">
       {/* Period Selector & Export Actions */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      <div className="bg-white border border-[#EADEE2] rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
-            <h2 className="font-display font-bold text-lg text-slate-900">
+            <h2 className="font-display font-bold text-lg text-[#1F1216]">
               Ficheiro SAF-T (AO) e Apuramento Mensal de IVA
             </h2>
             <p className="text-sm text-slate-600 mt-1">
@@ -193,7 +193,7 @@ export function SaftExportView({
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
               aria-label="Mês de apuramento"
-              className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
+              className="px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B] cursor-pointer"
             >
               {months.map((m) => (
                 <option key={m.value} value={m.value}>
@@ -206,7 +206,7 @@ export function SaftExportView({
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
               aria-label="Ano fiscal"
-              className="px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
+              className="px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B] cursor-pointer"
             >
               <option value="2025">2025</option>
               <option value="2026">2026</option>
@@ -217,9 +217,9 @@ export function SaftExportView({
 
         {/* 4-Column Tax Summary Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+          <div className="p-4 bg-[#FAF7F8] border border-[#EADEE2] rounded-xl">
             <div className="text-xs font-medium text-slate-500">Documentos Fiscais no Mês</div>
-            <div className="mt-1.5 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+            <div className="mt-1.5 font-mono text-xl font-semibold text-[#1F1216] tabular-nums">
               {taxSummary.totalDocs} <span className="text-xs font-normal text-slate-500">+ {taxSummary.receiptsCount} RC</span>
             </div>
             <div className="mt-1 text-xs text-slate-500">
@@ -227,25 +227,25 @@ export function SaftExportView({
             </div>
           </div>
 
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+          <div className="p-4 bg-[#FAF7F8] border border-[#EADEE2] rounded-xl">
             <div className="text-xs font-medium text-slate-500">Base Tributável Líquida</div>
-            <div className="mt-1.5 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+            <div className="mt-1.5 font-mono text-xl font-semibold text-[#1F1216] tabular-nums">
               {formatKz(taxSummary.taxableBase)}
             </div>
             <div className="mt-1 text-xs text-slate-500">Vendas + Serviços - NC</div>
           </div>
 
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-            <div className="text-xs font-medium text-slate-500">IVA Liquidado no Período</div>
-            <div className="mt-1.5 font-mono text-xl font-semibold text-emerald-700 tabular-nums">
+          <div className="p-4 bg-[#FDF2F5] border border-[#E8C5D0] rounded-xl">
+            <div className="text-xs font-medium text-[#6B122B]">IVA Liquidado no Período</div>
+            <div className="mt-1.5 font-mono text-xl font-semibold text-[#4A0B1D] tabular-nums">
               {formatKz(taxSummary.totalIva)}
             </div>
-            <div className="mt-1 text-xs text-slate-500">Declaração Periódica</div>
+            <div className="mt-1 text-xs text-slate-600">Declaração Periódica</div>
           </div>
 
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+          <div className="p-4 bg-[#FAF7F8] border border-[#EADEE2] rounded-xl">
             <div className="text-xs font-medium text-slate-500">Retenção 6,5% / Selo (1%)</div>
-            <div className="mt-1.5 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+            <div className="mt-1.5 font-mono text-xl font-semibold text-[#1F1216] tabular-nums">
               {formatKz(taxSummary.totalWithholding)}
             </div>
             <div className="mt-1 text-xs text-slate-500">
@@ -257,11 +257,11 @@ export function SaftExportView({
         </div>
 
         {/* Download Buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EADEE2]">
           <button
             type="button"
             onClick={() => setShowXmlPreview(!showXmlPreview)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#6B122B] bg-[#FDF2F5] hover:bg-[#F9E4EA] border border-[#E8C5D0] rounded-lg cursor-pointer transition-colors"
           >
             <FileCode2 className="w-4 h-4" />
             <span>{showXmlPreview ? 'Ocultar Pré-visualização XML' : 'Inspeccionar XML SAF-T'}</span>
@@ -271,15 +271,15 @@ export function SaftExportView({
             <button
               type="button"
               onClick={handleDownloadCsv}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-[#DFCFD4] hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
             >
-              <FileSpreadsheet className="w-4 h-4" />
+              <FileSpreadsheet className="w-4 h-4 text-[#6B122B]" />
               <span>Exportar Mapa CSV</span>
             </button>
             <button
               type="button"
               onClick={handleDownloadSaft}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg cursor-pointer shadow-xs transition-colors"
             >
               <Download className="w-4 h-4" />
               <span>Descarregar SAF-T (AO).xml</span>
@@ -290,12 +290,12 @@ export function SaftExportView({
 
       {/* XML Inspector */}
       {showXmlPreview && (
-        <div className="bg-slate-900 text-slate-100 rounded-xl border border-slate-800 overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400">
+        <div className="bg-[#2B0813] text-rose-50 rounded-xl border border-[#4A0B1D] overflow-hidden shadow-md">
+          <div className="px-4 py-2.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-rose-200/80">
             <span>SAFT_AO_{company.nif}_{selectedYear}_{selectedMonth}.xml</span>
             <span>Período: {periodRange.startDate} a {periodRange.endDate}</span>
           </div>
-          <pre className="p-4 text-xs font-mono overflow-x-auto max-h-96 leading-relaxed">
+          <pre className="p-4 text-xs font-mono overflow-x-auto max-h-96 leading-relaxed app-scroll">
             {xmlPreview}
           </pre>
         </div>
@@ -304,11 +304,13 @@ export function SaftExportView({
       {/* Angolan Fiscal Calendar + INSS / IRT Simulator */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* INSS & IRT Quick Simulator */}
-        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+        <div className="lg:col-span-6 bg-white border border-[#EADEE2] rounded-xl p-5 sm:p-6 space-y-4 shadow-xs">
           <div className="flex items-center gap-2.5">
-            <Calculator className="w-5 h-5 text-emerald-700" />
+            <div className="w-9 h-9 rounded-lg bg-[#FDF2F5] border border-[#E8C5D0] text-[#6B122B] flex items-center justify-center shrink-0">
+              <Calculator className="w-4 h-4" />
+            </div>
             <div>
-              <h3 className="font-display font-semibold text-base text-slate-900">
+              <h3 className="font-display font-semibold text-base text-[#1F1216]">
                 Simulador INSS & IRT (Segurança Social Angola)
               </h3>
               <p className="text-xs text-slate-500">
@@ -328,7 +330,7 @@ export function SaftExportView({
                 step="1000"
                 value={grossPayroll}
                 onChange={(e) => setGrossPayroll(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
             <div>
@@ -341,27 +343,27 @@ export function SaftExportView({
                 step="500"
                 value={estimatedIrt}
                 onChange={(e) => setEstimatedIrt(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-[#FAF7F8] border border-[#EADEE2] rounded-xl text-xs">
             <div>
               <div className="text-slate-500">INSS Entidade (8%)</div>
-              <div className="font-mono font-semibold text-slate-900 mt-1 tabular-nums">
+              <div className="font-mono font-semibold text-[#1F1216] mt-1 tabular-nums">
                 {formatKz(inssCalc.employer8)}
               </div>
             </div>
             <div>
               <div className="text-slate-500">INSS Trabalhador (3%)</div>
-              <div className="font-mono font-semibold text-slate-900 mt-1 tabular-nums">
+              <div className="font-mono font-semibold text-[#1F1216] mt-1 tabular-nums">
                 {formatKz(inssCalc.worker3)}
               </div>
             </div>
             <div>
-              <div className="text-slate-500">Total Guia INSS (11%)</div>
-              <div className="font-mono font-bold text-emerald-700 mt-1 tabular-nums">
+              <div className="text-[#6B122B] font-medium">Total Guia INSS (11%)</div>
+              <div className="font-mono font-bold text-[#4A0B1D] mt-1 tabular-nums">
                 {formatKz(inssCalc.total11)}
               </div>
             </div>
@@ -380,7 +382,7 @@ export function SaftExportView({
                     `INSS-${selectedYear}${selectedMonth}`
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#6B122B] bg-[#FDF2F5] border border-[#E8C5D0] hover:bg-[#F9E4EA] rounded-lg disabled:opacity-40 cursor-pointer transition-colors"
               >
                 <Landmark className="w-3.5 h-3.5" />
                 <span>Lançar INSS em Contas a Pagar</span>
@@ -396,7 +398,7 @@ export function SaftExportView({
                     `IRT-${selectedYear}${selectedMonth}`
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-[#DFCFD4] hover:bg-[#FAF7F8] rounded-lg disabled:opacity-40 cursor-pointer transition-colors"
               >
                 <span>Lançar IRT em Contas a Pagar</span>
               </button>
@@ -405,12 +407,14 @@ export function SaftExportView({
         </div>
 
         {/* Angolan Statutory Fiscal Calendar */}
-        <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+        <div className="lg:col-span-6 bg-white border border-[#EADEE2] rounded-xl p-5 sm:p-6 space-y-4 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <CalendarClock className="w-5 h-5 text-emerald-700" />
+              <div className="w-9 h-9 rounded-lg bg-[#FDF2F5] border border-[#E8C5D0] text-[#6B122B] flex items-center justify-center shrink-0">
+                <CalendarClock className="w-4 h-4" />
+              </div>
               <div>
-                <h3 className="font-display font-semibold text-base text-slate-900">
+                <h3 className="font-display font-semibold text-base text-[#1F1216]">
                   Calendário de Obrigações Fiscais (Angola)
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -426,7 +430,7 @@ export function SaftExportView({
             )}
           </div>
 
-          <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+          <div className="divide-y divide-[#F2E7EB] border border-[#EADEE2] rounded-xl overflow-hidden">
             {ANGOLA_FISCAL_OBLIGATIONS.map((ob) => {
               const periodAmount =
                 ob.id === 'iva-saft'
@@ -440,16 +444,16 @@ export function SaftExportView({
               return (
                 <div
                   key={ob.id}
-                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#FAF7F8]/60 transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-900">{ob.title}</div>
+                    <div className="text-xs font-semibold text-[#1F1216]">{ob.title}</div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
                       {ob.authority} · <span className="font-medium text-slate-700">{ob.deadlineRule}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                    <span className="font-mono text-xs font-semibold text-[#1F1216] tabular-nums">
                       {formatKz(periodAmount)}
                     </span>
                     {canAccessFinance && onCreateTaxPayable && periodAmount > 0 && (
@@ -463,7 +467,7 @@ export function SaftExportView({
                             `${ob.id.toUpperCase()}-${selectedYear}${selectedMonth}`
                           )
                         }
-                        className="px-2.5 py-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-md cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-medium text-[#6B122B] bg-[#FDF2F5] border border-[#E8C5D0] hover:bg-[#F9E4EA] rounded-md cursor-pointer transition-colors"
                       >
                         Lançar
                       </button>

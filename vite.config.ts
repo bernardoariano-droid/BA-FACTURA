@@ -44,8 +44,8 @@ export default defineConfig(({mode}) => {
           short_name: 'BA FACTURA',
           description:
             'Software desktop e web multiempresarial de facturação, gestão financeira, stock e SAF-T (AO) para empresas angolanas.',
-          theme_color: '#0f172a',
-          background_color: '#f8fafc',
+          theme_color: '#6B122B',
+          background_color: '#FFFFFF',
           display: 'standalone',
           start_url: '/',
           scope: '/',

@@ -149,9 +149,9 @@ export function StockView({
     <div className="space-y-6">
       {/* 3-Column Stock KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 shadow-2xs">
           <div className="text-xs font-medium text-slate-500">Artigos em Inventário</div>
-          <div className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+          <div className="mt-2 font-mono text-2xl font-semibold text-[#1F1216] tabular-nums">
             {trackedProducts.length}
           </div>
           <div className="mt-1.5 text-xs text-slate-500 font-mono tabular-nums">
@@ -159,11 +159,11 @@ export function StockView({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 shadow-2xs">
           <div className="text-xs font-medium text-slate-500">
             {canAdjustStock ? 'Valorização de Stock (Custo / Venda)' : 'Valor em Venda (Stock Disponível)'}
           </div>
-          <div className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+          <div className="mt-2 font-mono text-2xl font-semibold text-[#4A0B1D] tabular-nums">
             {canAdjustStock
               ? formatKz(stockValuation.costTotal)
               : formatKz(stockValuation.retailTotal)}
@@ -175,11 +175,11 @@ export function StockView({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 shadow-2xs">
           <div className="text-xs font-medium text-slate-500">Alertas de Stock Mínimo</div>
           <div
             className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${
-              lowStockProducts.length > 0 ? 'text-amber-700' : 'text-slate-900'
+              lowStockProducts.length > 0 ? 'text-amber-700' : 'text-[#1F1216]'
             }`}
           >
             {lowStockProducts.length}
@@ -195,14 +195,14 @@ export function StockView({
       {/* Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg overflow-x-auto">
+          <div className="flex items-center gap-1 p-1 bg-white border border-[#EADEE2] rounded-xl overflow-x-auto app-scroll shadow-2xs max-w-full">
             <button
               type="button"
               onClick={() => setTab('inventory')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 tab === 'inventory'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#6B122B] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
               }`}
             >
               Existências ({trackedProducts.length})
@@ -210,10 +210,10 @@ export function StockView({
             <button
               type="button"
               onClick={() => setTab('low')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 tab === 'low'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#6B122B] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
               }`}
             >
               Stock Baixo ({lowStockProducts.length})
@@ -221,24 +221,24 @@ export function StockView({
             <button
               type="button"
               onClick={() => setTab('movements')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 tab === 'movements'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#6B122B] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
               }`}
             >
               Movimentos ({movements.length})
             </button>
           </div>
 
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Pesquisar artigo ou referência..."
-              className="w-full sm:w-64 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full sm:w-64 pl-9 pr-3 py-2 bg-white border border-[#EADEE2] rounded-lg text-sm text-[#1F1216] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
         </div>
@@ -248,7 +248,7 @@ export function StockView({
             type="button"
             disabled={trackedProducts.length === 0}
             onClick={() => openModal(undefined, 'ENTRADA')}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] disabled:opacity-50 text-white text-sm font-semibold rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Movimentar Stock</span>
@@ -258,10 +258,10 @@ export function StockView({
 
       {/* Inventory Table / Mobile Cards */}
       {tab !== 'movements' ? (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
           {filteredProducts.length === 0 ? (
             <div className="px-6 py-14 text-center">
-              <p className="text-sm font-medium text-slate-900">
+              <p className="text-sm font-medium text-[#1F1216]">
                 {tab === 'low'
                   ? 'Nenhum artigo abaixo do stock mínimo.'
                   : 'Sem produtos com controlo de stock.'}
@@ -270,20 +270,20 @@ export function StockView({
           ) : (
             <>
               {/* Mobile Card View */}
-              <div className="divide-y divide-slate-100 md:hidden">
+              <div className="divide-y divide-[#F2E7EB] md:hidden">
                 {filteredProducts.map((p) => {
                   const isLow = p.stockQuantity <= p.minStock;
                   return (
-                    <div key={p.id} className="p-4 space-y-3">
+                    <div key={p.id} className="p-4 space-y-3 hover:bg-[#FDF2F5]/35 transition-colors">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="font-mono text-xs text-slate-500">{p.code}</div>
-                          <div className="font-semibold text-sm text-slate-900">{p.name}</div>
+                          <div className="font-mono text-xs font-semibold text-[#6B122B]">{p.code}</div>
+                          <div className="font-semibold text-sm text-[#1F1216] truncate">{p.name}</div>
                         </div>
                         <div className="text-right shrink-0">
                           <div
                             className={`font-mono text-base font-bold tabular-nums ${
-                              isLow ? 'text-red-700' : 'text-slate-900'
+                              isLow ? 'text-red-700' : 'text-[#1F1216]'
                             }`}
                           >
                             {formatNumber(p.stockQuantity, 0)} {p.unit}
@@ -293,7 +293,7 @@ export function StockView({
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <span
                           className={`inline-flex items-center gap-1 text-xs font-medium ${
                             isLow ? 'text-amber-700' : 'text-emerald-700'
@@ -316,14 +316,14 @@ export function StockView({
                             <button
                               type="button"
                               onClick={() => openModal(p.id, 'ENTRADA')}
-                              className="px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 rounded-lg cursor-pointer"
+                              className="px-3 py-1.5 text-xs font-semibold text-[#6B122B] bg-[#FDF2F5] border border-[#E8C5D0] hover:bg-[#F9E4EA] rounded-lg cursor-pointer transition-colors"
                             >
                               + Entrada
                             </button>
                             <button
                               type="button"
                               onClick={() => openModal(p.id, 'AJUSTE')}
-                              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg cursor-pointer"
+                              className="px-3 py-1.5 text-xs font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
                             >
                               Ajustar
                             </button>
@@ -336,10 +336,10 @@ export function StockView({
               </div>
 
               {/* Desktop Table */}
-              <div className="hidden md:block overflow-x-auto">
+              <div className="hidden md:block overflow-x-auto app-scroll">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                    <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-semibold text-[#4A0B1D]/80">
                       <th className="py-3 px-4 whitespace-nowrap">Código</th>
                       <th className="py-3 px-4 whitespace-nowrap">Produto</th>
                       {canAdjustStock && (
@@ -354,17 +354,17 @@ export function StockView({
                       )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
+                  <tbody className="divide-y divide-[#F2E7EB] text-sm">
                     {filteredProducts.map((p) => {
                       const isOut = p.stockQuantity <= 0;
                       const isLow = p.stockQuantity <= p.minStock;
                       return (
-                        <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        <tr key={p.id} className="hover:bg-[#FDF2F5]/45 transition-colors">
+                          <td className="py-3 px-4 font-mono text-xs font-semibold text-[#6B122B] whitespace-nowrap">
                             {p.code}
                           </td>
                           <td className="py-3 px-4 min-w-[200px]">
-                            <div className="font-medium text-slate-900">{p.name}</div>
+                            <div className="font-medium text-[#1F1216]">{p.name}</div>
                             {p.supplierId && canAdjustStock && (
                               <div className="text-xs text-slate-500">
                                 Forn.: {suppliers.find((s) => s.id === p.supplierId)?.name || '—'}
@@ -379,7 +379,7 @@ export function StockView({
                           <td className="py-3 px-4 text-right font-mono text-xs text-slate-800 tabular-nums whitespace-nowrap">
                             {formatKz(p.unitPrice)}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-sm font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                          <td className="py-3 px-4 text-right font-mono text-sm font-bold text-[#1F1216] tabular-nums whitespace-nowrap">
                             {formatNumber(p.stockQuantity, 0)} {p.unit}
                           </td>
                           <td className="py-3 px-4 text-right font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
@@ -409,14 +409,14 @@ export function StockView({
                                 <button
                                   type="button"
                                   onClick={() => openModal(p.id, 'ENTRADA')}
-                                  className="px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 rounded-md cursor-pointer"
+                                  className="px-2.5 py-1.5 text-xs font-semibold text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
                                 >
                                   Entrada
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => openModal(p.id, 'AJUSTE')}
-                                  className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                                  className="p-1.5 text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
                                   title="Ajustar inventário"
                                 >
                                   <SlidersHorizontal className="w-4 h-4" />
@@ -434,16 +434,16 @@ export function StockView({
           )}
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
           {filteredMovements.length === 0 ? (
             <div className="px-6 py-12 text-center text-sm text-slate-500">
               Sem movimentos de stock registados ainda.
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto app-scroll">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                  <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-semibold text-[#4A0B1D]/80">
                     <th className="py-3 px-4 whitespace-nowrap">Data</th>
                     <th className="py-3 px-4 whitespace-nowrap">Tipo</th>
                     <th className="py-3 px-4 whitespace-nowrap">Artigo</th>
@@ -452,18 +452,18 @@ export function StockView({
                     <th className="py-3 px-4 text-right whitespace-nowrap">Saldo Final</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-[#F2E7EB] text-sm">
                   {filteredMovements.map((m) => {
                     const isPositive = m.quantityDelta >= 0;
                     return (
-                      <tr key={m.id} className="hover:bg-slate-50/80">
+                      <tr key={m.id} className="hover:bg-[#FDF2F5]/45 transition-colors">
                         <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
                           {formatDateAO(m.date)}
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                              isPositive ? 'text-emerald-700' : 'text-slate-700'
+                              isPositive ? 'text-emerald-700' : 'text-[#4A0B1D]'
                             }`}
                           >
                             {isPositive ? (
@@ -475,7 +475,7 @@ export function StockView({
                           </span>
                         </td>
                         <td className="py-3 px-4">
-                          <div className="font-medium text-slate-900">{m.productName}</div>
+                          <div className="font-medium text-[#1F1216]">{m.productName}</div>
                           <div className="font-mono text-xs text-slate-500">
                             {m.productCode} · Ref. {m.reference}
                           </div>
@@ -493,7 +493,7 @@ export function StockView({
                         >
                           {isPositive ? `+${m.quantityDelta}` : m.quantityDelta}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-sm font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono text-sm font-semibold text-[#1F1216] tabular-nums whitespace-nowrap">
                           {m.newStock}
                         </td>
                       </tr>
@@ -508,22 +508,22 @@ export function StockView({
 
       {/* Stock Movement Modal */}
       {modalOpen && canAdjustStock && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base sm:text-lg text-white">
                 Registar Movimento de Stock
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2 space-y-2">
                   <label className="block text-xs font-medium text-slate-700">
@@ -550,13 +550,13 @@ export function StockView({
                         }
                       }}
                       placeholder="Pesquisar produto por nome ou código..."
-                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full pl-8 pr-3 py-1.5 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg text-xs text-[#1F1216] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     />
                   </div>
                   <select
                     value={form.productId}
                     onChange={(e) => setForm({ ...form, productId: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {trackedProducts
                       .filter((p) => {
@@ -584,7 +584,7 @@ export function StockView({
                     onChange={(e) =>
                       setForm({ ...form, type: e.target.value as StockMovementType })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     <option value="ENTRADA">Entrada / Compra a Fornecedor</option>
                     <option value="SAIDA">Saída / Quebra / Consumo Interno</option>
@@ -603,7 +603,7 @@ export function StockView({
                     required
                     value={form.quantity}
                     onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -616,7 +616,7 @@ export function StockView({
                       <select
                         value={form.supplierId}
                         onChange={(e) => setForm({ ...form, supplierId: e.target.value })}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                        className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                       >
                         <option value="">Sem fornecedor associado</option>
                         {suppliers.map((s) => (
@@ -638,7 +638,7 @@ export function StockView({
                         value={form.unitCost}
                         onChange={(e) => setForm({ ...form, unitCost: e.target.value })}
                         placeholder="Opcional"
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                        className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                       />
                     </div>
                   </>
@@ -651,7 +651,7 @@ export function StockView({
                   <select
                     value={form.branchId}
                     onChange={(e) => setForm({ ...form, branchId: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {branches.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -669,7 +669,7 @@ export function StockView({
                     type="date"
                     value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -682,7 +682,7 @@ export function StockView({
                     value={form.reference}
                     onChange={(e) => setForm({ ...form, reference: e.target.value })}
                     placeholder="Ex.: FT-FORN 2026/402"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -695,22 +695,22 @@ export function StockView({
                     value={form.notes}
                     onChange={(e) => setForm({ ...form, notes: e.target.value })}
                     placeholder="Notas sobre o lote ou contagem"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#F2E7EB]">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
                   Registar Movimento
                 </button>

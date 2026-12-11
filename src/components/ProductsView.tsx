@@ -184,7 +184,7 @@ export function ProductsView({
     <div className="space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-white border border-[#EADEE2] rounded-xl overflow-x-auto app-scroll shadow-2xs">
             {(
               [
                 { id: 'ALL', label: 'Todos' },
@@ -196,10 +196,10 @@ export function ProductsView({
                 key={tab.id}
                 type="button"
                 onClick={() => setTypeFilter(tab.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                   typeFilter === tab.id
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#6B122B] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
                 }`}
               >
                 {tab.label}
@@ -212,7 +212,7 @@ export function ProductsView({
               value={branchFilter}
               onChange={(e) => setBranchFilter(e.target.value)}
               aria-label="Filtrar por filial"
-              className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 cursor-pointer"
+              className="px-3 py-2 bg-white border border-[#EADEE2] rounded-lg text-xs font-medium text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B] cursor-pointer"
             >
               <option value="ALL">Todas as Filiais + Globais</option>
               <option value="GLOBAL">Apenas Catálogo Global</option>
@@ -224,14 +224,14 @@ export function ProductsView({
             </select>
           )}
 
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Pesquisar código ou designação..."
-              className="w-full sm:w-64 pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full sm:w-64 pl-9 pr-3 py-2 bg-white border border-[#EADEE2] rounded-lg text-sm text-[#1F1216] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
             />
           </div>
         </div>
@@ -240,7 +240,7 @@ export function ProductsView({
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Novo Artigo</span>
@@ -248,17 +248,17 @@ export function ProductsView({
         )}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
         {filtered.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <p className="text-sm font-medium text-slate-900">
+            <p className="text-sm font-medium text-[#1F1216]">
               Nenhum produto ou serviço encontrado.
             </p>
             {canManageProducts && (
               <button
                 type="button"
                 onClick={openCreate}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg shadow-xs cursor-pointer transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Criar Artigo</span>
@@ -268,23 +268,23 @@ export function ProductsView({
         ) : (
           <>
             {/* Mobile Card View */}
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-[#F2E7EB] md:hidden">
               {filtered.map((item) => {
                 const gross = item.unitPrice * (1 + item.taxRate / 100);
                 const canEditThis =
                   canManageProducts &&
                   (isAdmin || item.branchId === currentUser.branchId);
                 return (
-                  <div key={item.id} className="p-4 space-y-2">
+                  <div key={item.id} className="p-4 space-y-2 hover:bg-[#FDF2F5]/35 transition-colors">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-mono text-xs text-slate-500">
-                          {item.code} · {getBranchLabel(item.branchId)}
+                        <div className="font-mono text-xs text-[#6B122B] font-semibold">
+                          {item.code} · <span className="font-sans font-normal text-slate-500">{getBranchLabel(item.branchId)}</span>
                         </div>
-                        <div className="font-semibold text-sm text-slate-900">{item.name}</div>
+                        <div className="font-semibold text-sm text-[#1F1216] truncate">{item.name}</div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                        <div className="font-mono text-sm font-bold text-[#4A0B1D] tabular-nums">
                           {formatKz(gross)}
                         </div>
                         <div className="text-[11px] text-slate-500 font-mono">
@@ -303,14 +303,16 @@ export function ProductsView({
                           <button
                             type="button"
                             onClick={() => openEdit(item)}
-                            className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                            className="p-2 text-[#6B122B] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
+                            title="Editar artigo"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => onDeleteProduct(item.id)}
-                            className="p-2 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+                            className="p-2 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
+                            title="Remover artigo"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -323,10 +325,10 @@ export function ProductsView({
             </div>
 
             {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto app-scroll">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                  <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-semibold text-[#4A0B1D]/80">
                     <th className="py-3 px-4 whitespace-nowrap">Código</th>
                     <th className="py-3 px-4 whitespace-nowrap">Designação</th>
                     <th className="py-3 px-4 whitespace-nowrap">Âmbito / Filial</th>
@@ -339,7 +341,7 @@ export function ProductsView({
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-[#F2E7EB] text-sm">
                   {filtered.map((item) => {
                     const gross = item.unitPrice * (1 + item.taxRate / 100);
                     const canEditThis =
@@ -347,12 +349,12 @@ export function ProductsView({
                       (isAdmin || item.branchId === currentUser.branchId);
 
                     return (
-                      <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
+                      <tr key={item.id} className="hover:bg-[#FDF2F5]/45 transition-colors">
+                        <td className="py-3 px-4 font-mono text-xs font-semibold text-[#6B122B] whitespace-nowrap">
                           {item.code}
                         </td>
                         <td className="py-3 px-4 min-w-[200px]">
-                          <div className="font-medium text-slate-900">{item.name}</div>
+                          <div className="font-medium text-[#1F1216]">{item.name}</div>
                           <div className="text-xs text-slate-500">
                             {item.type === 'P' ? 'Produto' : 'Serviço'} · {item.unit}
                           </div>
@@ -375,7 +377,7 @@ export function ProductsView({
                             <span className="text-slate-400">—</span>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-sm text-slate-900 tabular-nums whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono text-sm text-[#1F1216] tabular-nums whitespace-nowrap">
                           {formatKz(item.unitPrice)}
                         </td>
                         <td className="py-3 px-4 text-right font-mono text-xs text-slate-700 tabular-nums whitespace-nowrap">
@@ -383,7 +385,7 @@ export function ProductsView({
                             ? `Isento (${item.exemptionCode || 'M00'})`
                             : `${item.taxRate}%`}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-sm font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono text-sm font-semibold text-[#4A0B1D] tabular-nums whitespace-nowrap">
                           {formatKz(gross)}
                         </td>
                         {canManageProducts && (
@@ -393,7 +395,7 @@ export function ProductsView({
                                 <button
                                   type="button"
                                   onClick={() => openEdit(item)}
-                                  className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                                  className="p-1.5 text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
                                   title="Editar artigo"
                                 >
                                   <Edit2 className="w-4 h-4" />
@@ -401,7 +403,7 @@ export function ProductsView({
                                 <button
                                   type="button"
                                   onClick={() => onDeleteProduct(item.id)}
-                                  className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer"
+                                  className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer transition-colors"
                                   title="Remover artigo"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -424,22 +426,22 @@ export function ProductsView({
 
       {/* Add/Edit Modal */}
       {modalOpen && canManageProducts && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full overflow-hidden my-auto">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base sm:text-lg text-white">
                 {form.id ? 'Editar Artigo' : 'Novo Produto / Serviço'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -450,7 +452,7 @@ export function ProductsView({
                     required
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -468,7 +470,7 @@ export function ProductsView({
                         trackStock: nextType === 'P',
                       });
                     }}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     <option value="P">Produto / Mercadoria</option>
                     <option value="S">Serviço Prestado</option>
@@ -483,7 +485,7 @@ export function ProductsView({
                     disabled={!isAdmin}
                     value={form.branchId}
                     onChange={(e) => setForm({ ...form, branchId: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white disabled:bg-slate-100"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] disabled:bg-[#FAF7F8] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {isAdmin && (
                       <option value="">Catálogo Global (Todas as Filiais)</option>
@@ -506,7 +508,7 @@ export function ProductsView({
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     placeholder="Ex.: Consultoria de Gestão Financeira"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -518,7 +520,7 @@ export function ProductsView({
                     type="text"
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -533,7 +535,7 @@ export function ProductsView({
                     required
                     value={form.unitPrice}
                     onChange={(e) => setForm({ ...form, unitPrice: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -547,7 +549,7 @@ export function ProductsView({
                     step="0.01"
                     value={form.costPrice}
                     onChange={(e) => setForm({ ...form, costPrice: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -558,7 +560,7 @@ export function ProductsView({
                   <select
                     value={form.unit}
                     onChange={(e) => setForm({ ...form, unit: e.target.value as UnitOfMeasure })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {UNITS_OF_MEASURE.map((u) => (
                       <option key={u.value} value={u.value}>
@@ -575,7 +577,7 @@ export function ProductsView({
                   <select
                     value={form.taxRate}
                     onChange={(e) => setForm({ ...form, taxRate: Number(e.target.value) })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {IVA_RATES.map((rate) => (
                       <option key={rate.value} value={rate.value}>
@@ -593,7 +595,7 @@ export function ProductsView({
                     <select
                       value={form.exemptionCode}
                       onChange={(e) => setForm({ ...form, exemptionCode: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     >
                       {AGT_EXEMPTION_REASONS.map((reason) => (
                         <option key={reason.code} value={reason.code}>
@@ -605,13 +607,13 @@ export function ProductsView({
                 )}
 
                 {form.type === 'P' && (
-                  <div className="sm:col-span-2 p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                    <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-800 cursor-pointer">
+                  <div className="sm:col-span-2 p-3.5 bg-[#FAF7F8] border border-[#EADEE2] rounded-xl space-y-3">
+                    <label className="flex items-center gap-2.5 text-xs font-semibold text-[#1F1216] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={form.trackStock}
                         onChange={(e) => setForm({ ...form, trackStock: e.target.checked })}
-                        className="rounded border-slate-300 text-emerald-600"
+                        className="rounded border-[#DFCFD4] accent-[#6B122B] text-[#6B122B] focus:ring-[#6B122B]"
                       />
                       <span>Controlar Stock Automaticamente nas Vendas</span>
                     </label>
@@ -630,7 +632,7 @@ export function ProductsView({
                             onChange={(e) =>
                               setForm({ ...form, stockQuantity: e.target.value })
                             }
-                            className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono"
+                            className="w-full px-2.5 py-1.5 bg-white border border-[#DFCFD4] rounded-md text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                           />
                         </div>
                         <div>
@@ -643,7 +645,7 @@ export function ProductsView({
                             step="1"
                             value={form.minStock}
                             onChange={(e) => setForm({ ...form, minStock: e.target.value })}
-                            className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-mono"
+                            className="w-full px-2.5 py-1.5 bg-white border border-[#DFCFD4] rounded-md text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                           />
                         </div>
                         <div>
@@ -655,7 +657,7 @@ export function ProductsView({
                             onChange={(e) =>
                               setForm({ ...form, supplierId: e.target.value })
                             }
-                            className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-md text-xs"
+                            className="w-full px-2.5 py-1.5 bg-white border border-[#DFCFD4] rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                           >
                             <option value="">Nenhum</option>
                             {suppliers.map((s) => (
@@ -671,17 +673,17 @@ export function ProductsView({
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-[#F2E7EB]">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
                   {form.id ? 'Guardar Artigo' : 'Adicionar ao Catálogo'}
                 </button>

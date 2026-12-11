@@ -258,14 +258,14 @@ export function BranchesSellersView({
     <div className="space-y-6">
       {/* Segmented Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start">
+        <div className="flex items-center gap-1 p-1 bg-white border border-[#EADEE2] rounded-xl overflow-x-auto app-scroll shadow-2xs self-start max-w-full">
           <button
             type="button"
             onClick={() => setActiveTab('branches')}
-            className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'branches'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#6B122B] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
             }`}
           >
             Filiais ({visibleBranches.length})
@@ -273,10 +273,10 @@ export function BranchesSellersView({
           <button
             type="button"
             onClick={() => setActiveTab('team')}
-            className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'team'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#6B122B] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5]'
             }`}
           >
             Responsáveis, Vendedores e Acessos ({visibleUsers.length})
@@ -288,7 +288,7 @@ export function BranchesSellersView({
             <button
               type="button"
               onClick={openNewBranch}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg shadow-xs transition-colors whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Cadastrar Filial</span>
@@ -298,7 +298,7 @@ export function BranchesSellersView({
             <button
               type="button"
               onClick={openNewUser}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg shadow-xs transition-colors whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Cadastrar Utilizador</span>
@@ -321,18 +321,18 @@ export function BranchesSellersView({
             return (
               <div
                 key={branch.id}
-                className={`bg-white border rounded-xl p-5 flex flex-col justify-between gap-4 ${
-                  isSelected ? 'border-emerald-600 ring-1 ring-emerald-600' : 'border-slate-200'
+                className={`bg-white border rounded-xl p-5 flex flex-col justify-between gap-4 shadow-2xs transition-colors ${
+                  isSelected ? 'border-[#6B122B] ring-1 ring-[#6B122B]' : 'border-[#EADEE2]'
                 }`}
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="font-mono text-xs text-slate-500">
+                      <div className="font-mono text-xs text-[#6B122B] font-semibold">
                         {branch.code} · Série {branch.seriesSuffix}
                         {branch.isHeadquarters ? ' · Sede' : ''}
                       </div>
-                      <h3 className="font-display font-semibold text-base text-slate-900 mt-0.5">
+                      <h3 className="font-display font-semibold text-base text-[#1F1216] mt-0.5 truncate">
                         {branch.name}
                       </h3>
                     </div>
@@ -342,7 +342,7 @@ export function BranchesSellersView({
                         <button
                           type="button"
                           onClick={() => openEditBranch(branch)}
-                          className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                          className="p-1.5 text-slate-500 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
                           title="Editar filial"
                         >
                           <Edit2 className="w-4 h-4" />
@@ -351,7 +351,7 @@ export function BranchesSellersView({
                           <button
                             type="button"
                             onClick={() => onDeleteBranch(branch.id)}
-                            className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer transition-colors"
                             title="Remover filial"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -369,7 +369,7 @@ export function BranchesSellersView({
                     <div className="text-slate-500">{branch.address || 'Sem morada definida'}</div>
                     <div className="text-slate-600 pt-1">
                       Responsável:{' '}
-                      <span className="font-medium text-slate-800">
+                      <span className="font-medium text-[#1F1216]">
                         {branchManagers.length > 0
                           ? branchManagers.map((m) => m.name).join(', ')
                           : 'Por atribuir'}
@@ -379,10 +379,10 @@ export function BranchesSellersView({
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                <div className="pt-3 border-t border-[#F2E7EB] flex items-center justify-between gap-3">
                   <div>
                     <div className="text-[11px] text-slate-500">Facturação da Filial</div>
-                    <div className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                    <div className="font-mono text-sm font-semibold text-[#4A0B1D] tabular-nums">
                       {formatKz(stat.billed)}
                     </div>
                   </div>
@@ -391,10 +391,10 @@ export function BranchesSellersView({
                     <button
                       type="button"
                       onClick={() => onSwitchBranch(branch.id)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                         isSelected
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          ? 'bg-[#6B122B] text-white shadow-xs'
+                          : 'bg-[#FDF2F5] text-[#6B122B] border border-[#E8C5D0] hover:bg-[#F9E4EA]'
                       }`}
                     >
                       {isSelected ? 'Filial Activa' : 'Usar Filial'}
@@ -406,9 +406,9 @@ export function BranchesSellersView({
           })}
 
           {visibleBranches.length === 0 && (
-            <div className="col-span-full bg-white border border-slate-200 rounded-xl p-10 text-center">
-              <Building2 className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-              <p className="text-sm font-medium text-slate-900">
+            <div className="col-span-full bg-white border border-[#EADEE2] rounded-xl p-10 text-center shadow-2xs">
+              <Building2 className="w-8 h-8 text-[#6B122B]/50 mx-auto mb-2" />
+              <p className="text-sm font-medium text-[#1F1216]">
                 Nenhuma filial cadastrada ainda.
               </p>
             </div>
@@ -416,11 +416,11 @@ export function BranchesSellersView({
         </div>
       ) : (
         /* Team & Access Accounts View */
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
           {visibleUsers.length === 0 ? (
             <div className="px-6 py-14 text-center">
-              <UserCheck className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-              <p className="text-sm font-medium text-slate-900">
+              <UserCheck className="w-8 h-8 text-[#6B122B]/50 mx-auto mb-2" />
+              <p className="text-sm font-medium text-[#1F1216]">
                 Sem utilizadores cadastrados nesta filial.
               </p>
               <p className="text-xs text-slate-500 mt-1">
@@ -429,7 +429,7 @@ export function BranchesSellersView({
               <button
                 type="button"
                 onClick={openNewUser}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg cursor-pointer"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg shadow-xs cursor-pointer transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Cadastrar Utilizador</span>
@@ -438,7 +438,7 @@ export function BranchesSellersView({
           ) : (
             <>
               {/* Mobile Cards */}
-              <div className="divide-y divide-slate-100 md:hidden">
+              <div className="divide-y divide-[#F2E7EB] md:hidden">
                 {visibleUsers.map((u) => {
                   const stat = sellerStats.get(u.id) ?? { billed: 0, count: 0 };
                   const commission = (stat.billed * (u.commissionPercent || 0)) / 100;
@@ -446,20 +446,21 @@ export function BranchesSellersView({
                     branches.find((b) => b.id === u.branchId)?.name || 'Todas as filiais';
 
                   return (
-                    <div key={u.id} className="p-4 space-y-2.5">
+                    <div key={u.id} className="p-4 space-y-2.5 hover:bg-[#FDF2F5]/35 transition-colors">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="font-mono text-xs text-slate-500">
-                            {u.code} · {USER_ROLES_INFO[u.role].label}
+                          <div className="font-mono text-xs text-[#6B122B] font-semibold">
+                            {u.code} · <span className="font-sans font-normal text-slate-500">{USER_ROLES_INFO[u.role].label}</span>
                           </div>
-                          <div className="font-semibold text-sm text-slate-900">{u.name}</div>
+                          <div className="font-semibold text-sm text-[#1F1216] truncate">{u.name}</div>
                           <div className="text-xs text-slate-600 truncate">{u.email}</div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => openEditUser(u)}
-                            className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                            className="p-2 text-[#6B122B] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
+                            title="Editar utilizador"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
@@ -467,7 +468,8 @@ export function BranchesSellersView({
                             <button
                               type="button"
                               onClick={() => onDeleteUser(u.id)}
-                              className="p-2 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+                              className="p-2 text-red-700 hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
+                              title="Remover utilizador"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -488,10 +490,10 @@ export function BranchesSellersView({
               </div>
 
               {/* Desktop Table */}
-              <div className="hidden md:block overflow-x-auto">
+              <div className="hidden md:block overflow-x-auto app-scroll">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                    <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-semibold text-[#4A0B1D]/80">
                       <th className="py-3 px-4 whitespace-nowrap">Utilizador / Email</th>
                       <th className="py-3 px-4 whitespace-nowrap">Perfil de Acesso</th>
                       <th className="py-3 px-4 whitespace-nowrap">Filial</th>
@@ -501,7 +503,7 @@ export function BranchesSellersView({
                       <th className="py-3 px-4 text-right whitespace-nowrap">Acções</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
+                  <tbody className="divide-y divide-[#F2E7EB] text-sm">
                     {visibleUsers.map((u) => {
                       const stat = sellerStats.get(u.id) ?? { billed: 0, count: 0 };
                       const commission = (stat.billed * (u.commissionPercent || 0)) / 100;
@@ -511,15 +513,15 @@ export function BranchesSellersView({
                           : branches.find((b) => b.id === u.branchId)?.name || 'Sem filial';
 
                       return (
-                        <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
+                        <tr key={u.id} className="hover:bg-[#FDF2F5]/45 transition-colors">
                           <td className="py-3 px-4 min-w-[200px]">
-                            <div className="font-medium text-slate-900">
+                            <div className="font-medium text-[#1F1216]">
                               {u.name}{' '}
-                              <span className="font-mono text-xs text-slate-400">({u.code})</span>
+                              <span className="font-mono text-xs text-[#6B122B]">({u.code})</span>
                             </div>
                             <div className="text-xs text-slate-600">{u.email}</div>
                           </td>
-                          <td className="py-3 px-4 text-xs text-slate-700 font-medium whitespace-nowrap">
+                          <td className="py-3 px-4 text-xs text-[#4A0B1D] font-medium whitespace-nowrap">
                             {USER_ROLES_INFO[u.role].label}
                           </td>
                           <td className="py-3 px-4 text-xs text-slate-600">{branchName}</td>
@@ -532,7 +534,7 @@ export function BranchesSellersView({
                               {u.active ? 'Activo' : 'Desactivado'}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs text-slate-800 tabular-nums whitespace-nowrap">
+                          <td className="py-3 px-4 text-right font-mono text-xs text-[#1F1216] tabular-nums whitespace-nowrap">
                             {u.role === 'VENDEDOR' || u.role === 'GERENTE_FILIAL'
                               ? formatKz(stat.billed)
                               : '—'}
@@ -547,7 +549,7 @@ export function BranchesSellersView({
                               <button
                                 type="button"
                                 onClick={() => openEditUser(u)}
-                                className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                                className="p-1.5 text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
                                 title="Editar utilizador / alterar senha"
                               >
                                 <KeyRound className="w-4 h-4" />
@@ -556,7 +558,7 @@ export function BranchesSellersView({
                                 <button
                                   type="button"
                                   onClick={() => onDeleteUser(u.id)}
-                                  className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer"
+                                  className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer transition-colors"
                                   title="Remover utilizador"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -577,22 +579,22 @@ export function BranchesSellersView({
 
       {/* Branch Modal */}
       {branchModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full overflow-hidden my-auto">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base sm:text-lg text-white">
                 {branchForm.id ? 'Editar Filial' : 'Cadastrar Filial'}
               </h3>
               <button
                 type="button"
                 onClick={() => setBranchModal(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveBranch} className="p-6 space-y-4">
+            <form onSubmit={handleSaveBranch} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -603,7 +605,7 @@ export function BranchesSellersView({
                     required
                     value={branchForm.code}
                     onChange={(e) => setBranchForm({ ...branchForm, code: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div>
@@ -617,7 +619,7 @@ export function BranchesSellersView({
                     onChange={(e) =>
                       setBranchForm({ ...branchForm, seriesSuffix: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -630,7 +632,7 @@ export function BranchesSellersView({
                     value={branchForm.name}
                     onChange={(e) => setBranchForm({ ...branchForm, name: e.target.value })}
                     placeholder="Ex.: Filial Talatona — Loja 12"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div>
@@ -642,7 +644,7 @@ export function BranchesSellersView({
                     onChange={(e) =>
                       setBranchForm({ ...branchForm, province: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {ANGOLA_PROVINCES.map((p) => (
                       <option key={p} value={p}>
@@ -661,7 +663,7 @@ export function BranchesSellersView({
                     onChange={(e) =>
                       setBranchForm({ ...branchForm, municipality: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -674,7 +676,7 @@ export function BranchesSellersView({
                     onChange={(e) =>
                       setBranchForm({ ...branchForm, address: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <label className="sm:col-span-2 flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
@@ -684,23 +686,23 @@ export function BranchesSellersView({
                     onChange={(e) =>
                       setBranchForm({ ...branchForm, isHeadquarters: e.target.checked })
                     }
-                    className="rounded border-slate-300 text-emerald-600"
+                    className="rounded border-[#DFCFD4] accent-[#6B122B] text-[#6B122B] focus:ring-[#6B122B]"
                   />
                   <span>Definir como Sede Principal da Empresa</span>
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#F2E7EB]">
                 <button
                   type="button"
                   onClick={() => setBranchModal(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
                   {branchForm.id ? 'Guardar Filial' : 'Cadastrar Filial'}
                 </button>
@@ -712,22 +714,22 @@ export function BranchesSellersView({
 
       {/* User / Team Modal (With Email, Password & Role) */}
       {userModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full overflow-hidden my-auto">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base sm:text-lg text-white">
                 {userForm.id ? 'Editar Utilizador e Acesso' : 'Cadastrar Responsável / Vendedor / Funcionário'}
               </h3>
               <button
                 type="button"
                 onClick={() => setUserModal(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveUser} className="p-6 space-y-4">
+            <form onSubmit={handleSaveUser} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
               {userError && (
                 <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
                   {userError}
@@ -745,7 +747,7 @@ export function BranchesSellersView({
                     value={userForm.name}
                     onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
                     placeholder="Ex.: Helena Tchissola"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -758,7 +760,7 @@ export function BranchesSellersView({
                     onChange={(e) =>
                       setUserForm({ ...userForm, role: e.target.value as UserRole })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {isAdmin && <option value="ADMIN">Administrador Geral</option>}
                     <option value="GERENTE_FILIAL">Responsável de Filial</option>
@@ -775,7 +777,7 @@ export function BranchesSellersView({
                     disabled={!isAdmin || userForm.role === 'ADMIN'}
                     value={userForm.branchId}
                     onChange={(e) => setUserForm({ ...userForm, branchId: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white disabled:bg-slate-100"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] disabled:bg-[#FAF7F8] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {userForm.role === 'ADMIN' ? (
                       <option value="">Acesso a todas as filiais</option>
@@ -789,7 +791,7 @@ export function BranchesSellersView({
                   </select>
                 </div>
 
-                <div className="sm:col-span-2 text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                <div className="sm:col-span-2 text-xs text-[#4A0B1D] bg-[#FDF2F5] border border-[#E8C5D0] rounded-lg px-3 py-2">
                   {USER_ROLES_INFO[userForm.role].summary}
                 </div>
 
@@ -803,7 +805,7 @@ export function BranchesSellersView({
                     value={userForm.email}
                     onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
                     placeholder="vendedor@empresa.co.ao"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -818,7 +820,7 @@ export function BranchesSellersView({
                     value={userForm.password}
                     onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
                     placeholder="••••••"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -830,7 +832,7 @@ export function BranchesSellersView({
                     type="text"
                     value={userForm.code}
                     onChange={(e) => setUserForm({ ...userForm, code: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -843,7 +845,7 @@ export function BranchesSellersView({
                     value={userForm.phone}
                     onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
                     placeholder="+244 923 000 000"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -861,7 +863,7 @@ export function BranchesSellersView({
                       onChange={(e) =>
                         setUserForm({ ...userForm, commissionPercent: e.target.value })
                       }
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                      className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     />
                   </div>
                 )}
@@ -871,24 +873,24 @@ export function BranchesSellersView({
                     type="checkbox"
                     checked={userForm.active}
                     onChange={(e) => setUserForm({ ...userForm, active: e.target.checked })}
-                    className="rounded border-slate-300 text-emerald-600"
+                    className="rounded border-[#DFCFD4] accent-[#6B122B] text-[#6B122B] focus:ring-[#6B122B]"
                   />
                   <span>Conta activa (permitir início de sessão no sistema)</span>
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#F2E7EB]">
                 <button
                   type="button"
                   onClick={() => setUserModal(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingUser}
-                  className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] disabled:opacity-60 rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
                   {savingUser ? 'A guardar...' : userForm.id ? 'Guardar Alterações' : 'Criar Conta'}
                 </button>

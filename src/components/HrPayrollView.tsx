@@ -496,47 +496,47 @@ export function HrPayrollView({
     <div className="space-y-6">
       {/* Top KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-[#0A1E36] text-white rounded-xl p-5 flex items-start justify-between gap-3">
+        <div className="bg-[#4A0B1D] text-white rounded-xl p-5 flex items-start justify-between gap-3 shadow-sm">
           <div>
-            <div className="text-xs font-medium text-slate-300">Colaboradores Activos</div>
+            <div className="text-xs font-medium text-rose-100/80">Colaboradores Activos</div>
             <div className="font-mono text-2xl font-bold mt-1.5 tabular-nums">
               {hrKpis.activeCount}
-              <span className="text-sm font-normal text-slate-400"> / {hrKpis.totalCount}</span>
+              <span className="text-sm font-normal text-rose-200/70"> / {hrKpis.totalCount}</span>
             </div>
-            <div className="text-[11px] text-emerald-300 mt-1">Equipa inscrita no INSS</div>
+            <div className="text-[11px] text-rose-200 mt-1">Equipa inscrita no INSS</div>
           </div>
-          <div className="p-2.5 rounded-lg bg-white/10 text-emerald-400 shrink-0">
+          <div className="p-2.5 rounded-lg bg-white/10 text-rose-200 shrink-0">
             <Users className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-3">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 flex items-start justify-between gap-3 shadow-xs">
           <div>
             <div className="text-xs font-medium text-slate-500">Massa Salarial Base</div>
-            <div className="font-mono text-xl font-bold text-slate-900 mt-1.5 tabular-nums">
+            <div className="font-mono text-xl font-bold text-[#1F1216] mt-1.5 tabular-nums">
               {formatKz(hrKpis.totalBase)}
             </div>
             <div className="text-[11px] text-slate-500 mt-1">Sem subsídios nem prémios</div>
           </div>
-          <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-700 shrink-0">
+          <div className="p-2.5 rounded-lg bg-[#FDF2F5] text-[#6B122B] shrink-0">
             <Banknote className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-3">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 flex items-start justify-between gap-3 shadow-xs">
           <div>
             <div className="text-xs font-medium text-slate-500">Encargo INSS Patronal (8%)</div>
-            <div className="font-mono text-xl font-bold text-slate-900 mt-1.5 tabular-nums">
+            <div className="font-mono text-xl font-bold text-[#1F1216] mt-1.5 tabular-nums">
               {formatKz(hrKpis.estEmployerInss)}
             </div>
             <div className="text-[11px] text-slate-500 mt-1">Estimativa mensal entidade</div>
           </div>
-          <div className="p-2.5 rounded-lg bg-blue-50 text-blue-700 shrink-0">
+          <div className="p-2.5 rounded-lg bg-[#FDF2F5] text-[#6B122B] shrink-0">
             <Calculator className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-3">
+        <div className="bg-white border border-[#EADEE2] rounded-xl p-5 flex items-start justify-between gap-3 shadow-xs">
           <div>
             <div className="text-xs font-medium text-slate-500">Faltas c/ Desconto (Mês)</div>
             <div className="font-mono text-2xl font-bold text-amber-700 mt-1.5 tabular-nums">
@@ -568,7 +568,7 @@ export function HrPayrollView({
 
       {/* Sub-navigation Tabs + Action Toolbar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-[#F3E6EA] border border-[#EADEE2] rounded-xl overflow-x-auto app-scroll">
           {(
             [
               { id: 'employees', label: 'Colaboradores', icon: Users },
@@ -584,8 +584,10 @@ export function HrPayrollView({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? 'bg-[#6B122B] text-white shadow-xs'
+                    : 'text-[#4A0B1D]/80 hover:text-[#4A0B1D] hover:bg-white/60'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -600,7 +602,7 @@ export function HrPayrollView({
             <button
               type="button"
               onClick={openNewEmployeeModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-medium rounded-lg cursor-pointer shadow-xs transition-colors"
             >
               <UserPlus className="w-4 h-4" />
               <span>Novo Colaborador</span>
@@ -611,7 +613,7 @@ export function HrPayrollView({
               type="button"
               onClick={openAttendanceModal}
               disabled={employees.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-medium rounded-lg cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#6B122B] hover:bg-[#881637] disabled:opacity-50 text-white text-xs font-medium rounded-lg cursor-pointer shadow-xs transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Registar Falta / Ocorrência</span>
@@ -631,7 +633,7 @@ export function HrPayrollView({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Pesquisar colaborador por nome, código, cargo, NIF ou n.º INSS..."
-                className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full pl-9 pr-3 py-2 bg-white border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
               />
             </div>
 
@@ -640,7 +642,7 @@ export function HrPayrollView({
                 value={branchFilter}
                 onChange={(e) => setBranchFilter(e.target.value)}
                 aria-label="Filtrar por filial"
-                className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 cursor-pointer"
+                className="px-3 py-2 bg-white border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B] cursor-pointer"
               >
                 <option value="ALL">Todas as Filiais</option>
                 {branches.map((b) => (
@@ -652,10 +654,10 @@ export function HrPayrollView({
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-xs">
             {filteredEmployees.length === 0 ? (
               <div className="px-6 py-12 text-center">
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm font-medium text-[#1F1216]">
                   Nenhum colaborador encontrado.
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
@@ -664,17 +666,17 @@ export function HrPayrollView({
                 <button
                   type="button"
                   onClick={openNewEmployeeModal}
-                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg cursor-pointer"
+                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-medium rounded-lg cursor-pointer transition-colors"
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>Adicionar Colaborador</span>
                 </button>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <div className="overflow-x-auto app-scroll">
+                <table className="w-full text-left border-collapse min-w-[820px]">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                    <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-medium text-slate-600">
                       <th className="py-3 px-4">Colaborador / NIF / INSS</th>
                       <th className="py-3 px-4">Cargo / Departamento</th>
                       <th className="py-3 px-4">Filial / Contrato</th>
@@ -685,26 +687,26 @@ export function HrPayrollView({
                       <th className="py-3 px-4 text-right">Acções</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
+                  <tbody className="divide-y divide-[#F2E7EB] text-sm">
                     {filteredEmployees.map((emp) => {
                       const calc = calculateEmployeePayroll({ employee: emp });
                       const totalSubs =
                         emp.foodAllowance + emp.transportAllowance + emp.otherAllowances;
                       return (
-                        <tr key={emp.id} className="hover:bg-slate-50/80 transition-colors">
+                        <tr key={emp.id} className="hover:bg-[#FDF2F5]/50 transition-colors">
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-[11px] font-semibold text-emerald-700">
+                              <span className="font-mono text-[11px] font-semibold text-[#6B122B]">
                                 {emp.code}
                               </span>
-                              <span className="font-semibold text-slate-900">{emp.name}</span>
+                              <span className="font-semibold text-[#1F1216]">{emp.name}</span>
                             </div>
                             <div className="text-xs text-slate-500 font-mono mt-0.5">
                               NIF: {emp.nif || '—'} · INSS: {emp.inssNumber || '—'}
                             </div>
                           </td>
                           <td className="py-3 px-4">
-                            <div className="text-slate-900 font-medium">{emp.jobTitle}</div>
+                            <div className="text-[#1F1216] font-medium">{emp.jobTitle}</div>
                             <div className="text-xs text-slate-500">{emp.department}</div>
                           </td>
                           <td className="py-3 px-4 text-xs text-slate-600">
@@ -713,7 +715,7 @@ export function HrPayrollView({
                               {CONTRACT_TYPE_LABELS[emp.contractType].split('(')[0].trim()}
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-slate-900 tabular-nums whitespace-nowrap">
+                          <td className="py-3 px-4 text-right font-mono text-[#1F1216] tabular-nums whitespace-nowrap">
                             {formatKz(emp.baseSalary)}
                           </td>
                           <td className="py-3 px-4 text-right font-mono text-slate-600 tabular-nums whitespace-nowrap">
@@ -739,7 +741,7 @@ export function HrPayrollView({
                               <button
                                 type="button"
                                 onClick={() => openEditEmployeeModal(emp)}
-                                className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md cursor-pointer"
+                                className="p-1.5 text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
                                 title="Editar Colaborador"
                               >
                                 <Edit3 className="w-4 h-4" />
@@ -747,7 +749,7 @@ export function HrPayrollView({
                               <button
                                 type="button"
                                 onClick={() => onDeleteEmployee(emp.id)}
-                                className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer"
+                                className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer transition-colors"
                                 title="Remover Colaborador"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -768,7 +770,7 @@ export function HrPayrollView({
       {/* TAB 2: ATTENDANCE & ABSENCES */}
       {tab === 'attendance' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#EADEE2] rounded-xl p-4 shadow-xs">
             <div className="flex flex-wrap items-center gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-slate-500 mb-1">
@@ -778,14 +780,14 @@ export function HrPayrollView({
                   type="month"
                   value={attMonthFilter}
                   onChange={(e) => setAttMonthFilter(e.target.value)}
-                  className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-mono"
+                  className="px-3 py-1.5 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                 />
               </div>
               {attMonthFilter && (
                 <button
                   type="button"
                   onClick={() => setAttMonthFilter('')}
-                  className="mt-4 text-xs text-emerald-700 hover:underline cursor-pointer"
+                  className="mt-4 text-xs text-[#6B122B] font-medium hover:underline cursor-pointer"
                 >
                   Ver todos os meses
                 </button>
@@ -796,27 +798,27 @@ export function HrPayrollView({
             </p>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-xs">
             {filteredAttendance.length === 0 ? (
               <div className="px-6 py-12 text-center">
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm font-medium text-[#1F1216]">
                   Sem registos de faltas ou ocorrências neste filtro.
                 </p>
                 <button
                   type="button"
                   onClick={openAttendanceModal}
                   disabled={employees.length === 0}
-                  className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg cursor-pointer"
+                  className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-medium rounded-lg cursor-pointer transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Registar Falta / Ocorrência</span>
                 </button>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <div className="overflow-x-auto app-scroll">
+                <table className="w-full text-left border-collapse min-w-[720px]">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                    <tr className="border-b border-[#EADEE2] bg-[#FAF7F8] text-xs font-medium text-slate-600">
                       <th className="py-3 px-4">Data</th>
                       <th className="py-3 px-4">Colaborador</th>
                       <th className="py-3 px-4">Tipo de Ocorrência</th>
@@ -826,7 +828,7 @@ export function HrPayrollView({
                       <th className="py-3 px-4 text-right">Acções</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
+                  <tbody className="divide-y divide-[#F2E7EB] text-sm">
                     {filteredAttendance.map((rec) => {
                       const info = ATTENDANCE_TYPE_INFO[rec.type];
                       const emp = employees.find((e) => e.id === rec.employeeId);
@@ -838,11 +840,11 @@ export function HrPayrollView({
                           : 0;
 
                       return (
-                        <tr key={rec.id} className="hover:bg-slate-50/80">
+                        <tr key={rec.id} className="hover:bg-[#FDF2F5]/50 transition-colors">
                           <td className="py-3 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
                             {formatDateAO(rec.date)}
                           </td>
-                          <td className="py-3 px-4 font-medium text-slate-900">
+                          <td className="py-3 px-4 font-medium text-[#1F1216]">
                             {rec.employeeName}
                           </td>
                           <td className="py-3 px-4 text-xs">
@@ -877,7 +879,7 @@ export function HrPayrollView({
                             <button
                               type="button"
                               onClick={() => onDeleteAttendance(rec.id)}
-                              className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer transition-colors"
                               title="Eliminar Registo"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -898,7 +900,7 @@ export function HrPayrollView({
       {tab === 'payroll' && (
         <div className="space-y-6">
           {/* Worksheet Header & Controls */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-[#EADEE2] rounded-xl p-4 sm:p-5 space-y-4 shadow-xs">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div className="flex flex-wrap items-end gap-3">
                 <div>
@@ -912,7 +914,7 @@ export function HrPayrollView({
                       setPayrollPeriod(e.target.value);
                       setEditingRunId(undefined);
                     }}
-                    className="px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
 
@@ -924,7 +926,7 @@ export function HrPayrollView({
                     <select
                       value={payrollBranchScope}
                       onChange={(e) => setPayrollBranchScope(e.target.value)}
-                      className="px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 cursor-pointer"
+                      className="px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B] cursor-pointer"
                     >
                       <option value="ALL">Toda a Empresa</option>
                       {branches.map((b) => (
@@ -936,7 +938,7 @@ export function HrPayrollView({
                   </div>
                 )}
 
-                <div className="min-w-[220px] flex-1">
+                <div className="min-w-[200px] flex-1">
                   <label className="block text-xs font-medium text-slate-600 mb-1">
                     Observações da Folha
                   </label>
@@ -945,7 +947,7 @@ export function HrPayrollView({
                     value={payrollNotes}
                     onChange={(e) => setPayrollNotes(e.target.value)}
                     placeholder="Ex.: Processamento regular de salários"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
               </div>
@@ -955,16 +957,16 @@ export function HrPayrollView({
                   type="button"
                   disabled={workingEntries.length === 0}
                   onClick={() => exportPayrollSheetPdf(company, buildPreviewRun())}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-xs font-medium rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FDF2F5] border border-[#E8C5D0] hover:bg-[#F9E4EA] disabled:opacity-50 text-[#6B122B] text-xs font-medium rounded-lg cursor-pointer transition-colors"
                 >
-                  <Download className="w-4 h-4 text-emerald-700" />
+                  <Download className="w-4 h-4" />
                   <span>Exportar Folha PDF</span>
                 </button>
                 <button
                   type="button"
                   disabled={workingEntries.length === 0}
                   onClick={handleSavePayrollWorksheet}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-medium rounded-lg cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#6B122B] hover:bg-[#881637] disabled:opacity-50 text-white text-xs font-medium rounded-lg cursor-pointer shadow-xs transition-colors"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{editingRunId ? 'Actualizar Folha' : 'Processar e Guardar Folha'}</span>
@@ -973,53 +975,53 @@ export function HrPayrollView({
             </div>
 
             {/* Totals Summary Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2 border-t border-slate-100">
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-3 border-t border-[#F2E7EB]">
+              <div className="p-3 bg-[#FAF7F8] rounded-lg border border-[#EADEE2]">
                 <div className="text-[11px] text-slate-500">Total Ilíquido</div>
-                <div className="font-mono text-sm font-bold text-slate-900 mt-0.5 tabular-nums">
+                <div className="font-mono text-sm font-bold text-[#1F1216] mt-0.5 tabular-nums">
                   {formatKz(workingTotals.gross)}
                 </div>
               </div>
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80">
+              <div className="p-3 bg-[#FAF7F8] rounded-lg border border-[#EADEE2]">
                 <div className="text-[11px] text-slate-500">Desc. Faltas</div>
                 <div className="font-mono text-sm font-bold text-red-700 mt-0.5 tabular-nums">
                   {formatKz(workingTotals.absences)}
                 </div>
               </div>
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80">
+              <div className="p-3 bg-[#FAF7F8] rounded-lg border border-[#EADEE2]">
                 <div className="text-[11px] text-slate-500">INSS Trab. (3%)</div>
-                <div className="font-mono text-sm font-bold text-slate-900 mt-0.5 tabular-nums">
+                <div className="font-mono text-sm font-bold text-[#1F1216] mt-0.5 tabular-nums">
                   {formatKz(workingTotals.inss3)}
                 </div>
               </div>
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80">
+              <div className="p-3 bg-[#FAF7F8] rounded-lg border border-[#EADEE2]">
                 <div className="text-[11px] text-slate-500">INSS Ent. (8%) / 11%</div>
-                <div className="font-mono text-sm font-bold text-blue-700 mt-0.5 tabular-nums">
+                <div className="font-mono text-sm font-bold text-[#6B122B] mt-0.5 tabular-nums">
                   {formatKz(workingTotals.inss8)}
                 </div>
                 <div className="text-[10px] text-slate-400 font-mono">
                   Guia: {formatKz(workingTotals.inss3 + workingTotals.inss8)}
                 </div>
               </div>
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80">
+              <div className="p-3 bg-[#FAF7F8] rounded-lg border border-[#EADEE2]">
                 <div className="text-[11px] text-slate-500">IRT Retido (AGT)</div>
                 <div className="font-mono text-sm font-bold text-amber-700 mt-0.5 tabular-nums">
                   {formatKz(workingTotals.irt)}
                 </div>
               </div>
-              <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-200">
-                <div className="text-[11px] text-emerald-800 font-medium">Líquido a Pagar</div>
-                <div className="font-mono text-sm font-bold text-emerald-800 mt-0.5 tabular-nums">
+              <div className="p-3 bg-[#FDF2F5] rounded-lg border border-[#E8C5D0]">
+                <div className="text-[11px] text-[#6B122B] font-medium">Líquido a Pagar</div>
+                <div className="font-mono text-sm font-bold text-[#4A0B1D] mt-0.5 tabular-nums">
                   {formatKz(workingTotals.net)}
                 </div>
               </div>
             </div>
 
             {/* Interactive Worksheet Table */}
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-left border-collapse text-xs">
+            <div className="overflow-x-auto border border-[#EADEE2] rounded-xl app-scroll">
+              <table className="w-full text-left border-collapse text-xs min-w-[920px]">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
+                  <tr className="bg-[#FAF7F8] border-b border-[#EADEE2] text-slate-600 font-medium">
                     <th className="py-2.5 px-3">Colaborador</th>
                     <th className="py-2.5 px-3 text-right">Base (Kz)</th>
                     <th className="py-2.5 px-3 text-right">Subsídios</th>
@@ -1032,7 +1034,7 @@ export function HrPayrollView({
                     <th className="py-2.5 px-3 text-right">Recibo</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#F2E7EB]">
                   {workingEntries.length === 0 ? (
                     <tr>
                       <td colSpan={10} className="py-8 text-center text-slate-500">
@@ -1045,9 +1047,9 @@ export function HrPayrollView({
                         entry.foodAllowance + entry.transportAllowance + entry.otherAllowances;
                       const ov = payrollOverrides[entry.employeeId] || {};
                       return (
-                        <tr key={entry.employeeId} className="hover:bg-slate-50/70">
+                        <tr key={entry.employeeId} className="hover:bg-[#FDF2F5]/40">
                           <td className="py-2.5 px-3">
-                            <div className="font-semibold text-slate-900">{entry.employeeName}</div>
+                            <div className="font-semibold text-[#1F1216]">{entry.employeeName}</div>
                             <div className="text-[11px] text-slate-500">
                               {entry.employeeCode} · {entry.jobTitle}
                             </div>
@@ -1074,7 +1076,7 @@ export function HrPayrollView({
                                 }))
                               }
                               aria-label={`Prémios de ${entry.employeeName}`}
-                              className="w-24 px-2 py-1 text-right font-mono border border-slate-200 rounded bg-white"
+                              className="w-24 px-2 py-1 text-right font-mono border border-[#DFCFD4] rounded bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                             />
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
@@ -1102,7 +1104,7 @@ export function HrPayrollView({
                                 }))
                               }
                               aria-label={`Outros descontos de ${entry.employeeName}`}
-                              className="w-24 px-2 py-1 text-right font-mono border border-slate-200 rounded bg-white"
+                              className="w-24 px-2 py-1 text-right font-mono border border-[#DFCFD4] rounded bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                             />
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap text-slate-700">
@@ -1118,7 +1120,7 @@ export function HrPayrollView({
                             <button
                               type="button"
                               onClick={() => exportPayslipPdf(company, buildPreviewRun(), entry)}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#0A1E36] bg-slate-100 hover:bg-slate-200 rounded cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#6B122B] bg-[#FDF2F5] border border-[#E8C5D0] hover:bg-[#F9E4EA] rounded cursor-pointer whitespace-nowrap transition-colors"
                               title="Exportar Recibo de Vencimento PDF"
                             >
                               <FileText className="w-3 h-3" />
@@ -1135,10 +1137,10 @@ export function HrPayrollView({
           </div>
 
           {/* Saved Payroll Runs History */}
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-xs">
+            <div className="px-4 sm:px-5 py-4 border-b border-[#EADEE2] bg-[#FAF7F8] flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="font-display font-semibold text-base text-slate-900">
+                <h3 className="font-display font-semibold text-base text-[#1F1216]">
                   Histórico de Folhas Salariais Processadas
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -1155,15 +1157,15 @@ export function HrPayrollView({
                 Ainda não existem folhas processadas guardadas. Utilize o processador acima e clique em "Processar e Guardar Folha".
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#F2E7EB]">
                 {payrollRuns.map((run) => {
                   const isExpanded = expandedRunId === run.id;
                   return (
                     <div key={run.id} className="p-4 sm:p-5 space-y-3">
                       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2.5">
-                            <span className="font-display font-bold text-sm text-slate-900">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="font-display font-bold text-sm text-[#1F1216]">
                               Folha Salarial — {run.periodLabel}
                             </span>
                             <span
@@ -1174,16 +1176,16 @@ export function HrPayrollView({
                               ● {run.status === 'PAGA' ? 'Paga & Lançada' : 'Processada (Por Pagar)'}
                             </span>
                           </div>
-                          <div className="text-xs text-slate-500 font-mono">
+                          <div className="text-xs text-slate-500 font-mono break-words">
                             Emitida em {formatDateAO(run.issueDate)} · {run.entries.length} trabalhadores · INSS Total (11%):{' '}
                             {formatKz(run.totalInssEmployee + run.totalInssEmployer)} · IRT: {formatKz(run.totalIrt)}
                           </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                          <div className="text-right mr-2">
+                          <div className="text-left sm:text-right mr-2">
                             <div className="text-[11px] text-slate-500">Total Líquido</div>
-                            <div className="font-mono text-base font-bold text-slate-900 tabular-nums">
+                            <div className="font-mono text-base font-bold text-[#1F1216] tabular-nums">
                               {formatKz(run.totalNet)}
                             </div>
                           </div>
@@ -1191,9 +1193,9 @@ export function HrPayrollView({
                           <button
                             type="button"
                             onClick={() => exportPayrollSheetPdf(company, run)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium rounded-lg cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FDF2F5] border border-[#E8C5D0] hover:bg-[#F9E4EA] text-[#6B122B] text-xs font-medium rounded-lg cursor-pointer transition-colors"
                           >
-                            <Download className="w-3.5 h-3.5 text-emerald-700" />
+                            <Download className="w-3.5 h-3.5" />
                             <span>Folha PDF</span>
                           </button>
 
@@ -1202,14 +1204,14 @@ export function HrPayrollView({
                               <button
                                 type="button"
                                 onClick={() => handleLoadRunIntoEditor(run)}
-                                className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-lg cursor-pointer"
+                                className="px-3 py-1.5 bg-white border border-[#DFCFD4] hover:bg-[#FAF7F8] text-slate-700 text-xs font-medium rounded-lg cursor-pointer transition-colors"
                               >
                                 Editar
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleOpenPayModal(run)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-medium rounded-lg cursor-pointer transition-colors"
                               >
                                 <Banknote className="w-3.5 h-3.5" />
                                 <span>Pagar Salários</span>
@@ -1217,7 +1219,7 @@ export function HrPayrollView({
                               <button
                                 type="button"
                                 onClick={() => onDeletePayrollRun(run.id)}
-                                className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer"
+                                className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-md cursor-pointer transition-colors"
                                 title="Eliminar Folha"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -1228,7 +1230,7 @@ export function HrPayrollView({
                           <button
                             type="button"
                             onClick={() => setExpandedRunId(isExpanded ? null : run.id)}
-                            className="px-3 py-1.5 text-xs font-medium text-[#0A1E36] hover:bg-slate-100 rounded-lg cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-medium text-[#6B122B] hover:bg-[#FDF2F5] rounded-lg cursor-pointer transition-colors"
                           >
                             {isExpanded ? 'Ocultar Recibos' : 'Ver Recibos'}
                           </button>
@@ -1236,10 +1238,10 @@ export function HrPayrollView({
                       </div>
 
                       {isExpanded && (
-                        <div className="pt-2 overflow-x-auto">
-                          <table className="w-full text-left border-collapse text-xs bg-slate-50/70 rounded-lg overflow-hidden">
+                        <div className="pt-2 overflow-x-auto app-scroll">
+                          <table className="w-full text-left border-collapse text-xs bg-[#FAF7F8] rounded-lg overflow-hidden min-w-[680px]">
                             <thead>
-                              <tr className="border-b border-slate-200 text-slate-500">
+                              <tr className="border-b border-[#EADEE2] text-slate-600">
                                 <th className="py-2 px-3">Colaborador</th>
                                 <th className="py-2 px-3 text-right">Ilíquido</th>
                                 <th className="py-2 px-3 text-right">Faltas</th>
@@ -1249,10 +1251,10 @@ export function HrPayrollView({
                                 <th className="py-2 px-3 text-right">Recibo Individual</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200/70">
+                            <tbody className="divide-y divide-[#F2E7EB]">
                               {run.entries.map((entry) => (
-                                <tr key={entry.employeeId}>
-                                  <td className="py-2 px-3 font-medium text-slate-900">
+                                <tr key={entry.employeeId} className="hover:bg-white/70">
+                                  <td className="py-2 px-3 font-medium text-[#1F1216]">
                                     {entry.employeeCode} — {entry.employeeName}
                                   </td>
                                   <td className="py-2 px-3 text-right font-mono tabular-nums">
@@ -1276,9 +1278,9 @@ export function HrPayrollView({
                                     <button
                                       type="button"
                                       onClick={() => exportPayslipPdf(company, run, entry)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 rounded text-[11px] font-medium cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-[#E8C5D0] hover:bg-[#FDF2F5] text-[#6B122B] rounded text-[11px] font-medium cursor-pointer transition-colors"
                                     >
-                                      <Download className="w-3 h-3 text-emerald-700" />
+                                      <Download className="w-3 h-3" />
                                       <span>Recibo PDF</span>
                                     </button>
                                   </td>
@@ -1300,33 +1302,33 @@ export function HrPayrollView({
       {/* TAB 4: ANGOLA IRT & INSS REFERENCE TABLE */}
       {tab === 'taxes' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200">
-              <h3 className="font-display font-semibold text-base text-slate-900">
+          <div className="lg:col-span-2 bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-xs">
+            <div className="px-5 py-4 border-b border-[#EADEE2] bg-[#FAF7F8]">
+              <h3 className="font-display font-semibold text-base text-[#1F1216]">
                 Tabela Progressiva Oficial do IRT — Grupo A (Angola)
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Escalão isento até 100.000,00 Kz de matéria colectável (após dedução do INSS 3% e isenções de subsídios)
               </p>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
+            <div className="overflow-x-auto app-scroll">
+              <table className="w-full text-left border-collapse text-xs min-w-[540px]">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
+                  <tr className="bg-[#FAF7F8] border-b border-[#EADEE2] text-slate-600 font-medium">
                     <th className="py-2.5 px-4">Escalão de Rendimento Colectável</th>
                     <th className="py-2.5 px-4 text-right">Parcela Fixa</th>
                     <th className="py-2.5 px-4 text-right">Taxa</th>
                     <th className="py-2.5 px-4 text-right">Sobre o Excesso de</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#F2E7EB]">
                   {IRT_BRACKETS_AO.map((b) => (
-                    <tr key={b.label} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-4 font-medium text-slate-900">{b.label}</td>
+                    <tr key={b.label} className="hover:bg-[#FDF2F5]/50">
+                      <td className="py-2.5 px-4 font-medium text-[#1F1216]">{b.label}</td>
                       <td className="py-2.5 px-4 text-right font-mono tabular-nums">
                         {formatKz(b.fixedParcel)}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono font-semibold text-emerald-700 tabular-nums">
+                      <td className="py-2.5 px-4 text-right font-mono font-semibold text-[#6B122B] tabular-nums">
                         {b.rate}%
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-600">
@@ -1340,37 +1342,37 @@ export function HrPayrollView({
           </div>
 
           <div className="space-y-4">
-            <div className="bg-[#0A1E36] text-white rounded-xl p-5 space-y-3">
-              <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider">
+            <div className="bg-[#4A0B1D] text-white rounded-xl p-5 space-y-3 shadow-sm">
+              <div className="flex items-center gap-2 text-rose-200 text-xs font-semibold uppercase tracking-wider">
                 <UserCheck className="w-4 h-4" />
                 <span>Segurança Social (INSS)</span>
               </div>
-              <div className="space-y-2 text-xs text-slate-200">
-                <div className="flex justify-between py-1.5 border-b border-white/10">
+              <div className="space-y-2 text-xs text-rose-100/90">
+                <div className="flex justify-between py-1.5 border-b border-white/15">
                   <span>Contribuição do Trabalhador</span>
                   <span className="font-mono font-bold text-white">3%</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-white/10">
+                <div className="flex justify-between py-1.5 border-b border-white/15">
                   <span>Contribuição da Entidade Empregadora</span>
                   <span className="font-mono font-bold text-white">8%</span>
                 </div>
                 <div className="flex justify-between py-1.5">
-                  <span className="font-semibold text-emerald-300">Total Guia INSS Mensal</span>
-                  <span className="font-mono font-bold text-emerald-300">11%</span>
+                  <span className="font-semibold text-white">Total Guia INSS Mensal</span>
+                  <span className="font-mono font-bold text-rose-200">11%</span>
                 </div>
               </div>
-              <p className="text-[11px] text-slate-300 leading-relaxed">
+              <p className="text-[11px] text-rose-100/75 leading-relaxed">
                 O pagamento da guia de contribuições do INSS deve ser efectuado até ao dia 10 do mês seguinte ao pagamento dos salários.
               </p>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2.5 text-xs text-slate-600">
-              <div className="font-display font-semibold text-sm text-slate-900">
+            <div className="bg-white border border-[#EADEE2] rounded-xl p-5 space-y-2.5 text-xs text-slate-600 shadow-xs">
+              <div className="font-display font-semibold text-sm text-[#1F1216]">
                 Regras de Subsídios & Faltas (LGT Angola)
               </div>
               <p>
                 • <strong>Subsídio de Alimentação e Transporte:</strong> Isentos de IRT até{' '}
-                <span className="font-mono font-semibold text-slate-900">
+                <span className="font-mono font-semibold text-[#1F1216]">
                   {formatKz(IRT_ALLOWANCE_EXEMPTION_LIMIT)}
                 </span>{' '}
                 cada por mês; apenas o valor excedente integra a base tributável do IRT.
@@ -1388,22 +1390,22 @@ export function HrPayrollView({
 
       {/* EMPLOYEE MODAL */}
       {empModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-3xl w-full overflow-hidden my-auto">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-lg text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base sm:text-lg">
                 {editingEmpId ? 'Editar Colaborador' : 'Registar Novo Colaborador'}
               </h3>
               <button
                 type="button"
                 onClick={() => setEmpModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveEmployeeSubmit} className="p-6 space-y-5 max-h-[82vh] overflow-y-auto app-scroll">
+            <form onSubmit={handleSaveEmployeeSubmit} className="p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto app-scroll">
               {empError && (
                 <div className="flex items-center gap-2 px-3 py-2 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg">
                   <AlertCircle className="w-4 h-4 shrink-0" />
@@ -1418,7 +1420,7 @@ export function HrPayrollView({
                     type="text"
                     value={empCode}
                     onChange={(e) => setEmpCode(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     required
                   />
                 </div>
@@ -1429,7 +1431,7 @@ export function HrPayrollView({
                     value={empName}
                     onChange={(e) => setEmpName(e.target.value)}
                     placeholder="Ex.: António Manuel Cassule"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     required
                   />
                 </div>
@@ -1440,7 +1442,7 @@ export function HrPayrollView({
                     value={empBi}
                     onChange={(e) => setEmpBi(e.target.value)}
                     placeholder="004182930LA042"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div>
@@ -1450,7 +1452,7 @@ export function HrPayrollView({
                     value={empNif}
                     onChange={(e) => setEmpNif(e.target.value)}
                     placeholder="Igual ao BI ou NIF AGT"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div>
@@ -1460,7 +1462,7 @@ export function HrPayrollView({
                     value={empInss}
                     onChange={(e) => setEmpInss(e.target.value)}
                     placeholder="INSS-AO-..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
               </div>
@@ -1471,7 +1473,7 @@ export function HrPayrollView({
                   <select
                     value={empDept}
                     onChange={(e) => setEmpDept(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {HR_DEPARTMENTS.map((d) => (
                       <option key={d} value={d}>
@@ -1487,7 +1489,7 @@ export function HrPayrollView({
                     value={empJob}
                     onChange={(e) => setEmpJob(e.target.value)}
                     placeholder="Ex.: Contabilista / Vendedor"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     required
                   />
                 </div>
@@ -1496,7 +1498,7 @@ export function HrPayrollView({
                   <select
                     value={empContract}
                     onChange={(e) => setEmpContract(e.target.value as ContractType)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {Object.entries(CONTRACT_TYPE_LABELS).map(([k, label]) => (
                       <option key={k} value={k}>
@@ -1512,7 +1514,7 @@ export function HrPayrollView({
                     value={empBranchId}
                     onChange={(e) => setEmpBranchId(e.target.value)}
                     disabled={!isAdmin}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm disabled:bg-slate-100"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] disabled:bg-[#FAF7F8] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {branches.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -1527,7 +1529,7 @@ export function HrPayrollView({
                     type="date"
                     value={empAdmission}
                     onChange={(e) => setEmpAdmission(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div>
@@ -1537,7 +1539,7 @@ export function HrPayrollView({
                     value={empPhone}
                     onChange={(e) => setEmpPhone(e.target.value)}
                     placeholder="+244 923 ..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div>
@@ -1546,7 +1548,7 @@ export function HrPayrollView({
                     type="email"
                     value={empEmail}
                     onChange={(e) => setEmpEmail(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
                 <div>
@@ -1554,7 +1556,7 @@ export function HrPayrollView({
                   <select
                     value={empBank}
                     onChange={(e) => setEmpBank(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {ANGOLA_BANKS.map((b) => (
                       <option key={b} value={b}>
@@ -1570,17 +1572,17 @@ export function HrPayrollView({
                     value={empIban}
                     onChange={(e) => setEmpIban(e.target.value)}
                     placeholder="AO06 ..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   />
                 </div>
               </div>
 
               {/* Salary & Subsidies */}
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-4">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+              <div className="p-4 bg-[#FAF7F8] border border-[#EADEE2] rounded-xl space-y-4">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#6B122B]">
                   Remuneração e Subsídios Mensais (AOA / Kz)
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">Salário Base *</label>
                     <input
@@ -1589,7 +1591,7 @@ export function HrPayrollView({
                       step="1000"
                       value={empBaseSalary}
                       onChange={(e) => setEmpBaseSalary(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono"
+                      className="w-full px-3 py-2 bg-white border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                       required
                     />
                   </div>
@@ -1603,7 +1605,7 @@ export function HrPayrollView({
                       step="1000"
                       value={empFoodAllowance}
                       onChange={(e) => setEmpFoodAllowance(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono"
+                      className="w-full px-3 py-2 bg-white border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     />
                   </div>
                   <div>
@@ -1616,7 +1618,7 @@ export function HrPayrollView({
                       step="1000"
                       value={empTransportAllowance}
                       onChange={(e) => setEmpTransportAllowance(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono"
+                      className="w-full px-3 py-2 bg-white border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     />
                   </div>
                   <div>
@@ -1629,22 +1631,22 @@ export function HrPayrollView({
                       step="1000"
                       value={empOtherAllowances}
                       onChange={(e) => setEmpOtherAllowances(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono"
+                      className="w-full px-3 py-2 bg-white border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     />
                   </div>
                 </div>
 
                 {/* Live INSS + IRT simulation */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-slate-200 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#EADEE2] text-xs">
                   <div>
                     <span className="text-slate-500">Salário Bruto</span>
-                    <div className="font-mono font-semibold text-slate-900">
+                    <div className="font-mono font-semibold text-[#1F1216]">
                       {formatKz(empSalaryPreview.grossSalary)}
                     </div>
                   </div>
                   <div>
                     <span className="text-slate-500">INSS Trab. (3%) / Ent. (8%)</span>
-                    <div className="font-mono font-semibold text-slate-900">
+                    <div className="font-mono font-semibold text-[#1F1216]">
                       {formatKz(empSalaryPreview.inssEmployee3)} / {formatKz(empSalaryPreview.inssEmployer8)}
                     </div>
                   </div>
@@ -1668,22 +1670,22 @@ export function HrPayrollView({
                   type="checkbox"
                   checked={empActive}
                   onChange={(e) => setEmpActive(e.target.checked)}
-                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                  className="rounded border-[#DFCFD4] accent-[#6B122B] text-[#6B122B] focus:ring-[#6B122B]"
                 />
                 <span>Colaborador activo no processamento salarial</span>
               </label>
 
-              <div className="flex justify-end gap-3 pt-2 border-t border-slate-200">
+              <div className="flex flex-wrap justify-end gap-3 pt-2 border-t border-[#EADEE2]">
                 <button
                   type="button"
                   onClick={() => setEmpModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+                  className="px-5 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-medium rounded-lg cursor-pointer transition-colors"
                 >
                   Guardar Colaborador
                 </button>
@@ -1695,28 +1697,28 @@ export function HrPayrollView({
 
       {/* ATTENDANCE MODAL */}
       {attModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display font-semibold text-base text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
+              <h3 className="font-display font-semibold text-base">
                 Registar Falta / Assiduidade
               </h3>
               <button
                 type="button"
                 onClick={() => setAttModalOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveAttendanceSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSaveAttendanceSubmit} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Colaborador</label>
                 <select
                   value={attEmpId}
                   onChange={(e) => setAttEmpId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   required
                 >
                   {employees.map((emp) => (
@@ -1727,14 +1729,14 @@ export function HrPayrollView({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Data</label>
                   <input
                     type="date"
                     value={attDate}
                     onChange={(e) => setAttDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     required
                   />
                 </div>
@@ -1748,7 +1750,7 @@ export function HrPayrollView({
                     step="0.5"
                     value={attAmount}
                     onChange={(e) => setAttAmount(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     required
                   />
                 </div>
@@ -1759,7 +1761,7 @@ export function HrPayrollView({
                 <select
                   value={attType}
                   onChange={(e) => handleAttendanceTypeChange(e.target.value as AttendanceType)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                 >
                   {Object.entries(ATTENDANCE_TYPE_INFO).map(([k, info]) => (
                     <option key={k} value={k}>
@@ -1774,7 +1776,7 @@ export function HrPayrollView({
                   type="checkbox"
                   checked={attDeduct}
                   onChange={(e) => setAttDeduct(e.target.checked)}
-                  className="rounded border-slate-300 text-emerald-600"
+                  className="rounded border-[#DFCFD4] accent-[#6B122B] text-[#6B122B] focus:ring-[#6B122B]"
                 />
                 <span>Descontar proporcionalmente no vencimento do mês</span>
               </label>
@@ -1786,21 +1788,21 @@ export function HrPayrollView({
                   value={attReason}
                   onChange={(e) => setAttReason(e.target.value)}
                   placeholder="Ex.: Atestado médico / Ausência sem aviso prévio"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-2 border-t border-slate-200">
+              <div className="flex flex-wrap justify-end gap-3 pt-2 border-t border-[#EADEE2]">
                 <button
                   type="button"
                   onClick={() => setAttModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-medium rounded-lg cursor-pointer transition-colors"
                 >
                   Registar
                 </button>
@@ -1812,31 +1814,31 @@ export function HrPayrollView({
 
       {/* PAY PAYROLL MODAL */}
       {payModalRun && (
-        <div className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl my-auto">
+            <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
               <div>
-                <h3 className="font-display font-semibold text-base text-slate-900">
+                <h3 className="font-display font-semibold text-base">
                   Pagar Folha — {payModalRun.periodLabel}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-rose-100/80">
                   Lançamento automático na Tesouraria & Contas a Pagar
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPayModalRun(null)}
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-rose-100/80 hover:text-white hover:bg-white/10 rounded-md cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleConfirmPayRun} className="p-6 space-y-4">
-              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg space-y-1 text-xs">
+            <form onSubmit={handleConfirmPayRun} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto app-scroll">
+              <div className="p-3.5 bg-[#FDF2F5] border border-[#E8C5D0] rounded-lg space-y-1 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-emerald-800">Salários Líquidos a Pagar:</span>
-                  <span className="font-mono font-bold text-emerald-900">
+                  <span className="text-[#6B122B] font-medium">Salários Líquidos a Pagar:</span>
+                  <span className="font-mono font-bold text-[#4A0B1D]">
                     {formatKz(payModalRun.totalNet)}
                   </span>
                 </div>
@@ -1859,7 +1861,7 @@ export function HrPayrollView({
                 <select
                   value={payAccountId}
                   onChange={(e) => setPayAccountId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   required
                 >
                   {financialAccounts.map((acc) => (
@@ -1870,13 +1872,13 @@ export function HrPayrollView({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Meio de Pagamento</label>
                   <select
                     value={payMethod}
                     onChange={(e) => setPayMethod(e.target.value as PaymentMethod)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     {PAYMENT_METHODS.map((pm) => (
                       <option key={pm.value} value={pm.value}>
@@ -1891,7 +1893,7 @@ export function HrPayrollView({
                     type="date"
                     value={payDate}
                     onChange={(e) => setPayDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm font-mono text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                     required
                   />
                 </div>
@@ -1902,24 +1904,24 @@ export function HrPayrollView({
                   type="checkbox"
                   checked={launchTaxes}
                   onChange={(e) => setLaunchTaxes(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 text-emerald-600"
+                  className="mt-0.5 rounded border-[#DFCFD4] accent-[#6B122B] text-[#6B122B] focus:ring-[#6B122B]"
                 />
                 <span>
                   Lançar também as guias de <strong>INSS (11%)</strong> e <strong>IRT (AGT)</strong> como Contas a Pagar (Pendentes) no módulo Financeiro.
                 </span>
               </label>
 
-              <div className="flex justify-end gap-3 pt-2 border-t border-slate-200">
+              <div className="flex flex-wrap justify-end gap-3 pt-2 border-t border-[#EADEE2]">
                 <button
                   type="button"
                   onClick={() => setPayModalRun(null)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-medium rounded-lg cursor-pointer transition-colors"
                 >
                   Confirmar Pagamento
                 </button>
