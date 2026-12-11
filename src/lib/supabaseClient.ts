@@ -2,12 +2,17 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 /**
  * Normalizes a Supabase URL so project root URLs (`https://<ref>.supabase.co`),
- * REST URLs (`https://<ref>.supabase.co/rest/v1/`), protocol-relative URLs
- * (`//<ref>.supabase.co/...`), and bare hostnames work reliably with @supabase/supabase-js.
+ * REST URLs (`https://<ref>.supabase.co/rest/v1/` or `/rest/v1/.`), protocol-relative
+ * URLs (`//<ref>.supabase.co/...`), and bare hostnames work reliably with @supabase/supabase-js.
  */
 export function normalizeSupabaseUrl(rawUrl?: string): string {
   if (!rawUrl) return '';
-  let cleaned = rawUrl.trim().replace(/^['"]+|['"]+$/g, '').trim();
+  let cleaned = rawUrl
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim()
+    .replace(/[.,;]+$/g, '')
+    .trim();
   if (!cleaned) return '';
 
   if (cleaned.startsWith('//')) {
@@ -16,15 +21,27 @@ export function normalizeSupabaseUrl(rawUrl?: string): string {
     cleaned = `https://${cleaned}`;
   }
 
-  cleaned = cleaned.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+  cleaned = cleaned
+    .replace(/\/(rest|auth|realtime|storage)\/v\d+.*$/i, '')
+    .replace(/[./\s]+$/, '');
 
   try {
     const parsed = new URL(cleaned);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       return '';
     }
-    if (!parsed.hostname) return '';
-    return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/+$/, '')}`;
+    const cleanHost = parsed.host.replace(/\.+$/, '');
+    if (!cleanHost) return '';
+
+    // Hosted Supabase projects always use the bare origin without path segments
+    if (/\.supabase\.(co|in|net)$/i.test(parsed.hostname.replace(/\.+$/, ''))) {
+      return `${parsed.protocol}//${cleanHost}`;
+    }
+
+    const cleanPath = parsed.pathname
+      .replace(/\/(rest|auth|realtime|storage)\/v\d+.*$/i, '')
+      .replace(/\/+$/, '');
+    return `${parsed.protocol}//${cleanHost}${cleanPath}`;
   } catch {
     return '';
   }
