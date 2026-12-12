@@ -31,6 +31,7 @@ const ROUTE_TITLES: Record<ActiveRoute, string> = {
   super_admin_companies: 'Empresas e Administradores',
   dashboard: 'Painel Principal',
   invoices: 'Faturação',
+  purchases: 'Compras e Reposição de Stock',
   receipts: 'Recibos e Recebimentos',
   finance: 'Gestão Financeira',
   clients: 'Directório de Clientes',

@@ -254,6 +254,35 @@ export function InvoiceEditorModal({
 
   const computedLines = useMemo(() => lines.map(computeLine), [lines]);
 
+  const requestedQtyByProduct = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const l of computedLines) {
+      if (!l.productId) continue;
+      map.set(l.productId, Number(((map.get(l.productId) || 0) + l.quantity).toFixed(2)));
+    }
+    return map;
+  }, [computedLines]);
+
+  const stockIssues = useMemo(() => {
+    const deductsStock = docType === 'FT' || docType === 'FR';
+    if (!deductsStock) return [];
+    const issues: { productId: string; name: string; available: number; requested: number; unit: string }[] = [];
+    for (const [productId, requested] of requestedQtyByProduct.entries()) {
+      const prod = products.find((p) => p.id === productId);
+      if (!prod || !prod.trackStock) continue;
+      if (requested > prod.stockQuantity + 0.0001) {
+        issues.push({
+          productId,
+          name: prod.name,
+          available: prod.stockQuantity,
+          requested,
+          unit: prod.unit,
+        });
+      }
+    }
+    return issues;
+  }, [docType, requestedQtyByProduct, products]);
+
   const totals = useMemo(() => {
     const subtotalGross = computedLines.reduce((s, l) => s + l.grossTotal, 0);
     const totalDiscount = computedLines.reduce((s, l) => s + l.discountAmount, 0);
@@ -469,6 +498,13 @@ export function InvoiceEditorModal({
     }
     if (docType === 'GR' && (!transportOrigin.trim() || !transportDestination.trim())) {
       setError('Indique o local de carga e o local de descarga para a Guia de Remessa.');
+      return;
+    }
+    if (!asDraft && (docType === 'FT' || docType === 'FR') && stockIssues.length > 0) {
+      const firstIssue = stockIssues[0];
+      setError(
+        `Stock insuficiente para "${firstIssue.name}": disponível ${firstIssue.available} ${firstIssue.unit}, solicitado ${firstIssue.requested} ${firstIssue.unit}. Registe uma entrada em Compras ou guarde como Rascunho/Pró-Forma.`
+      );
       return;
     }
 
@@ -1203,6 +1239,27 @@ export function InvoiceEditorModal({
                 <tbody className="divide-y divide-slate-100 text-sm">
                   {lines.map((line, index) => {
                     const calc = computedLines[index];
+                    const linkedProduct = line.productId
+                      ? products.find((p) => p.id === line.productId)
+                      : undefined;
+                    const totalRequested = line.productId
+                      ? requestedQtyByProduct.get(line.productId) || calc.quantity
+                      : calc.quantity;
+                    const deductsStock = docType === 'FT' || docType === 'FR';
+                    const restockMode = docType === 'NC';
+                    const projectedStock =
+                      linkedProduct && linkedProduct.trackStock
+                        ? Number(
+                            (
+                              linkedProduct.stockQuantity +
+                              (restockMode ? totalRequested : deductsStock ? -totalRequested : 0)
+                            ).toFixed(2)
+                          )
+                        : null;
+                    const lineInsufficient =
+                      deductsStock &&
+                      linkedProduct?.trackStock &&
+                      totalRequested > linkedProduct.stockQuantity + 0.0001;
                     return (
                       <tr key={line.id} className="align-top">
                         <td className="p-2.5 space-y-1.5">
@@ -1230,6 +1287,23 @@ export function InvoiceEditorModal({
                             placeholder="Descrição do bem ou serviço..."
                             className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs text-[#1F1216] focus:outline-none focus:ring-1 focus:ring-[#6B122B]"
                           />
+                          {linkedProduct?.trackStock && (
+                            <div
+                              className={`text-[11px] font-mono tabular-nums ${
+                                lineInsufficient
+                                  ? 'text-red-700 font-semibold'
+                                  : projectedStock !== null && projectedStock <= linkedProduct.minStock
+                                  ? 'text-amber-700'
+                                  : 'text-emerald-700'
+                              }`}
+                            >
+                              {lineInsufficient
+                                ? `Stock insuficiente: disponível ${linkedProduct.stockQuantity} ${linkedProduct.unit} (pedido: ${totalRequested})`
+                                : deductsStock || restockMode
+                                ? `Stock: ${linkedProduct.stockQuantity} → Após doc.: ${projectedStock} ${linkedProduct.unit}`
+                                : `Stock actual: ${linkedProduct.stockQuantity} ${linkedProduct.unit}`}
+                            </div>
+                          )}
                         </td>
 
                         <td className="p-2.5">

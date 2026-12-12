@@ -141,6 +141,7 @@ interface KeyboardShortcutsModalProps {
   permissions?: {
     isSuperAdmin?: boolean;
     canOperateSales?: boolean;
+    canOperatePurchases?: boolean;
     canAccessDashboard: boolean;
     canAccessFinance: boolean;
     canManageProducts: boolean;
@@ -157,6 +158,7 @@ const SHORTCUTS_LIST = [
   { keys: 'Alt + 4', description: 'Ir para Gestão Financeira', perm: 'finance' as const },
   { keys: 'Alt + 5', description: 'Ir para Produtos e Serviços', perm: 'products' as const },
   { keys: 'Alt + 6', description: 'Ir para Controlo de Stock', perm: 'sales' as const },
+  { keys: 'Alt + 7', description: 'Ir para Compras e Reposição', perm: 'purchases' as const },
   { keys: 'Alt + K', description: 'Mostrar ou ocultar esta janela de atalhos', perm: 'always' as const },
   { keys: 'Esc', description: 'Fechar janela ou modal activo', perm: 'always' as const },
 ];
@@ -171,11 +173,15 @@ export function KeyboardShortcutsModal({
   const canOperateSales = permissions
     ? permissions.canOperateSales ?? !permissions.isSuperAdmin
     : true;
+  const canOperatePurchases = permissions
+    ? permissions.canOperatePurchases ?? (canOperateSales && !permissions.isSuperAdmin)
+    : true;
 
   const visibleShortcuts = SHORTCUTS_LIST.filter((item) => {
     if (item.perm === 'always') return true;
     if (!permissions) return true;
     if (item.perm === 'sales') return canOperateSales;
+    if (item.perm === 'purchases') return canOperatePurchases;
     if (item.perm === 'dashboard') return permissions.canAccessDashboard;
     if (item.perm === 'finance') return permissions.canAccessFinance;
     if (item.perm === 'products') return permissions.canManageProducts;

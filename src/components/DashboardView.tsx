@@ -842,15 +842,15 @@ export function DashboardView({
 
         <button
           type="button"
-          onClick={() => onCreateInvoice('GR')}
+          onClick={() => onNavigate('purchases')}
           className="bg-white hover:bg-[#FDF2F5] border border-[#EADEE2] rounded-xl p-3.5 text-left transition-colors cursor-pointer flex items-center gap-3"
         >
           <span className="w-9 h-9 rounded-lg bg-[#FAF7F8] border border-[#EADEE2] flex items-center justify-center shrink-0">
-            <Truck className="w-4 h-4 text-[#6B122B]" />
+            <ShoppingBag className="w-4 h-4 text-[#6B122B]" />
           </span>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#1F1216] truncate">Guia Remessa</div>
-            <div className="text-[11px] text-slate-500 truncate">Circulação bens</div>
+            <div className="text-xs font-semibold text-[#1F1216] truncate">Nova Compra</div>
+            <div className="text-[11px] text-slate-500 truncate">Repor stock</div>
           </div>
         </button>
 

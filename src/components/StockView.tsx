@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Plus,
   Search,
+  ShoppingBag,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -25,6 +26,8 @@ interface StockViewProps {
   movements: StockMovement[];
   activeBranchId?: string;
   canAdjustStock: boolean;
+  canRegisterEntry?: boolean;
+  onNavigatePurchases?: () => void;
   onRecordMovement: (params: {
     productId: string;
     type: StockMovementType;
@@ -45,8 +48,11 @@ export function StockView({
   movements,
   activeBranchId,
   canAdjustStock,
+  canRegisterEntry = false,
+  onNavigatePurchases,
   onRecordMovement,
 }: StockViewProps) {
+  const canRecordEntry = canAdjustStock || canRegisterEntry;
   const [tab, setTab] = useState<'inventory' | 'low' | 'movements'>('inventory');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -87,13 +93,14 @@ export function StockView({
   });
 
   const openModal = (presetProductId?: string, presetType: StockMovementType = 'ENTRADA') => {
-    if (!canAdjustStock) return;
+    if (!canRecordEntry) return;
+    const effectiveType: StockMovementType = canAdjustStock ? presetType : 'ENTRADA';
     const target =
       trackedProducts.find((p) => p.id === presetProductId) ?? trackedProducts[0];
     setForm({
       productId: target?.id || '',
-      type: presetType,
-      quantity: presetType === 'AJUSTE' ? String(target?.stockQuantity ?? 0) : '10',
+      type: effectiveType,
+      quantity: effectiveType === 'AJUSTE' ? String(target?.stockQuantity ?? 0) : '10',
       branchId: activeBranchId || branches[0]?.id || '',
       supplierId: target?.supplierId || '',
       unitCost: target?.costPrice ? String(target.costPrice) : '',
@@ -128,15 +135,16 @@ export function StockView({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canAdjustStock || !form.productId) return;
+    if (!canRecordEntry || !form.productId) return;
+    const effectiveType: StockMovementType = canAdjustStock ? form.type : 'ENTRADA';
     const qty = Math.max(0, Number(form.quantity.replace(',', '.')) || 0);
     const cost = form.unitCost ? Math.max(0, Number(form.unitCost.replace(',', '.')) || 0) : undefined;
     onRecordMovement({
       productId: form.productId,
-      type: form.type,
+      type: effectiveType,
       quantity: qty,
       branchId: form.branchId || undefined,
-      supplierId: form.type === 'ENTRADA' ? form.supplierId || undefined : undefined,
+      supplierId: effectiveType === 'ENTRADA' ? form.supplierId || undefined : undefined,
       unitCost: cost,
       reference: form.reference.trim(),
       notes: form.notes.trim(),
@@ -243,16 +251,30 @@ export function StockView({
           </div>
         </div>
 
-        {canAdjustStock && (
-          <button
-            type="button"
-            disabled={trackedProducts.length === 0}
-            onClick={() => openModal(undefined, 'ENTRADA')}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] disabled:opacity-50 text-white text-sm font-semibold rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Movimentar Stock</span>
-          </button>
+        {(onNavigatePurchases || canRecordEntry) && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onNavigatePurchases && (
+              <button
+                type="button"
+                onClick={onNavigatePurchases}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-[#FDF2F5] hover:bg-[#F9E4EA] border border-[#E8C5D0] text-[#6B122B] text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>Registar Compra</span>
+              </button>
+            )}
+            {canRecordEntry && (
+              <button
+                type="button"
+                disabled={trackedProducts.length === 0}
+                onClick={() => openModal(undefined, 'ENTRADA')}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] disabled:opacity-50 text-white text-sm font-semibold rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{canAdjustStock ? 'Movimentar Stock' : 'Entrada de Stock'}</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -311,7 +333,7 @@ export function StockView({
                             </>
                           )}
                         </span>
-                        {canAdjustStock && (
+                        {canRecordEntry && (
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
@@ -320,13 +342,15 @@ export function StockView({
                             >
                               + Entrada
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => openModal(p.id, 'AJUSTE')}
-                              className="px-3 py-1.5 text-xs font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
-                            >
-                              Ajustar
-                            </button>
+                            {canAdjustStock && (
+                              <button
+                                type="button"
+                                onClick={() => openModal(p.id, 'AJUSTE')}
+                                className="px-3 py-1.5 text-xs font-medium text-[#4A0B1D] bg-white border border-[#EADEE2] hover:bg-[#FAF7F8] rounded-lg cursor-pointer transition-colors"
+                              >
+                                Ajustar
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
@@ -349,7 +373,7 @@ export function StockView({
                       <th className="py-3 px-4 text-right whitespace-nowrap">Stock Actual</th>
                       <th className="py-3 px-4 text-right whitespace-nowrap">Stock Mín.</th>
                       <th className="py-3 px-4 whitespace-nowrap">Estado</th>
-                      {canAdjustStock && (
+                      {canRecordEntry && (
                         <th className="py-3 px-4 text-right whitespace-nowrap">Acções</th>
                       )}
                     </tr>
@@ -403,7 +427,7 @@ export function StockView({
                               </span>
                             )}
                           </td>
-                          {canAdjustStock && (
+                          {canRecordEntry && (
                             <td className="py-3 px-4 text-right whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5">
                                 <button
@@ -413,14 +437,16 @@ export function StockView({
                                 >
                                   Entrada
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openModal(p.id, 'AJUSTE')}
-                                  className="p-1.5 text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
-                                  title="Ajustar inventário"
-                                >
-                                  <SlidersHorizontal className="w-4 h-4" />
-                                </button>
+                                {canAdjustStock && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openModal(p.id, 'AJUSTE')}
+                                    className="p-1.5 text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md cursor-pointer transition-colors"
+                                    title="Ajustar inventário"
+                                  >
+                                    <SlidersHorizontal className="w-4 h-4" />
+                                  </button>
+                                )}
                               </div>
                             </td>
                           )}
@@ -507,12 +533,12 @@ export function StockView({
       )}
 
       {/* Stock Movement Modal */}
-      {modalOpen && canAdjustStock && (
+      {modalOpen && canRecordEntry && (
         <div className="fixed inset-0 z-50 bg-[#1F1216]/55 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto">
             <div className="px-5 sm:px-6 py-4 bg-[#4A0B1D] text-white flex items-center justify-between gap-3">
               <h3 className="font-display font-semibold text-base sm:text-lg text-white">
-                Registar Movimento de Stock
+                {canAdjustStock ? 'Registar Movimento de Stock' : 'Registar Entrada de Stock'}
               </h3>
               <button
                 type="button"
@@ -587,8 +613,12 @@ export function StockView({
                     className="w-full px-3 py-2 border border-[#DFCFD4] rounded-lg text-sm bg-white text-[#1F1216] focus:outline-none focus:ring-2 focus:ring-[#6B122B]"
                   >
                     <option value="ENTRADA">Entrada / Compra a Fornecedor</option>
-                    <option value="SAIDA">Saída / Quebra / Consumo Interno</option>
-                    <option value="AJUSTE">Ajuste Directo de Inventário</option>
+                    {canAdjustStock && (
+                      <>
+                        <option value="SAIDA">Saída / Quebra / Consumo Interno</option>
+                        <option value="AJUSTE">Ajuste Directo de Inventário</option>
+                      </>
+                    )}
                   </select>
                 </div>
 

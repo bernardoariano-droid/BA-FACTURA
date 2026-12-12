@@ -78,6 +78,7 @@ export interface CompanyProfile {
     ND: number;
     RC: number;
     GR?: number;
+    CP?: number;
   };
 }
 
@@ -169,7 +170,56 @@ export interface StockMovement {
   unitCost?: number;
   reference: string;
   notes: string;
+  operatorName?: string;
+  purchaseId?: string;
+  purchaseFullNumber?: string;
+  purchaseStatus?: PurchaseStatus;
+  supplierDocNumber?: string;
+  paymentMethod?: PaymentMethod;
+  paymentStatus?: 'PAGO' | 'PENDENTE';
+  purchaseCancelReason?: string;
   date: string;
+  createdAt: string;
+}
+
+export type PurchaseStatus = 'RECEBIDA' | 'ANULADA';
+
+export interface PurchaseLine {
+  id: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  unit: UnitOfMeasure;
+  quantity: number;
+  unitCost: number;
+  totalCost: number;
+  previousStock: number;
+  newStock: number;
+}
+
+export interface Purchase {
+  id: string;
+  companyId: string;
+  branchId?: string;
+  branchName?: string;
+  operatorId?: string;
+  operatorName?: string;
+  supplierId?: string;
+  supplierName: string;
+  supplierNif?: string;
+  supplierDocNumber?: string;
+  series: string;
+  number: number;
+  fullNumber: string;
+  issueDate: string;
+  paymentMethod: PaymentMethod;
+  paymentStatus: 'PAGO' | 'PENDENTE';
+  financialTransactionId?: string;
+  items: PurchaseLine[];
+  totalAmount: number;
+  status: PurchaseStatus;
+  cancelReason?: string;
+  notes: string;
   createdAt: string;
 }
 
@@ -306,6 +356,7 @@ export interface FinancialTransaction {
   entityName?: string;
   supplierId?: string;
   invoiceId?: string;
+  purchaseId?: string;
   amount: number;
   date: string;
   dueDate?: string;
@@ -425,6 +476,7 @@ export interface BillingStoreState {
   clients: Client[];
   products: Product[];
   stockMovements: StockMovement[];
+  purchases: Purchase[];
   invoices: Invoice[];
   receipts: Receipt[];
   financialAccounts: FinancialAccount[];
@@ -438,6 +490,7 @@ export type ActiveRoute =
   | 'super_admin_companies'
   | 'dashboard'
   | 'invoices'
+  | 'purchases'
   | 'receipts'
   | 'finance'
   | 'clients'

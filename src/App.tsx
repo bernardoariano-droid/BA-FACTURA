@@ -15,6 +15,7 @@ import { InvoiceEditorModal } from './components/InvoiceEditorModal';
 import { InvoicePreviewModal } from './components/InvoicePreviewModal';
 import { InvoicesView } from './components/InvoicesView';
 import { ProductsView } from './components/ProductsView';
+import { PurchasesView } from './components/PurchasesView';
 import { ReceiptModal } from './components/ReceiptModal';
 import { ReceiptPreviewModal } from './components/ReceiptPreviewModal';
 import { ReceiptsView } from './components/ReceiptsView';
@@ -113,6 +114,8 @@ export default function App() {
         return store.permissions.canManageCompanies;
       case 'dashboard':
         return store.permissions.canAccessDashboard;
+      case 'purchases':
+        return store.permissions.canOperatePurchases;
       case 'finance':
         return store.permissions.canAccessFinance;
       case 'products':
@@ -215,6 +218,7 @@ export default function App() {
           '4': 'finance',
           '5': 'products',
           '6': 'stock',
+          '7': 'purchases',
         };
         const targetRoute = shortcutRoutes[e.key];
         if (targetRoute && isRouteAllowed(targetRoute)) {
@@ -444,6 +448,21 @@ export default function App() {
             />
           )}
 
+          {effectiveRoute === 'purchases' && store.permissions.canOperatePurchases && (
+            <PurchasesView
+              currentUser={store.currentUser}
+              company={store.activeCompany}
+              branches={store.branches}
+              activeBranch={store.activeBranch}
+              suppliers={store.suppliers}
+              products={store.products}
+              purchases={store.purchases}
+              onCreatePurchase={store.createPurchase}
+              onCancelPurchase={store.cancelPurchase}
+              onNavigateStock={() => setActiveRoute('stock')}
+            />
+          )}
+
           {effectiveRoute === 'receipts' && store.permissions.canOperateSales && (
             <ReceiptsView
               company={store.activeCompany}
@@ -503,6 +522,8 @@ export default function App() {
               movements={store.stockMovements}
               activeBranchId={store.activeBranch?.id}
               canAdjustStock={store.permissions.canAdjustStock}
+              canRegisterEntry={store.permissions.canOperatePurchases}
+              onNavigatePurchases={() => setActiveRoute('purchases')}
               onRecordMovement={store.recordStockMovement}
             />
           )}
@@ -689,6 +710,7 @@ export default function App() {
         activeRoute={effectiveRoute}
         isSuperAdmin={store.permissions.isSuperAdmin}
         canAccessDashboard={store.permissions.canAccessDashboard}
+        canOperatePurchases={store.permissions.canOperatePurchases}
         onNavigate={handleNavigate}
         onOpenMore={() => setMobileMenuOpen(true)}
       />

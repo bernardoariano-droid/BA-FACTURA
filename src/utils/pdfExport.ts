@@ -8,6 +8,7 @@ import type {
   PayrollEntry,
   PayrollRun,
   Product,
+  Purchase,
   Receipt,
   StockMovement,
   Supplier,
@@ -1303,4 +1304,173 @@ export function exportReceiptPdf(
   const safeDocNum = sanitizeFilenamePart(receipt.fullNumber || 'RC', 28);
   const safeClient = sanitizeFilenamePart(safeClientName, 32);
   doc.save(`Recibo_${safeDocNum}_${safeClient}_${formatFilenameTimestamp(generatedAt)}.pdf`);
+}
+
+export function exportPurchasePdf(
+  company: CompanyProfile,
+  purchase: Purchase
+) {
+  const generatedAt = new Date();
+  const emissionDateTime = formatDocumentDateTimeAO(purchase.issueDate, purchase.createdAt);
+  const generatedDateTime = formatNowDateTimeAO(generatedAt);
+  const safeSupplierName = purchase.supplierName || 'Fornecedor Diversos';
+  const safeItems = Array.isArray(purchase.items) ? purchase.items : [];
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  let y = drawPdfHeader(
+    doc,
+    company,
+    `NOTA DE COMPRA & ENTRADA · ${purchase.fullNumber}`,
+    `Reposição de Stock · Moeda: AOA (Kwanzas)`
+  );
+
+  if (purchase.status === 'ANULADA') {
+    doc.setFillColor(254, 242, 242);
+    doc.setDrawColor(239, 68, 68);
+    doc.roundedRect(14, y, pageWidth - 28, 8, 1.5, 1.5, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(185, 28, 28);
+    doc.text(
+      `COMPRA ANULADA — ${purchase.cancelReason || 'Stock estornado'}`,
+      pageWidth / 2,
+      y + 5.2,
+      { align: 'center' }
+    );
+    y += 12;
+  }
+
+  doc.setFillColor(...LIGHT_BG);
+  doc.setDrawColor(...BORDER_ROSE);
+  doc.roundedRect(14, y, pageWidth - 28, 30, 2, 2, 'FD');
+  doc.line(108, y + 3, 108, y + 27);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(...WINE_PRIMARY);
+  doc.text('FORNECEDOR / ORIGEM', 18, y + 6);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(31, 18, 22);
+  doc.text(safeSupplierName, 18, y + 12, { maxWidth: 86 });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...SLATE_TEXT);
+  doc.text(`NIF: ${purchase.supplierNif || '—'}`, 18, y + 17.5);
+  doc.text(`Doc. Fornecedor: ${purchase.supplierDocNumber || '—'}`, 18, y + 22.5, {
+    maxWidth: 86,
+  });
+  doc.text(`Armazém / Filial: ${purchase.branchName || 'Sede Principal'}`, 18, y + 27, {
+    maxWidth: 86,
+  });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(...WINE_PRIMARY);
+  doc.text('DATA E HORA DE REGISTO', 112, y + 6);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(31, 18, 22);
+  doc.text(emissionDateTime, 112, y + 11.2);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(100, 116, 139);
+  doc.text('PAGAMENTO', 112, y + 17.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.2);
+  doc.setTextColor(31, 18, 22);
+  doc.text(
+    `${getPaymentMethodLabel(purchase.paymentMethod)} (${purchase.paymentStatus === 'PAGO' ? 'Pago' : 'Pendente'})`,
+    112,
+    y + 22.5,
+    { maxWidth: 44 }
+  );
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(100, 116, 139);
+  doc.text('OPERADOR', 158, y + 17.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.2);
+  doc.setTextColor(31, 18, 22);
+  doc.text(purchase.operatorName || 'Operador', 158, y + 22.5, { maxWidth: 35 });
+
+  y += 35;
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: 14, right: 14, bottom: 20 },
+    theme: 'grid',
+    styles: { fontSize: 8, cellPadding: 2.4, textColor: SLATE_TEXT, lineColor: BORDER_ROSE },
+    headStyles: { fillColor: WINE_DARK, textColor: [255, 255, 255], fontStyle: 'bold' },
+    columnStyles: {
+      0: { cellWidth: 20 },
+      2: { halign: 'right', cellWidth: 16 },
+      3: { cellWidth: 12 },
+      4: { halign: 'right', cellWidth: 26 },
+      5: { halign: 'right', cellWidth: 24 },
+      6: { halign: 'right', fontStyle: 'bold', cellWidth: 28 },
+    },
+    head: [['Cód.', 'Artigo Recebido', 'Qtd.', 'Un.', 'Custo Unit.', 'Stock Ant. → Novo', 'Total (Kz)']],
+    body: safeItems.map((item) => [
+      item.productCode || 'ART',
+      item.productName,
+      formatNumber(item.quantity, 2),
+      item.unit || 'UN',
+      formatNumber(item.unitCost),
+      `${formatNumber(item.previousStock, 0)} → ${formatNumber(item.newStock, 0)}`,
+      formatNumber(item.totalCost),
+    ]),
+  });
+
+  const afterItemsY =
+    (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 36;
+
+  doc.setFillColor(253, 242, 245);
+  doc.setDrawColor(...WINE_PRIMARY);
+  doc.roundedRect(14, afterItemsY + 6, pageWidth - 28, 16, 1.5, 1.5, 'FD');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(...WINE_DARK);
+  doc.text('TOTAL DA COMPRA:', 18, afterItemsY + 15.5);
+  doc.setFontSize(12);
+  doc.setTextColor(...WINE_PRIMARY);
+  doc.text(formatKz(purchase.totalAmount), pageWidth - 18, afterItemsY + 15.8, { align: 'right' });
+
+  const notesY = afterItemsY + 28;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...SLATE_TEXT);
+  doc.text(
+    `Por extenso: ${amountInWordsKz(purchase.totalAmount)}.`,
+    14,
+    notesY,
+    { maxWidth: pageWidth - 28 }
+  );
+  if (purchase.notes) {
+    doc.text(`Observações: ${purchase.notes}`, 14, notesY + 5.5, { maxWidth: pageWidth - 28 });
+  }
+
+  doc.setFontSize(7.6);
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    `Registo PDF — Operador: ${purchase.operatorName || 'Sistema'} · Emissão: ${emissionDateTime} · PDF gerado em: ${generatedDateTime}`,
+    14,
+    notesY + (purchase.notes ? 12 : 6),
+    { maxWidth: pageWidth - 28 }
+  );
+
+  drawPdfFooters(doc, company, {
+    clientName: safeSupplierName,
+    generatedAt,
+  });
+
+  const safeNum = sanitizeFilenamePart(purchase.fullNumber || 'CP', 28);
+  const safeSup = sanitizeFilenamePart(safeSupplierName, 32);
+  doc.save(`Compra_${safeNum}_${safeSup}_${formatFilenameTimestamp(generatedAt)}.pdf`);
 }

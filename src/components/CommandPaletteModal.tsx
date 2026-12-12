@@ -14,6 +14,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Truck,
   UserCog,
   Users,
@@ -83,6 +84,8 @@ export function CommandPaletteModal({
   }, [open]);
 
   const canOperateSales = permissions.canOperateSales ?? !permissions.isSuperAdmin;
+  const canOperatePurchases =
+    permissions.canOperatePurchases ?? (canOperateSales && !permissions.isSuperAdmin);
 
   const items = useMemo<PaletteItem[]>(() => {
     const q = query.trim().toLowerCase();
@@ -136,6 +139,22 @@ export function CommandPaletteModal({
           onCreateInvoice('GR');
         },
       },
+      ...(canOperatePurchases
+        ? [
+            {
+              id: 'act-purchase',
+              group: 'Acções Rápidas',
+              title: 'Registar Nova Compra / Entrada',
+              subtitle: 'Compra a fornecedor sincronizada com o stock',
+              shortcut: 'Alt+7',
+              icon: ShoppingBag,
+              action: () => {
+                onClose();
+                onNavigate('purchases');
+              },
+            },
+          ]
+        : []),
     ]
       : [];
 
@@ -170,6 +189,14 @@ export function CommandPaletteModal({
         shortcut: 'Alt+2',
         icon: FileText,
         allowed: canOperateSales,
+      },
+      {
+        route: 'purchases',
+        title: 'Compras e Reposição de Stock',
+        subtitle: 'Registar compras a fornecedores e actualizar stock automaticamente',
+        shortcut: 'Alt+7',
+        icon: ShoppingBag,
+        allowed: canOperatePurchases,
       },
       {
         route: 'receipts',
@@ -429,6 +456,7 @@ export function CommandPaletteModal({
     query,
     permissions,
     canOperateSales,
+    canOperatePurchases,
     companies,
     companyAdmins,
     invoices,

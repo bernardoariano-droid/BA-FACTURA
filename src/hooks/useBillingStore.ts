@@ -41,6 +41,9 @@ import type {
   PayrollEntry,
   PayrollRun,
   Product,
+  Purchase,
+  PurchaseLine,
+  PurchaseStatus,
   Receipt,
   StockMovement,
   StockMovementType,
@@ -123,6 +126,7 @@ function normalizeCompanyProfile(raw: Partial<CompanyProfile> | null | undefined
       ND: Math.max(1, toSafeNumber(c.nextNumbers?.ND, 1)),
       RC: Math.max(1, toSafeNumber(c.nextNumbers?.RC, 1)),
       GR: Math.max(1, toSafeNumber(c.nextNumbers?.GR, 1)),
+      CP: Math.max(1, toSafeNumber(c.nextNumbers?.CP, 1)),
     },
   };
 }
@@ -293,9 +297,166 @@ function normalizeStockMovement(raw: Partial<StockMovement> | null | undefined):
     unitCost: m.unitCost !== undefined ? toSafeNumber(m.unitCost, 0) : undefined,
     reference: toSafeString(m.reference, ''),
     notes: toSafeString(m.notes, ''),
+    operatorName: m.operatorName ? toSafeString(m.operatorName) : undefined,
+    purchaseId: m.purchaseId ? toSafeString(m.purchaseId) : undefined,
+    purchaseFullNumber: m.purchaseFullNumber ? toSafeString(m.purchaseFullNumber) : undefined,
+    purchaseStatus: m.purchaseStatus === 'ANULADA' ? 'ANULADA' : m.purchaseStatus === 'RECEBIDA' ? 'RECEBIDA' : undefined,
+    supplierDocNumber: m.supplierDocNumber ? toSafeString(m.supplierDocNumber) : undefined,
+    paymentMethod: m.paymentMethod || undefined,
+    paymentStatus: m.paymentStatus === 'PENDENTE' ? 'PENDENTE' : m.paymentStatus === 'PAGO' ? 'PAGO' : undefined,
+    purchaseCancelReason: m.purchaseCancelReason ? toSafeString(m.purchaseCancelReason) : undefined,
     date: toSafeString(m.date, today) || today,
     createdAt: toSafeString(m.createdAt, new Date().toISOString()),
   };
+}
+
+function normalizePurchaseLine(
+  raw: Partial<PurchaseLine> | null | undefined,
+  idx: number
+): PurchaseLine {
+  const l = raw ?? {};
+  const quantity = Math.max(0, toSafeNumber(l.quantity, 0));
+  const unitCost = Math.max(0, toSafeNumber(l.unitCost, 0));
+  const totalCost =
+    l.totalCost !== undefined
+      ? toSafeNumber(l.totalCost, quantity * unitCost)
+      : Number((quantity * unitCost).toFixed(2));
+  return {
+    id: toSafeString(l.id, `purl-${idx}-${Math.random().toString(36).slice(2, 6)}`),
+    productId: toSafeString(l.productId, ''),
+    productCode: toSafeString(l.productCode, 'ART'),
+    productName: toSafeString(l.productName, 'Artigo'),
+    unit: l.unit || 'UN',
+    quantity,
+    unitCost,
+    totalCost,
+    previousStock: toSafeNumber(l.previousStock, 0),
+    newStock: toSafeNumber(l.newStock, 0),
+  };
+}
+
+function normalizePurchase(raw: Partial<Purchase> | null | undefined): Purchase {
+  const p = raw ?? {};
+  const today = getTodayISO();
+  const items = Array.isArray(p.items)
+    ? p.items.map((item, idx) => normalizePurchaseLine(item, idx))
+    : [];
+  const computedTotal = items.reduce((s, item) => s + item.totalCost, 0);
+  const num = Math.max(1, toSafeNumber(p.number, 1));
+  const series = toSafeString(p.series, String(new Date().getFullYear()));
+  return {
+    id: toSafeString(p.id, `pur-${Math.random().toString(36).slice(2, 8)}`),
+    companyId: toSafeString(p.companyId, DEFAULT_COMPANY_PROFILE.id),
+    branchId: p.branchId ? toSafeString(p.branchId) : undefined,
+    branchName: p.branchName ? toSafeString(p.branchName) : undefined,
+    operatorId: p.operatorId ? toSafeString(p.operatorId) : undefined,
+    operatorName: p.operatorName ? toSafeString(p.operatorName) : undefined,
+    supplierId: p.supplierId ? toSafeString(p.supplierId) : undefined,
+    supplierName: toSafeString(p.supplierName, 'Fornecedor Diversos') || 'Fornecedor Diversos',
+    supplierNif: p.supplierNif ? toSafeString(p.supplierNif) : undefined,
+    supplierDocNumber: p.supplierDocNumber ? toSafeString(p.supplierDocNumber) : undefined,
+    series,
+    number: num,
+    fullNumber: toSafeString(p.fullNumber, `CP ${series}/${num}`),
+    issueDate: toSafeString(p.issueDate, today) || today,
+    paymentMethod: p.paymentMethod || 'TRANSFERENCIA',
+    paymentStatus: p.paymentStatus === 'PENDENTE' ? 'PENDENTE' : 'PAGO',
+    financialTransactionId: p.financialTransactionId
+      ? toSafeString(p.financialTransactionId)
+      : undefined,
+    items,
+    totalAmount:
+      p.totalAmount !== undefined ? toSafeNumber(p.totalAmount, computedTotal) : computedTotal,
+    status: p.status === 'ANULADA' ? 'ANULADA' : 'RECEBIDA',
+    cancelReason: p.cancelReason ? toSafeString(p.cancelReason) : undefined,
+    notes: toSafeString(p.notes, ''),
+    createdAt: toSafeString(p.createdAt, new Date().toISOString()),
+  };
+}
+
+function reconstructPurchasesFromMovements(
+  existingPurchases: Purchase[],
+  movements: StockMovement[],
+  transactions: FinancialTransaction[],
+  suppliers: Supplier[],
+  products: Product[]
+): Purchase[] {
+  const byId = new Map<string, Purchase>();
+  for (const p of existingPurchases) {
+    byId.set(p.id, p);
+  }
+
+  const grouped = new Map<string, StockMovement[]>();
+  for (const m of movements) {
+    if (!m.purchaseId || m.type !== 'ENTRADA') continue;
+    const list = grouped.get(m.purchaseId) ?? [];
+    list.push(m);
+    grouped.set(m.purchaseId, list);
+  }
+
+  for (const [purchaseId, movs] of grouped.entries()) {
+    if (byId.has(purchaseId)) continue;
+    const first = movs[0];
+    const sup = first.supplierId
+      ? suppliers.find((s) => s.id === first.supplierId)
+      : undefined;
+    const linkedTx = transactions.find((t) => t.purchaseId === purchaseId);
+    const fullNumber = first.purchaseFullNumber || first.reference || `CP ${first.date.slice(0, 4)}/1`;
+    const numMatch = fullNumber.match(/\/(\d+)$/);
+    const parsedNumber = numMatch ? Math.max(1, Number(numMatch[1])) : 1;
+    const seriesPart = fullNumber.replace(/^CP\s+/i, '').replace(/\/\d+$/, '') || first.date.slice(0, 4);
+
+    const items: PurchaseLine[] = movs.map((m, idx) => {
+      const prod = products.find((p) => p.id === m.productId);
+      const qty = Math.abs(toSafeNumber(m.quantityDelta, 0));
+      const unitCost = Math.max(0, toSafeNumber(m.unitCost, 0));
+      return {
+        id: `purl-rec-${m.id}-${idx}`,
+        productId: m.productId,
+        productCode: m.productCode || prod?.code || 'ART',
+        productName: m.productName || prod?.name || 'Artigo',
+        unit: prod?.unit || 'UN',
+        quantity: qty,
+        unitCost,
+        totalCost: Number((qty * unitCost).toFixed(2)),
+        previousStock: toSafeNumber(m.previousStock, 0),
+        newStock: toSafeNumber(m.newStock, 0),
+      };
+    });
+
+    const isCancelled = movs.some((m) => m.purchaseStatus === 'ANULADA') ||
+      movements.some((m) => m.purchaseId === purchaseId && m.type === 'SAIDA');
+
+    const totalAmount = Number(items.reduce((s, l) => s + l.totalCost, 0).toFixed(2));
+    byId.set(purchaseId, {
+      id: purchaseId,
+      companyId: first.companyId,
+      branchId: first.branchId,
+      branchName: first.branchName,
+      operatorName: first.operatorName,
+      supplierId: first.supplierId,
+      supplierName: first.supplierName || sup?.name || 'Fornecedor Diversos',
+      supplierNif: sup?.nif,
+      supplierDocNumber: first.supplierDocNumber || (first.reference !== fullNumber ? first.reference : undefined),
+      series: seriesPart,
+      number: parsedNumber,
+      fullNumber,
+      issueDate: first.date,
+      paymentMethod: first.paymentMethod || linkedTx?.paymentMethod || 'TRANSFERENCIA',
+      paymentStatus: first.paymentStatus || linkedTx?.status || 'PAGO',
+      financialTransactionId: linkedTx?.id,
+      items,
+      totalAmount,
+      status: isCancelled ? ('ANULADA' as PurchaseStatus) : ('RECEBIDA' as PurchaseStatus),
+      cancelReason: first.purchaseCancelReason,
+      notes: first.notes || '',
+      createdAt: first.createdAt,
+    });
+  }
+
+  return Array.from(byId.values()).sort((a, b) =>
+    String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+  );
 }
 
 function normalizeRemoteItem(stateKey: RemoteDeltaEvent['stateKey'], payload: unknown): unknown {
@@ -385,6 +546,21 @@ function loadInitialState(storageKey = LEGACY_STORAGE_KEY): BillingStoreState {
       ? parsed.financialTransactions
       : seed.financialTransactions;
 
+    const stockMovements = Array.isArray(parsed.stockMovements)
+      ? parsed.stockMovements.map((m) => normalizeStockMovement(m))
+      : [];
+    const suppliers = Array.isArray(parsed.suppliers) ? parsed.suppliers : [];
+    const rawPurchases = Array.isArray(parsed.purchases)
+      ? parsed.purchases.map((p) => normalizePurchase(p))
+      : [];
+    const purchases = reconstructPurchasesFromMovements(
+      rawPurchases,
+      stockMovements,
+      financialTransactions,
+      suppliers,
+      products
+    );
+
     return {
       activeCompanyId,
       activeBranchId:
@@ -392,14 +568,13 @@ function loadInitialState(storageKey = LEGACY_STORAGE_KEY): BillingStoreState {
       companies,
       users,
       branches,
-      suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
+      suppliers,
       clients: Array.isArray(parsed.clients)
         ? parsed.clients.map((c) => normalizeClient(c))
         : [],
       products,
-      stockMovements: Array.isArray(parsed.stockMovements)
-        ? parsed.stockMovements.map((m) => normalizeStockMovement(m))
-        : [],
+      stockMovements,
+      purchases,
       invoices: Array.isArray(parsed.invoices)
         ? parsed.invoices.map((inv) => normalizeInvoice(inv))
         : [],
@@ -439,6 +614,25 @@ export interface CreateInvoicePayload {
   };
   notes: string;
   asDraft?: boolean;
+}
+
+export interface CreatePurchaseItemInput {
+  productId: string;
+  quantity: number;
+  unitCost: number;
+}
+
+export interface CreatePurchasePayload {
+  issueDate: string;
+  branchId?: string;
+  supplierId?: string;
+  supplierName?: string;
+  supplierNif?: string;
+  supplierDocNumber?: string;
+  paymentMethod: PaymentMethod;
+  paymentStatus: 'PAGO' | 'PENDENTE';
+  notes: string;
+  items: CreatePurchaseItemInput[];
 }
 
 export interface SaveUserPayload {
@@ -555,7 +749,7 @@ function buildAssignedCompanyWorkspaceFromAuthUser(
     invoiceSeries,
     defaultPaymentDays,
     defaultNotes,
-    nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1, GR: 1 },
+    nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1, GR: 1, CP: 1 },
   };
 
   const hqBranch: Branch = {
@@ -646,6 +840,7 @@ function buildAssignedCompanyWorkspaceFromAuthUser(
     clients: [defaultClient],
     products: [],
     stockMovements: [],
+    purchases: [],
     invoices: [],
     receipts: [],
     financialAccounts: defaultAccounts,
@@ -717,6 +912,27 @@ function hydratePartialState(partial: Partial<BillingStoreState>): BillingStoreS
   const activeCompanyId = partial.activeCompanyId || companies[0].id;
   const branches = Array.isArray(partial.branches) ? partial.branches : [];
 
+  const suppliers = Array.isArray(partial.suppliers) ? partial.suppliers : [];
+  const products = Array.isArray(partial.products)
+    ? partial.products.map((p) => normalizeProduct(p))
+    : [];
+  const stockMovements = Array.isArray(partial.stockMovements)
+    ? partial.stockMovements.map((m) => normalizeStockMovement(m))
+    : [];
+  const financialTransactions = Array.isArray(partial.financialTransactions)
+    ? partial.financialTransactions
+    : [];
+  const rawPurchases = Array.isArray(partial.purchases)
+    ? partial.purchases.map((p) => normalizePurchase(p))
+    : [];
+  const purchases = reconstructPurchasesFromMovements(
+    rawPurchases,
+    stockMovements,
+    financialTransactions,
+    suppliers,
+    products
+  );
+
   return {
     activeCompanyId,
     activeBranchId:
@@ -724,16 +940,13 @@ function hydratePartialState(partial: Partial<BillingStoreState>): BillingStoreS
     companies,
     users: Array.isArray(partial.users) ? partial.users : [],
     branches,
-    suppliers: Array.isArray(partial.suppliers) ? partial.suppliers : [],
+    suppliers,
     clients: Array.isArray(partial.clients)
       ? partial.clients.map((c) => normalizeClient(c))
       : [],
-    products: Array.isArray(partial.products)
-      ? partial.products.map((p) => normalizeProduct(p))
-      : [],
-    stockMovements: Array.isArray(partial.stockMovements)
-      ? partial.stockMovements.map((m) => normalizeStockMovement(m))
-      : [],
+    products,
+    stockMovements,
+    purchases,
     invoices: Array.isArray(partial.invoices)
       ? partial.invoices.map((inv) => normalizeInvoice(inv))
       : [],
@@ -743,9 +956,7 @@ function hydratePartialState(partial: Partial<BillingStoreState>): BillingStoreS
     financialAccounts: Array.isArray(partial.financialAccounts)
       ? partial.financialAccounts
       : [],
-    financialTransactions: Array.isArray(partial.financialTransactions)
-      ? partial.financialTransactions
-      : [],
+    financialTransactions,
     employees: Array.isArray(partial.employees) ? partial.employees : [],
     attendanceRecords: Array.isArray(partial.attendanceRecords)
       ? partial.attendanceRecords
@@ -830,6 +1041,15 @@ export function useBillingStore() {
         ...prev,
         [delta.stateKey]: nextList,
       };
+      if (delta.stateKey === 'stockMovements') {
+        nextState.purchases = reconstructPurchasesFromMovements(
+          Array.isArray(prev.purchases) ? prev.purchases : [],
+          nextList as StockMovement[],
+          Array.isArray(prev.financialTransactions) ? prev.financialTransactions : [],
+          Array.isArray(prev.suppliers) ? prev.suppliers : [],
+          Array.isArray(prev.products) ? prev.products : []
+        );
+      }
       // Advance baseline so local delta effect doesn't re-upload remote change
       lastSyncedStateRef.current = nextState;
       return nextState;
@@ -1162,6 +1382,7 @@ export function useBillingStore() {
       canManageCompanies: isSuper,
       canManageCompanyAdmins: isSuper,
       canOperateSales: !isSuper,
+      canOperatePurchases: !isSuper && role !== 'FUNCIONARIO',
       canSwitchCompanies: isCompanyAdmin,
       canSwitchBranches: isCompanyAdmin,
       canAccessDashboard: isCompanyAdmin || role === 'GERENTE_FILIAL',
@@ -1243,9 +1464,9 @@ export function useBillingStore() {
   );
 
   const companySuppliers = useMemo(() => {
-    if (!permissions.canAccessSuppliers) return [];
+    if (!permissions.canAccessSuppliers && !permissions.canOperatePurchases) return [];
     return state.suppliers.filter((s) => s.companyId === activeCompany.id);
-  }, [state.suppliers, activeCompany.id, permissions.canAccessSuppliers]);
+  }, [state.suppliers, activeCompany.id, permissions.canAccessSuppliers, permissions.canOperatePurchases]);
 
   const companyClients = useMemo(() => {
     if (!permissions.canOperateSales) return [];
@@ -1276,6 +1497,20 @@ export function useBillingStore() {
       String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
     );
   }, [state.stockMovements, activeCompany.id, currentUser, permissions.canOperateSales]);
+
+  const companyPurchases = useMemo(() => {
+    if (!permissions.canOperatePurchases) return [];
+    const all = (Array.isArray(state.purchases) ? state.purchases : []).filter(
+      (p) => p.companyId === activeCompany.id
+    );
+    const scoped =
+      currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
+        ? all.filter((p) => !p.branchId || p.branchId === currentUser.branchId)
+        : all;
+    return scoped.sort((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    );
+  }, [state.purchases, activeCompany.id, currentUser, permissions.canOperatePurchases]);
 
   const companyInvoices = useMemo(() => {
     if (!permissions.canOperateSales) return [];
@@ -2026,6 +2261,7 @@ export function useBillingStore() {
         clients: prev.clients.filter((c) => c.companyId !== companyId),
         products: prev.products.filter((p) => p.companyId !== companyId),
         stockMovements: prev.stockMovements.filter((m) => m.companyId !== companyId),
+        purchases: (prev.purchases || []).filter((p) => p.companyId !== companyId),
         invoices: prev.invoices.filter((i) => i.companyId !== companyId),
         receipts: prev.receipts.filter((r) => r.companyId !== companyId),
         financialAccounts: (prev.financialAccounts || []).filter(
@@ -2261,7 +2497,7 @@ export function useBillingStore() {
     }));
   };
 
-  // Stock Movement Registration
+  // Stock Movement Registration (ADMIN/Manager/Staff all movements; VENDEDOR allowed ENTRADA replenishment)
   const recordStockMovement = (params: {
     productId: string;
     type: StockMovementType;
@@ -2273,7 +2509,10 @@ export function useBillingStore() {
     notes: string;
     date: string;
   }) => {
-    if (!permissions.canAdjustStock) return;
+    const canPerform =
+      permissions.canAdjustStock ||
+      (permissions.canOperatePurchases && params.type === 'ENTRADA');
+    if (!canPerform) return;
     setState((prev) => {
       const prevProducts = Array.isArray(prev.products) ? prev.products : [];
       const prevMovements = Array.isArray(prev.stockMovements) ? prev.stockMovements : [];
@@ -2295,7 +2534,11 @@ export function useBillingStore() {
           ? Math.max(0, params.quantity)
           : Math.max(0, Number((previousStock + delta).toFixed(2)));
 
-      const branch = prevBranches.find((b) => b.id === params.branchId);
+      const enforcedBranchId =
+        currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
+          ? currentUser.branchId
+          : params.branchId;
+      const branch = prevBranches.find((b) => b.id === enforcedBranchId) ?? activeBranch;
       const supplier = prevSuppliers.find((s) => s.id === params.supplierId);
 
       const movement: StockMovement = {
@@ -2315,6 +2558,7 @@ export function useBillingStore() {
         unitCost: params.unitCost ?? prod.costPrice,
         reference: params.reference || 'MOV-MANUAL',
         notes: params.notes,
+        operatorName: currentUser?.name,
         date: params.date,
         createdAt: new Date().toISOString(),
       };
@@ -2335,6 +2579,325 @@ export function useBillingStore() {
             : p
         ),
         stockMovements: [movement, ...prevMovements],
+      };
+    });
+  };
+
+  // Purchases (Compras a Fornecedores sincronizadas com Stock e Tesouraria)
+  const createPurchase = (payload: CreatePurchasePayload): Purchase | null => {
+    if (!permissions.canOperatePurchases) return null;
+    const validInputs = (Array.isArray(payload.items) ? payload.items : []).filter(
+      (item) => item.productId && toSafeNumber(item.quantity, 0) > 0
+    );
+    if (validInputs.length === 0) return null;
+
+    const targetCompanyId = activeCompany.id;
+    const safeBranches = Array.isArray(state.branches) ? state.branches : [];
+    const safeSuppliers = Array.isArray(state.suppliers) ? state.suppliers : [];
+    const safeProducts = Array.isArray(state.products) ? state.products : [];
+    const safeNextNumbers = activeCompany.nextNumbers ?? DEFAULT_COMPANY_PROFILE.nextNumbers;
+
+    const effectiveBranchId =
+      currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
+        ? currentUser.branchId
+        : payload.branchId;
+    const branch = safeBranches.find((b) => b.id === effectiveBranchId) ?? activeBranch;
+    const supplier = payload.supplierId
+      ? safeSuppliers.find((s) => s.id === payload.supplierId)
+      : undefined;
+
+    const purchaseNumber = Math.max(1, toSafeNumber(safeNextNumbers.CP, 1));
+    const series =
+      branch?.seriesSuffix ||
+      activeCompany.invoiceSeries ||
+      String(new Date().getFullYear());
+    const fullNumber = `CP ${series}/${purchaseNumber}`;
+    const issueDate = payload.issueDate || getTodayISO();
+    const nowIso = new Date().toISOString();
+    const purchaseId = `pur-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+    const supplierName =
+      supplier?.name || payload.supplierName?.trim() || 'Compra Directa / Fornecedor Avulso';
+    const supplierNif = supplier?.nif || payload.supplierNif?.trim() || undefined;
+    const supplierDocNumber = payload.supplierDocNumber?.trim() || undefined;
+
+    // Aggregate quantities per product for accurate stock snapshot preview on returned object
+    const purchaseLines: PurchaseLine[] = [];
+    const runningStock = new Map<string, number>();
+    for (const p of safeProducts) {
+      runningStock.set(p.id, toSafeNumber(p.stockQuantity, 0));
+    }
+
+    for (let idx = 0; idx < validInputs.length; idx++) {
+      const input = validInputs[idx];
+      const prod = safeProducts.find((p) => p.id === input.productId && p.companyId === targetCompanyId);
+      if (!prod) continue;
+      const qty = Number(Math.max(0, toSafeNumber(input.quantity, 0)).toFixed(2));
+      const unitCost = Number(Math.max(0, toSafeNumber(input.unitCost, 0)).toFixed(2));
+      const prevStock = runningStock.get(prod.id) ?? 0;
+      const nextStock = Number((prevStock + qty).toFixed(2));
+      runningStock.set(prod.id, nextStock);
+
+      purchaseLines.push({
+        id: `purl-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+        productId: prod.id,
+        productCode: prod.code || 'ART',
+        productName: prod.name || 'Artigo',
+        unit: prod.unit || 'UN',
+        quantity: qty,
+        unitCost,
+        totalCost: Number((qty * unitCost).toFixed(2)),
+        previousStock: prevStock,
+        newStock: nextStock,
+      });
+    }
+
+    if (purchaseLines.length === 0) return null;
+
+    const totalAmount = Number(
+      purchaseLines.reduce((sum, l) => sum + l.totalCost, 0).toFixed(2)
+    );
+
+    const companyAccs = (
+      Array.isArray(state.financialAccounts) ? state.financialAccounts : []
+    ).filter((a) => a.companyId === targetCompanyId && a.active);
+    const preferredType: FinancialAccountType =
+      payload.paymentMethod === 'NUMERARIO'
+        ? 'CAIXA'
+        : payload.paymentMethod === 'TPA' || payload.paymentMethod === 'MULTICAIXA'
+        ? 'TPA_MULTICAIXA'
+        : 'BANCO';
+    const matchedAccount =
+      companyAccs.find(
+        (a) => a.type === preferredType && (!branch || !a.branchId || a.branchId === branch.id)
+      ) ??
+      companyAccs.find((a) => !branch || !a.branchId || a.branchId === branch.id) ??
+      companyAccs[0];
+
+    const finTxId =
+      matchedAccount && totalAmount > 0
+        ? `fin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+        : undefined;
+
+    const newPurchase: Purchase = {
+      id: purchaseId,
+      companyId: targetCompanyId,
+      branchId: branch?.id,
+      branchName: branch?.name,
+      operatorId: currentUser?.id,
+      operatorName: currentUser?.name,
+      supplierId: supplier?.id,
+      supplierName,
+      supplierNif,
+      supplierDocNumber,
+      series,
+      number: purchaseNumber,
+      fullNumber,
+      issueDate,
+      paymentMethod: payload.paymentMethod || 'TRANSFERENCIA',
+      paymentStatus: payload.paymentStatus === 'PENDENTE' ? 'PENDENTE' : 'PAGO',
+      financialTransactionId: finTxId,
+      items: purchaseLines,
+      totalAmount,
+      status: 'RECEBIDA',
+      notes: payload.notes?.trim() || '',
+      createdAt: nowIso,
+    };
+
+    setState((prev) => {
+      const prevProducts = Array.isArray(prev.products) ? prev.products : [];
+      const prevMovements = Array.isArray(prev.stockMovements) ? prev.stockMovements : [];
+      const prevPurchases = Array.isArray(prev.purchases) ? prev.purchases : [];
+      const prevCompanies = Array.isArray(prev.companies) ? prev.companies : [];
+      const prevFinTx = Array.isArray(prev.financialTransactions)
+        ? prev.financialTransactions
+        : [];
+
+      const createdMovements: StockMovement[] = [];
+      let nextProducts = [...prevProducts];
+
+      for (const item of purchaseLines) {
+        let updatedProd: Product | undefined;
+        let prevQty = 0;
+        let nextQty = 0;
+        nextProducts = nextProducts.map((p) => {
+          if (p.id !== item.productId) return p;
+          prevQty = toSafeNumber(p.stockQuantity, 0);
+          nextQty = Number((prevQty + item.quantity).toFixed(2));
+          updatedProd = {
+            ...p,
+            trackStock: true,
+            stockQuantity: nextQty,
+            costPrice: item.unitCost > 0 ? item.unitCost : p.costPrice,
+          };
+          return updatedProd;
+        });
+
+        if (updatedProd) {
+          createdMovements.unshift({
+            id: `mov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            companyId: targetCompanyId,
+            productId: updatedProd.id,
+            productCode: updatedProd.code || 'ART',
+            productName: updatedProd.name || 'Artigo',
+            branchId: branch?.id,
+            branchName: branch?.name,
+            supplierId: supplier?.id,
+            supplierName,
+            type: 'ENTRADA',
+            quantityDelta: item.quantity,
+            previousStock: prevQty,
+            newStock: nextQty,
+            unitCost: item.unitCost,
+            reference: supplierDocNumber || fullNumber,
+            notes:
+              payload.notes?.trim() ||
+              `Compra ${fullNumber}${currentUser?.name ? ` · Operador: ${currentUser.name}` : ''}`,
+            operatorName: currentUser?.name,
+            purchaseId,
+            purchaseFullNumber: fullNumber,
+            purchaseStatus: 'RECEBIDA',
+            supplierDocNumber,
+            paymentMethod: newPurchase.paymentMethod,
+            paymentStatus: newPurchase.paymentStatus,
+            date: issueDate,
+            createdAt: nowIso,
+          });
+        }
+      }
+
+      let nextFinTransactions = prevFinTx;
+      if (finTxId && matchedAccount && totalAmount > 0) {
+        const finEntry: FinancialTransaction = {
+          id: finTxId,
+          companyId: targetCompanyId,
+          branchId: branch?.id,
+          branchName: branch?.name,
+          accountId: matchedAccount.id,
+          accountName: matchedAccount.name,
+          type: 'DESPESA',
+          category: 'FORNECEDORES',
+          description: `Compra ${fullNumber}${supplierDocNumber ? ` (Doc. ${supplierDocNumber})` : ''}`,
+          entityName: supplierName,
+          supplierId: supplier?.id,
+          purchaseId,
+          amount: totalAmount,
+          date: issueDate,
+          dueDate: newPurchase.paymentStatus === 'PENDENTE' ? issueDate : undefined,
+          status: newPurchase.paymentStatus,
+          paymentMethod: newPurchase.paymentMethod,
+          reference: supplierDocNumber || fullNumber,
+          notes: newPurchase.notes || undefined,
+          createdAt: nowIso,
+        };
+        nextFinTransactions = [finEntry, ...prevFinTx];
+      }
+
+      return {
+        ...prev,
+        products: nextProducts,
+        stockMovements: [...createdMovements, ...prevMovements],
+        purchases: [newPurchase, ...prevPurchases],
+        financialTransactions: nextFinTransactions,
+        companies: prevCompanies.map((c) =>
+          c.id === targetCompanyId
+            ? {
+                ...c,
+                nextNumbers: {
+                  ...(c.nextNumbers ?? DEFAULT_COMPANY_PROFILE.nextNumbers),
+                  CP: purchaseNumber + 1,
+                },
+              }
+            : c
+        ),
+      };
+    });
+
+    return newPurchase;
+  };
+
+  const cancelPurchase = (purchaseId: string, reason: string) => {
+    if (!permissions.canOperatePurchases) return;
+    setState((prev) => {
+      const prevPurchases = Array.isArray(prev.purchases) ? prev.purchases : [];
+      const target = prevPurchases.find(
+        (p) => p.id === purchaseId && p.status !== 'ANULADA'
+      );
+      if (!target) return prev;
+
+      const cleanReason = reason.trim() || 'Anulada pelo operador';
+      const nowIso = new Date().toISOString();
+      const today = getTodayISO();
+      let nextProducts = Array.isArray(prev.products) ? [...prev.products] : [];
+      const reversalMovements: StockMovement[] = [];
+
+      for (const item of target.items) {
+        let matchedProd: Product | undefined;
+        let prevQty = 0;
+        let nextQty = 0;
+        nextProducts = nextProducts.map((p) => {
+          if (p.id !== item.productId) return p;
+          prevQty = toSafeNumber(p.stockQuantity, 0);
+          nextQty = Math.max(0, Number((prevQty - item.quantity).toFixed(2)));
+          matchedProd = { ...p, stockQuantity: nextQty };
+          return matchedProd;
+        });
+
+        if (matchedProd) {
+          reversalMovements.unshift({
+            id: `mov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            companyId: target.companyId,
+            productId: matchedProd.id,
+            productCode: matchedProd.code || 'ART',
+            productName: matchedProd.name || 'Artigo',
+            branchId: target.branchId,
+            branchName: target.branchName,
+            supplierId: target.supplierId,
+            supplierName: target.supplierName,
+            type: 'SAIDA',
+            quantityDelta: nextQty - prevQty,
+            previousStock: prevQty,
+            newStock: nextQty,
+            unitCost: item.unitCost,
+            reference: `ANUL-${target.fullNumber}`,
+            notes: `Estorno de stock por anulação da compra ${target.fullNumber}: ${cleanReason}`,
+            operatorName: currentUser?.name,
+            purchaseId: target.id,
+            purchaseFullNumber: target.fullNumber,
+            purchaseStatus: 'ANULADA',
+            purchaseCancelReason: cleanReason,
+            date: today,
+            createdAt: nowIso,
+          });
+        }
+      }
+
+      const updatedMovements = (
+        Array.isArray(prev.stockMovements) ? prev.stockMovements : []
+      ).map((m) =>
+        m.purchaseId === target.id
+          ? { ...m, purchaseStatus: 'ANULADA' as PurchaseStatus, purchaseCancelReason: cleanReason }
+          : m
+      );
+
+      const updatedFinTx = (
+        Array.isArray(prev.financialTransactions) ? prev.financialTransactions : []
+      ).filter(
+        (t) =>
+          t.purchaseId !== target.id &&
+          (!target.financialTransactionId || t.id !== target.financialTransactionId)
+      );
+
+      return {
+        ...prev,
+        products: nextProducts,
+        stockMovements: [...reversalMovements, ...updatedMovements],
+        purchases: prevPurchases.map((p) =>
+          p.id === target.id
+            ? { ...p, status: 'ANULADA' as PurchaseStatus, cancelReason: cleanReason }
+            : p
+        ),
+        financialTransactions: updatedFinTx,
       };
     });
   };
@@ -2620,34 +3183,197 @@ export function useBillingStore() {
 
   const finalizeDraftInvoice = (invoiceId: string) => {
     if (!permissions.canOperateSales) return;
-    setState((prev) => ({
-      ...prev,
-      invoices: (Array.isArray(prev.invoices) ? prev.invoices : []).map((inv) => {
-        if (inv.id !== invoiceId || inv.status !== 'RASCUNHO') return inv;
-        const isFR = inv.docType === 'FR';
-        return {
-          ...inv,
-          status: isFR ? 'PAGA' : 'EMITIDA',
-          paidAmount: isFR ? toSafeNumber(inv.totalPayable, 0) : toSafeNumber(inv.paidAmount, 0),
-        };
-      }),
-    }));
+    setState((prev) => {
+      const prevInvoices = Array.isArray(prev.invoices) ? prev.invoices : [];
+      const target = prevInvoices.find(
+        (inv) => inv.id === invoiceId && inv.status === 'RASCUNHO'
+      );
+      if (!target) return prev;
+
+      const isFR = target.docType === 'FR';
+      const affectsStock =
+        target.docType === 'FT' || target.docType === 'FR' || target.docType === 'NC';
+      const prevProducts = Array.isArray(prev.products) ? prev.products : [];
+      const prevMovements = Array.isArray(prev.stockMovements) ? prev.stockMovements : [];
+      const safeLines = Array.isArray(target.lines) ? target.lines : [];
+      const newMovements: StockMovement[] = [];
+      let updatedProducts = prevProducts;
+
+      if (affectsStock) {
+        const direction = target.docType === 'NC' ? 1 : -1;
+        updatedProducts = prevProducts.map((prod) => {
+          if (!prod.trackStock) return prod;
+          const matchingQty = safeLines
+            .filter((l) => l.productId === prod.id)
+            .reduce((sum, l) => sum + toSafeNumber(l.quantity, 0), 0);
+          if (matchingQty <= 0) return prod;
+
+          const prevStock = toSafeNumber(prod.stockQuantity, 0);
+          const nextStock = Math.max(0, Number((prevStock + direction * matchingQty).toFixed(2)));
+          newMovements.push({
+            id: `mov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            companyId: target.companyId,
+            productId: prod.id,
+            productCode: prod.code || 'ART',
+            productName: prod.name || 'Artigo',
+            branchId: target.branchId,
+            branchName: target.branchName,
+            type: target.docType === 'NC' ? 'DEVOLUCAO' : 'VENDA',
+            quantityDelta: nextStock - prevStock,
+            previousStock: prevStock,
+            newStock: nextStock,
+            reference: target.fullNumber,
+            notes:
+              target.docType === 'NC'
+                ? `Reposição de stock por emissão de ${target.fullNumber}.`
+                : `Saída automática por emissão de ${target.fullNumber}.`,
+            operatorName: currentUser?.name,
+            date: target.issueDate || getTodayISO(),
+            createdAt: new Date().toISOString(),
+          });
+          return { ...prod, stockQuantity: nextStock };
+        });
+      }
+
+      let nextFinTransactions = Array.isArray(prev.financialTransactions)
+        ? prev.financialTransactions
+        : [];
+      const totalPayable = toSafeNumber(target.totalPayable, 0);
+      if (isFR && totalPayable > 0) {
+        const companyAccs = (
+          Array.isArray(prev.financialAccounts) ? prev.financialAccounts : []
+        ).filter((a) => a.companyId === target.companyId && a.active);
+        const preferredType: FinancialAccountType =
+          target.paymentMethod === 'NUMERARIO'
+            ? 'CAIXA'
+            : target.paymentMethod === 'TPA' || target.paymentMethod === 'MULTICAIXA'
+            ? 'TPA_MULTICAIXA'
+            : 'BANCO';
+        const matchedAccount =
+          companyAccs.find(
+            (a) =>
+              a.type === preferredType &&
+              (!target.branchId || !a.branchId || a.branchId === target.branchId)
+          ) ??
+          companyAccs.find(
+            (a) => !target.branchId || !a.branchId || a.branchId === target.branchId
+          ) ??
+          companyAccs[0];
+
+        if (matchedAccount) {
+          const finEntry: FinancialTransaction = {
+            id: `fin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            companyId: target.companyId,
+            branchId: target.branchId,
+            branchName: target.branchName,
+            accountId: matchedAccount.id,
+            accountName: matchedAccount.name,
+            type: 'RECEITA',
+            category: 'VENDAS_RECEBIMENTOS',
+            description: `Venda Imediata ${target.fullNumber}`,
+            entityName: target.clientSnapshot?.name || 'Consumidor Final',
+            invoiceId: target.id,
+            amount: totalPayable,
+            date: target.issueDate || getTodayISO(),
+            status: 'PAGO',
+            paymentMethod: target.paymentMethod,
+            reference: target.fullNumber,
+            createdAt: new Date().toISOString(),
+          };
+          nextFinTransactions = [finEntry, ...nextFinTransactions];
+        }
+      }
+
+      return {
+        ...prev,
+        products: updatedProducts,
+        stockMovements: [...newMovements, ...prevMovements],
+        financialTransactions: nextFinTransactions,
+        invoices: prevInvoices.map((inv) =>
+          inv.id === target.id
+            ? {
+                ...inv,
+                status: isFR ? ('PAGA' as InvoiceStatus) : ('EMITIDA' as InvoiceStatus),
+                paidAmount: isFR ? totalPayable : toSafeNumber(inv.paidAmount, 0),
+              }
+            : inv
+        ),
+      };
+    });
   };
 
   const cancelInvoice = (invoiceId: string, reason: string) => {
     if (!permissions.canOperateSales) return;
-    setState((prev) => ({
-      ...prev,
-      invoices: (Array.isArray(prev.invoices) ? prev.invoices : []).map((inv) =>
-        inv.id === invoiceId
-          ? {
-              ...inv,
-              status: 'ANULADA',
-              reason: reason || 'Anulado a pedido do emitente',
-            }
-          : inv
-      ),
-    }));
+    setState((prev) => {
+      const prevInvoices = Array.isArray(prev.invoices) ? prev.invoices : [];
+      const target = prevInvoices.find(
+        (inv) => inv.id === invoiceId && inv.status !== 'ANULADA'
+      );
+      if (!target) return prev;
+
+      const cleanReason = reason || 'Anulado a pedido do emitente';
+      const shouldReverseStock =
+        target.status !== 'RASCUNHO' &&
+        (target.docType === 'FT' || target.docType === 'FR' || target.docType === 'NC');
+
+      let updatedProducts = Array.isArray(prev.products) ? prev.products : [];
+      const prevMovements = Array.isArray(prev.stockMovements) ? prev.stockMovements : [];
+      const safeLines = Array.isArray(target.lines) ? target.lines : [];
+      const reversalMovements: StockMovement[] = [];
+
+      if (shouldReverseStock) {
+        const reversalDirection = target.docType === 'NC' ? -1 : 1;
+        updatedProducts = updatedProducts.map((prod) => {
+          if (!prod.trackStock) return prod;
+          const matchingQty = safeLines
+            .filter((l) => l.productId === prod.id)
+            .reduce((sum, l) => sum + toSafeNumber(l.quantity, 0), 0);
+          if (matchingQty <= 0) return prod;
+
+          const prevStock = toSafeNumber(prod.stockQuantity, 0);
+          const nextStock = Math.max(
+            0,
+            Number((prevStock + reversalDirection * matchingQty).toFixed(2))
+          );
+
+          reversalMovements.push({
+            id: `mov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            companyId: target.companyId,
+            productId: prod.id,
+            productCode: prod.code || 'ART',
+            productName: prod.name || 'Artigo',
+            branchId: target.branchId,
+            branchName: target.branchName,
+            type: target.docType === 'NC' ? 'SAIDA' : 'DEVOLUCAO',
+            quantityDelta: nextStock - prevStock,
+            previousStock: prevStock,
+            newStock: nextStock,
+            reference: `ANUL-${target.fullNumber}`,
+            notes: `Reposição automática por anulação de ${target.fullNumber}: ${cleanReason}`,
+            operatorName: currentUser?.name,
+            date: getTodayISO(),
+            createdAt: new Date().toISOString(),
+          });
+
+          return { ...prod, stockQuantity: nextStock };
+        });
+      }
+
+      return {
+        ...prev,
+        products: updatedProducts,
+        stockMovements: [...reversalMovements, ...prevMovements],
+        invoices: prevInvoices.map((inv) =>
+          inv.id === target.id
+            ? {
+                ...inv,
+                status: 'ANULADA' as InvoiceStatus,
+                reason: cleanReason,
+              }
+            : inv
+        ),
+      };
+    });
   };
 
   // Receipt Actions
@@ -3221,6 +3947,7 @@ export function useBillingStore() {
       invoices: prev.invoices.filter((i) => i.companyId !== prev.activeCompanyId),
       receipts: prev.receipts.filter((r) => r.companyId !== prev.activeCompanyId),
       stockMovements: prev.stockMovements.filter((m) => m.companyId !== prev.activeCompanyId),
+      purchases: (prev.purchases || []).filter((p) => p.companyId !== prev.activeCompanyId),
       financialTransactions: (prev.financialTransactions || []).filter(
         (t) => t.companyId !== prev.activeCompanyId
       ),
@@ -3231,7 +3958,7 @@ export function useBillingStore() {
         c.id === prev.activeCompanyId
           ? {
               ...c,
-              nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1, GR: 1 },
+              nextNumbers: { FT: 1, FR: 1, FP: 1, NC: 1, ND: 1, RC: 1, GR: 1, CP: 1 },
             }
           : c
       ),
@@ -3262,6 +3989,7 @@ export function useBillingStore() {
       ? state.products.filter((p) => p.companyId === activeCompany.id)
       : [],
     stockMovements: companyStockMovements,
+    purchases: companyPurchases,
     invoices: companyInvoices,
     receipts: companyReceipts,
     financialAccounts: companyFinancialAccounts,
@@ -3295,6 +4023,8 @@ export function useBillingStore() {
     saveProduct,
     deleteProduct,
     recordStockMovement,
+    createPurchase,
+    cancelPurchase,
     createInvoice,
     convertProformaToFiscal,
     finalizeDraftInvoice,

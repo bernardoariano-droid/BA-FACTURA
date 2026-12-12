@@ -15,6 +15,7 @@ import {
   Receipt,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Truck,
   UserCog,
   Users,
@@ -33,6 +34,7 @@ export interface SidebarPermissions {
   isSuperAdmin?: boolean;
   canManageCompanies?: boolean;
   canOperateSales?: boolean;
+  canOperatePurchases?: boolean;
   canSwitchCompanies: boolean;
   canSwitchBranches: boolean;
   canAccessDashboard: boolean;
@@ -90,6 +92,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'dashboard', label: 'Painel Principal', icon: LayoutDashboard },
       { id: 'invoices', label: 'Faturação', icon: FileText },
+      { id: 'purchases', label: 'Compras', icon: ShoppingBag },
       { id: 'receipts', label: 'Recibos', icon: Receipt },
       { id: 'clients', label: 'Clientes', icon: Users },
     ],
@@ -127,6 +130,8 @@ function isNavItemPermitted(id: ActiveRoute, permissions: SidebarPermissions): b
       return Boolean(permissions.canManageCompanies);
     case 'dashboard':
       return permissions.canAccessDashboard;
+    case 'purchases':
+      return Boolean(permissions.canOperatePurchases ?? (canOperateSales && !permissions.isSuperAdmin));
     case 'finance':
       return permissions.canAccessFinance;
     case 'hr':
@@ -487,6 +492,7 @@ interface MobileBottomNavProps {
   activeRoute: ActiveRoute;
   isSuperAdmin?: boolean;
   canAccessDashboard: boolean;
+  canOperatePurchases?: boolean;
   onNavigate: (route: ActiveRoute) => void;
   onOpenMore: () => void;
 }
@@ -495,6 +501,7 @@ export function MobileBottomNav({
   activeRoute,
   isSuperAdmin = false,
   canAccessDashboard,
+  canOperatePurchases = false,
   onNavigate,
   onOpenMore,
 }: MobileBottomNavProps) {
@@ -504,12 +511,16 @@ export function MobileBottomNav({
     ? [
         { id: 'dashboard', label: 'Painel', icon: LayoutDashboard },
         { id: 'invoices', label: 'Faturas', icon: FileText },
-        { id: 'receipts', label: 'Recibos', icon: Receipt },
+        canOperatePurchases
+          ? { id: 'purchases', label: 'Compras', icon: ShoppingBag }
+          : { id: 'receipts', label: 'Recibos', icon: Receipt },
         { id: 'stock', label: 'Stock', icon: Boxes },
       ]
     : [
         { id: 'invoices', label: 'Faturas', icon: FileText },
-        { id: 'receipts', label: 'Recibos', icon: Receipt },
+        canOperatePurchases
+          ? { id: 'purchases', label: 'Compras', icon: ShoppingBag }
+          : { id: 'receipts', label: 'Recibos', icon: Receipt },
         { id: 'clients', label: 'Clientes', icon: Users },
         { id: 'stock', label: 'Stock', icon: Boxes },
       ];
