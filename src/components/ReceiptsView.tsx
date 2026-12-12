@@ -1,9 +1,16 @@
-import { Eye, Plus, Search } from 'lucide-react';
+import { Eye, FileDown, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { Invoice, Receipt } from '../types/billing';
-import { formatDateAO, formatKz, getPaymentMethodLabel } from '../utils/formatters';
+import type { CompanyProfile, Invoice, Receipt } from '../types/billing';
+import {
+  formatDateAO,
+  formatDocumentDateTimeAO,
+  formatKz,
+  getPaymentMethodLabel,
+} from '../utils/formatters';
+import { exportReceiptPdf } from '../utils/pdfExport';
 
 interface ReceiptsViewProps {
+  company?: CompanyProfile;
   receipts: Receipt[];
   openInvoices: Invoice[];
   onIssueReceiptForInvoice: (invoice: Invoice) => void;
@@ -11,6 +18,7 @@ interface ReceiptsViewProps {
 }
 
 export function ReceiptsView({
+  company,
   receipts,
   openInvoices,
   onIssueReceiptForInvoice,
@@ -133,8 +141,8 @@ export function ReceiptsView({
                       <div className="font-medium text-sm text-[#1F1216] truncate">
                         {rc.clientName}
                       </div>
-                      <div className="text-xs text-slate-500 font-mono">
-                        Fatura {rc.invoiceFullNumber} · {formatDateAO(rc.issueDate)}
+                      <div className="text-xs text-slate-500 font-mono tabular-nums">
+                        Fatura {rc.invoiceFullNumber} · {formatDocumentDateTimeAO(rc.issueDate, rc.createdAt)}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
@@ -145,13 +153,24 @@ export function ReceiptsView({
                   </div>
                   <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
                     <span>{getPaymentMethodLabel(rc.paymentMethod)}</span>
-                    <button
-                      type="button"
-                      onClick={() => onPreviewReceipt(rc)}
-                      className="px-2.5 py-1.5 text-xs font-medium text-[#4A0B1D] bg-[#FDF2F5] border border-[#EADEE2] rounded-lg cursor-pointer"
-                    >
-                      Ver / Imprimir
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {company && (
+                        <button
+                          type="button"
+                          onClick={() => exportReceiptPdf(company, rc)}
+                          className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg cursor-pointer"
+                        >
+                          PDF
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onPreviewReceipt(rc)}
+                        className="px-2.5 py-1.5 text-xs font-medium text-[#4A0B1D] bg-[#FDF2F5] border border-[#EADEE2] rounded-lg cursor-pointer"
+                      >
+                        Ver / Imprimir
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -193,7 +212,7 @@ export function ReceiptsView({
                         </div>
                       </td>
                       <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
-                        {formatDateAO(rc.issueDate)}
+                        {formatDocumentDateTimeAO(rc.issueDate, rc.createdAt)}
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-700">
                         <div>{getPaymentMethodLabel(rc.paymentMethod)}</div>
@@ -207,14 +226,26 @@ export function ReceiptsView({
                         {formatKz(rc.amount)}
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => onPreviewReceipt(rc)}
-                          className="p-1.5 text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
-                          title="Visualizar / Imprimir Recibo"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-1">
+                          {company && (
+                            <button
+                              type="button"
+                              onClick={() => exportReceiptPdf(company, rc)}
+                              className="p-1.5 text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
+                              title="Descarregar Recibo em PDF"
+                            >
+                              <FileDown className="w-4 h-4" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onPreviewReceipt(rc)}
+                            className="p-1.5 text-slate-600 hover:text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
+                            title="Visualizar / Imprimir Recibo"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

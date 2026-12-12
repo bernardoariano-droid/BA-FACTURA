@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Printer, Receipt as ReceiptIcon, X } from 'lucide-react';
+import { ArrowRightLeft, FileDown, Printer, Receipt as ReceiptIcon, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   AGT_EXEMPTION_REASONS,
@@ -9,11 +9,16 @@ import type { CompanyProfile, Invoice } from '../types/billing';
 import {
   amountInWordsKz,
   formatDateAO,
+  formatDocumentDateTimeAO,
+  formatFilenameTimestamp,
   formatKz,
+  formatNowDateTimeAO,
   formatNumber,
   generateDeterministicQrMatrix,
   getPaymentMethodLabel,
+  sanitizeFilenamePart,
 } from '../utils/formatters';
+import { exportInvoicePdf } from '../utils/pdfExport';
 
 interface InvoicePreviewModalProps {
   company: CompanyProfile;
@@ -34,9 +39,12 @@ export function InvoicePreviewModal({
   const [copyMode, setCopyMode] = useState<'ORIGINAL' | 'DUPLICADO' | 'SEGUNDA_VIA'>(
     'ORIGINAL'
   );
+  const [generatedAt, setGeneratedAt] = useState<Date>(() => new Date());
 
   const docInfo = DOC_TYPE_INFO[invoice.docType];
   const regimeInfo = TAX_REGIMES.find((t) => t.value === company.taxRegime);
+  const emissionDateTime = formatDocumentDateTimeAO(invoice.issueDate, invoice.createdAt);
+  const generatedDateTime = formatNowDateTimeAO(generatedAt);
   const copyLabel =
     copyMode === 'ORIGINAL'
       ? 'Original'
@@ -65,12 +73,31 @@ export function InvoicePreviewModal({
   }, [invoice.lines]);
 
   const qrMatrix = useMemo(() => {
-    const payload = `NIF:${company.nif}|DOC:${invoice.fullNumber}|DT:${invoice.issueDate}|TOT:${invoice.totalPayable.toFixed(2)}|IVA:${invoice.totalTax.toFixed(2)}|H:${invoice.hashCode}`;
+    const payload = `NIF:${company.nif}|DOC:${invoice.fullNumber}|DT:${emissionDateTime}|CLI:${invoice.clientSnapshot.name}|TOT:${invoice.totalPayable.toFixed(2)}|IVA:${invoice.totalTax.toFixed(2)}|H:${invoice.hashCode}`;
     return generateDeterministicQrMatrix(payload, 21);
-  }, [company.nif, invoice]);
+  }, [company.nif, emissionDateTime, invoice]);
+
+  const handleDownloadPdf = () => {
+    setGeneratedAt(new Date());
+    exportInvoicePdf(company, invoice, copyLabel);
+  };
 
   const handlePrint = () => {
-    window.print();
+    const now = new Date();
+    setGeneratedAt(now);
+    const previousTitle = document.title;
+    const safeDoc = sanitizeFilenamePart(invoice.fullNumber, 28);
+    const safeClient = sanitizeFilenamePart(invoice.clientSnapshot.name, 32);
+    document.title = `${safeDoc}_${safeClient}_${formatFilenameTimestamp(now)}`;
+    const restoreTitle = () => {
+      document.title = previousTitle;
+      window.removeEventListener('afterprint', restoreTitle);
+    };
+    window.addEventListener('afterprint', restoreTitle);
+    window.setTimeout(() => {
+      window.print();
+      window.setTimeout(restoreTitle, 1500);
+    }, 60);
   };
 
   const canPay =
@@ -158,6 +185,14 @@ export function InvoicePreviewModal({
               <span>Emitir Recibo</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg cursor-pointer shadow-xs border border-white/15"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>Descarregar PDF</span>
+          </button>
           <button
             type="button"
             onClick={handlePrint}
@@ -270,9 +305,9 @@ export function InvoicePreviewModal({
 
                 <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs sm:border-l sm:border-slate-200 sm:pl-6">
                   <div>
-                    <div className="text-slate-500">Data de Emissão</div>
-                    <div className="font-mono font-semibold text-slate-900 mt-0.5">
-                      {formatDateAO(invoice.issueDate)}
+                    <div className="text-slate-500">Data e Hora de Emissão</div>
+                    <div className="font-mono font-semibold text-slate-900 mt-0.5 tabular-nums">
+                      {emissionDateTime}
                     </div>
                   </div>
                   <div>
@@ -517,6 +552,9 @@ export function InvoicePreviewModal({
                     Enquadramento Fiscal: <span className="font-medium">{regimeInfo.label}</span>
                   </div>
                 )}
+                <div className="font-mono text-[10.5px] text-slate-700 pt-0.5">
+                  Cliente: <span className="font-semibold text-slate-900">{invoice.clientSnapshot.name}</span> · Emissão: {emissionDateTime} · PDF/Impressão: {generatedDateTime}
+                </div>
                 <div>
                   Os bens/serviços foram colocados à disposição do adquirente na data e local do documento.
                 </div>
@@ -558,7 +596,7 @@ export function InvoicePreviewModal({
               <div className="font-bold text-sm">{docInfo.name.toUpperCase()}</div>
               <div className="font-bold">{invoice.fullNumber}</div>
               <div className="text-[10px]">{copyLabel}</div>
-              <div className="text-[11px]">Data: {formatDateAO(invoice.issueDate)}</div>
+              <div className="text-[11px] tabular-nums">Data/Hora: {emissionDateTime}</div>
               {invoice.sellerName && (
                 <div className="text-[11px]">Vendedor: {invoice.sellerName}</div>
               )}
@@ -630,6 +668,10 @@ export function InvoicePreviewModal({
                     )
                   )}
                 </svg>
+              </div>
+              <div className="text-[10px] text-slate-600 space-y-0.5">
+                <div>Cliente: {invoice.clientSnapshot.name}</div>
+                <div className="tabular-nums">Gerado: {generatedDateTime}</div>
               </div>
               <div>Obrigado pela preferência!</div>
             </div>

@@ -155,6 +155,56 @@ export function formatDateAO(isoDate: string): string {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
+export function formatTimeHMS(isoOrDate?: string | Date): string {
+  let d: Date | null = null;
+  if (isoOrDate instanceof Date) {
+    d = isoOrDate;
+  } else if (typeof isoOrDate === 'string' && (isoOrDate.includes('T') || isoOrDate.includes(':'))) {
+    const parsed = new Date(isoOrDate);
+    if (!Number.isNaN(parsed.getTime())) {
+      d = parsed;
+    }
+  }
+  const safe = d && !Number.isNaN(d.getTime()) ? d : new Date();
+  const hh = String(safe.getHours()).padStart(2, '0');
+  const mm = String(safe.getMinutes()).padStart(2, '0');
+  const ss = String(safe.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+export function formatDocumentDateTimeAO(issueDate: string, createdAt?: string): string {
+  const datePart = issueDate ? formatDateAO(issueDate) : formatDateAO(getTodayISO());
+  const timePart = formatTimeHMS(createdAt);
+  return `${datePart} ${timePart}`;
+}
+
+export function formatNowDateTimeAO(date: Date = new Date()): string {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}/${month}/${year} ${formatTimeHMS(date)}`;
+}
+
+export function formatFilenameTimestamp(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  const ss = String(date.getSeconds()).padStart(2, '0');
+  return `${year}${month}${day}_${hh}${mm}${ss}`;
+}
+
+export function sanitizeFilenamePart(text: string, maxLength = 36): string {
+  const normalized = (text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, maxLength);
+  return normalized || 'Cliente';
+}
+
 export function getTodayISO(): string {
   const d = new Date();
   const y = d.getFullYear();

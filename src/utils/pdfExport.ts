@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { AGT_EXEMPTION_REASONS, DOC_TYPE_INFO, TAX_REGIMES } from '../data/angolaConstants';
 import type {
   CompanyProfile,
   FinancialTransaction,
@@ -7,15 +8,28 @@ import type {
   PayrollEntry,
   PayrollRun,
   Product,
+  Receipt,
   StockMovement,
   Supplier,
 } from '../types/billing';
-import { amountInWordsKz, formatDateAO, formatKz, formatNumber, getTodayISO } from './formatters';
+import {
+  amountInWordsKz,
+  formatDateAO,
+  formatDocumentDateTimeAO,
+  formatFilenameTimestamp,
+  formatKz,
+  formatNowDateTimeAO,
+  formatNumber,
+  getPaymentMethodLabel,
+  getTodayISO,
+  sanitizeFilenamePart,
+} from './formatters';
 
 const WINE_DARK: [number, number, number] = [74, 11, 29];
 const WINE_PRIMARY: [number, number, number] = [107, 18, 43];
 const SLATE_TEXT: [number, number, number] = [45, 29, 34];
 const LIGHT_BG: [number, number, number] = [250, 247, 248];
+const BORDER_ROSE: [number, number, number] = [234, 222, 226];
 
 function drawPdfHeader(
   doc: jsPDF,
@@ -57,20 +71,28 @@ function drawPdfHeader(
   return 32;
 }
 
-function drawPdfFooters(doc: jsPDF, company: CompanyProfile) {
+function drawPdfFooters(
+  doc: jsPDF,
+  company: CompanyProfile,
+  options?: { clientName?: string; generatedAt?: Date }
+) {
   const totalPages = doc.getNumberOfPages();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const generatedLabel = `Emitido em ${formatDateAO(getTodayISO())} · BA FACTURA`;
+  const generatedStamp = formatNowDateTimeAO(options?.generatedAt ?? new Date());
+  const generatedLabel = `Gerado em ${generatedStamp} · BA FACTURA`;
+  const leftLabel = options?.clientName
+    ? `${company.name} · NIF ${company.nif} · Cliente: ${options.clientName}`
+    : `${company.name} · NIF ${company.nif}`;
 
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
-    doc.setDrawColor(226, 232, 240);
+    doc.setDrawColor(...BORDER_ROSE);
     doc.line(14, pageHeight - 12, pageWidth - 14, pageHeight - 12);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
+    doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
-    doc.text(`${company.name} · NIF ${company.nif}`, 14, pageHeight - 7);
+    doc.text(leftLabel, 14, pageHeight - 7, { maxWidth: pageWidth * 0.52 });
     doc.text(`${generatedLabel}  |  Página ${i} de ${totalPages}`, pageWidth - 14, pageHeight - 7, {
       align: 'right',
     });
@@ -422,7 +444,7 @@ export function exportSalesHistoryPdf(params: {
     head: [
       [
         'Documento',
-        'Data',
+        'Data / Hora',
         'Cliente / NIF',
         'Filial',
         'Vendedor',
@@ -435,7 +457,7 @@ export function exportSalesHistoryPdf(params: {
     ],
     body: invoices.map((inv) => [
       inv.fullNumber,
-      formatDateAO(inv.issueDate),
+      formatDocumentDateTimeAO(inv.issueDate, inv.createdAt),
       `${inv.clientSnapshot.name}\nNIF: ${inv.clientSnapshot.nif}`,
       inv.branchName || 'Sede',
       inv.sellerName || '—',
@@ -448,7 +470,7 @@ export function exportSalesHistoryPdf(params: {
   });
 
   drawPdfFooters(doc, company);
-  doc.save(`Historico_Vendas_${company.nif}_${getTodayISO()}.pdf`);
+  doc.save(`Historico_Vendas_${company.nif}_${formatFilenameTimestamp()}.pdf`);
 }
 
 export function exportPurchaseHistoryPdf(params: {
@@ -696,5 +718,572 @@ export function exportExecutiveReportPdf(params: {
   }
 
   drawPdfFooters(doc, company);
-  doc.save(`Relatorio_Executivo_${company.nif}_${getTodayISO()}.pdf`);
+  doc.save(`Relatorio_Executivo_${company.nif}_${formatFilenameTimestamp()}.pdf`);
+}
+
+export function exportInvoicePdf(
+  company: CompanyProfile,
+  invoice: Invoice,
+  copyLabel = 'Original'
+) {
+  const generatedAt = new Date();
+  const emissionDateTime = formatDocumentDateTimeAO(invoice.issueDate, invoice.createdAt);
+  const generatedDateTime = formatNowDateTimeAO(generatedAt);
+  const docInfo = DOC_TYPE_INFO[invoice.docType];
+  const regimeInfo = TAX_REGIMES.find((t) => t.value === company.taxRegime);
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+
+  let y = drawPdfHeader(
+    doc,
+    company,
+    `${docInfo.name.toUpperCase()} · ${invoice.fullNumber}`,
+    `${copyLabel} · Moeda: AOA (Kwanzas)`
+  );
+
+  // Cancelled Banner
+  if (invoice.status === 'ANULADA') {
+    doc.setFillColor(254, 242, 242);
+    doc.setDrawColor(239, 68, 68);
+    doc.roundedRect(14, y, pageWidth - 28, 8, 1.5, 1.5, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(185, 28, 28);
+    doc.text(
+      `DOCUMENTO FISCALMENTE ANULADO — ${invoice.reason || 'Sem valor comercial'}`,
+      pageWidth / 2,
+      y + 5.2,
+      { align: 'center' }
+    );
+    y += 12;
+  }
+
+  // Client + Document Metadata Card
+  const cardH = invoice.referenceDocNumber ? 35 : 30;
+  doc.setFillColor(...LIGHT_BG);
+  doc.setDrawColor(...BORDER_ROSE);
+  doc.roundedRect(14, y, pageWidth - 28, cardH, 2, 2, 'FD');
+  doc.line(108, y + 3, 108, y + cardH - 3);
+
+  // Left: Client Details
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(...WINE_PRIMARY);
+  doc.text('EXMO.(S) SR.(S) / CLIENTE', 18, y + 6);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(31, 18, 22);
+  doc.text(invoice.clientSnapshot.name, 18, y + 11.8, { maxWidth: 86 });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...SLATE_TEXT);
+  doc.text(`NIF: ${invoice.clientSnapshot.nif}`, 18, y + 17.2);
+  const clientAddressLine = [
+    invoice.clientSnapshot.address,
+    [invoice.clientSnapshot.city, invoice.clientSnapshot.province].filter(Boolean).join(', '),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  if (clientAddressLine) {
+    doc.text(clientAddressLine, 18, y + 22, { maxWidth: 86 });
+  }
+  if (invoice.clientSnapshot.phone) {
+    doc.text(`Tel: ${invoice.clientSnapshot.phone}`, 18, y + 27);
+  }
+
+  // Right: Emission Date & Time (HH:mm:ss) + Metadata
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(...WINE_PRIMARY);
+  doc.text('DATA E HORA DE EMISSÃO', 112, y + 6);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(31, 18, 22);
+  doc.text(emissionDateTime, 112, y + 11);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(100, 116, 139);
+  doc.text('VENCIMENTO', 158, y + 6);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(31, 18, 22);
+  doc.text(formatDateAO(invoice.dueDate), 158, y + 11);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(100, 116, 139);
+  doc.text('MEIO DE PAGAMENTO', 112, y + 17.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.2);
+  doc.setTextColor(31, 18, 22);
+  doc.text(getPaymentMethodLabel(invoice.paymentMethod), 112, y + 22);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(100, 116, 139);
+  doc.text('OPERADOR / FILIAL', 158, y + 17.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.2);
+  doc.setTextColor(31, 18, 22);
+  doc.text(`${invoice.sellerName || 'Sede'}`, 158, y + 22, { maxWidth: 35 });
+
+  if (invoice.referenceDocNumber) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.6);
+    doc.setTextColor(...SLATE_TEXT);
+    doc.text(
+      `Doc. Origem: ${invoice.referenceDocNumber}${invoice.reason ? ` — ${invoice.reason}` : ''}`,
+      112,
+      y + 30.5,
+      { maxWidth: 82 }
+    );
+  }
+
+  y += cardH + 5;
+
+  // Optional Transport Info (GR)
+  if (invoice.transportInfo) {
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(...BORDER_ROSE);
+    doc.roundedRect(14, y, pageWidth - 28, 12, 1.5, 1.5, 'FD');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    doc.setTextColor(...SLATE_TEXT);
+    doc.text(
+      `Carga: ${invoice.transportInfo.origin}   |   Descarga: ${invoice.transportInfo.destination}`,
+      18,
+      y + 5
+    );
+    doc.text(
+      `Viatura: ${invoice.transportInfo.vehiclePlate || '—'}   |   Motorista: ${invoice.transportInfo.driverName || '—'}`,
+      18,
+      y + 9.5
+    );
+    y += 16;
+  }
+
+  // Items Table
+  autoTable(doc, {
+    startY: y,
+    margin: { left: 14, right: 14, bottom: 20 },
+    theme: 'grid',
+    styles: {
+      fontSize: 8,
+      cellPadding: 2.4,
+      textColor: SLATE_TEXT,
+      lineColor: BORDER_ROSE,
+      lineWidth: 0.2,
+    },
+    headStyles: {
+      fillColor: WINE_DARK,
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 7.8,
+    },
+    columnStyles: {
+      0: { cellWidth: 18 },
+      2: { halign: 'right', cellWidth: 14 },
+      3: { cellWidth: 12 },
+      4: { halign: 'right', cellWidth: 24 },
+      5: { halign: 'right', cellWidth: 14 },
+      6: { halign: 'right', cellWidth: 14 },
+      7: { halign: 'right', fontStyle: 'bold', cellWidth: 26 },
+    },
+    head: [['Cód.', 'Descrição', 'Qtd.', 'Un.', 'Preço Unit.', 'Desc.', 'IVA', 'Total (Kz)']],
+    body: invoice.lines.map((line) => [
+      line.code,
+      line.taxRate === 0 && line.exemptionCode
+        ? `${line.description}\n(Isento: ${line.exemptionCode})`
+        : line.description,
+      formatNumber(line.quantity, 2),
+      line.unit,
+      formatNumber(line.unitPrice),
+      line.discountPercent > 0 ? `${line.discountPercent}%` : '—',
+      `${line.taxRate}%`,
+      formatNumber(line.total),
+    ]),
+  });
+
+  let afterItemsY =
+    (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 40;
+  afterItemsY += 6;
+
+  // Ensure enough room for tax summary + totals + footer
+  if (afterItemsY > pageHeight - 90) {
+    doc.addPage();
+    afterItemsY = 20;
+  }
+
+  // Tax Summary calculation
+  const taxMap = new Map<
+    string,
+    { rate: number; exemptionCode?: string; base: number; tax: number }
+  >();
+  for (const l of invoice.lines) {
+    const key = `${l.taxRate}-${l.exemptionCode || ''}`;
+    const existing = taxMap.get(key) ?? {
+      rate: l.taxRate,
+      exemptionCode: l.exemptionCode,
+      base: 0,
+      tax: 0,
+    };
+    existing.base += l.taxableBase;
+    existing.tax += l.taxAmount;
+    taxMap.set(key, existing);
+  }
+  const taxRows = Array.from(taxMap.values()).map((t) => {
+    const reasonObj = AGT_EXEMPTION_REASONS.find((r) => r.code === t.exemptionCode);
+    return [
+      `${t.rate}%`,
+      formatNumber(t.base),
+      formatNumber(t.tax),
+      t.rate === 0 ? reasonObj?.label || t.exemptionCode || 'Isento' : 'Liquidação Normal',
+    ];
+  });
+
+  // Left: Tax Breakdown Table (width ~102mm)
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...WINE_DARK);
+  doc.text('Quadro Resumo de Impostos (IVA)', 14, afterItemsY);
+
+  autoTable(doc, {
+    startY: afterItemsY + 2.5,
+    margin: { left: 14, right: 94, bottom: 20 },
+    theme: 'grid',
+    styles: { fontSize: 7.4, cellPadding: 1.8, textColor: SLATE_TEXT, lineColor: BORDER_ROSE },
+    headStyles: { fillColor: WINE_PRIMARY, textColor: [255, 255, 255], fontStyle: 'bold' },
+    columnStyles: {
+      0: { cellWidth: 13 },
+      1: { halign: 'right', cellWidth: 23 },
+      2: { halign: 'right', cellWidth: 22 },
+    },
+    head: [['Taxa', 'Incidência', 'IVA (Kz)', 'Motivo / Isenção']],
+    body: taxRows,
+  });
+
+  const afterTaxY =
+    (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ??
+    afterItemsY + 24;
+
+  // Right: Totals Box
+  const totalsX = 122;
+  const totalsW = pageWidth - 14 - totalsX;
+  const totalsRows: [string, string][] = [
+    ['Total Ilíquido', formatKz(invoice.subtotalGross)],
+    ['Descontos', formatKz(invoice.totalDiscount)],
+    ['Total Incidência', formatKz(invoice.taxableBase)],
+    ['Total IVA', formatKz(invoice.totalTax)],
+  ];
+  if (invoice.withholdingTaxAmount > 0) {
+    totalsRows.push([
+      `Retenção (${invoice.withholdingTaxRate}%)`,
+      `- ${formatKz(invoice.withholdingTaxAmount)}`,
+    ]);
+  }
+
+  let ty = afterItemsY + 2.5;
+  doc.setFontSize(8);
+  for (const [label, val] of totalsRows) {
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139);
+    doc.text(label, totalsX, ty + 3);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(31, 18, 22);
+    doc.text(val, pageWidth - 14, ty + 3, { align: 'right' });
+    ty += 5.5;
+  }
+
+  // Highlighted Total Payable Bar
+  doc.setFillColor(253, 242, 245);
+  doc.setDrawColor(...WINE_PRIMARY);
+  doc.roundedRect(totalsX - 2, ty + 1, totalsW + 2, 11, 1.5, 1.5, 'FD');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...WINE_DARK);
+  doc.text('TOTAL A PAGAR', totalsX + 1, ty + 7.8);
+  doc.setFontSize(10.5);
+  doc.setTextColor(...WINE_PRIMARY);
+  doc.text(formatKz(invoice.totalPayable), pageWidth - 16, ty + 7.8, { align: 'right' });
+  ty += 15;
+
+  if (invoice.paidAmount > 0 && invoice.docType === 'FT') {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(4, 120, 87);
+    doc.text('Valor Liquidado', totalsX, ty + 2);
+    doc.text(formatKz(invoice.paidAmount), pageWidth - 14, ty + 2, { align: 'right' });
+    ty += 6;
+  }
+
+  // Bank Details (Left under tax table)
+  let leftEndY = afterTaxY + 4;
+  if (company.iban) {
+    doc.setFillColor(...LIGHT_BG);
+    doc.setDrawColor(...BORDER_ROSE);
+    doc.roundedRect(14, leftEndY, 102, 16, 1.5, 1.5, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...WINE_DARK);
+    doc.text('Coordenadas Bancárias para Pagamento', 17, leftEndY + 5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    doc.setTextColor(...SLATE_TEXT);
+    doc.text(company.bankName || 'Banco Comercial', 17, leftEndY + 9.5);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`IBAN: ${company.iban}`, 17, leftEndY + 13.8);
+    leftEndY += 20;
+  }
+
+  let blockY = Math.max(leftEndY, ty) + 4;
+  if (blockY > pageHeight - 44) {
+    doc.addPage();
+    blockY = 20;
+  }
+
+  // Amount in words
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(31, 18, 22);
+  doc.text('Por extenso:', 14, blockY);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`${amountInWordsKz(invoice.totalPayable)}.`, 34, blockY, { maxWidth: pageWidth - 48 });
+  blockY += 6;
+
+  if (invoice.notes) {
+    doc.setFont('helvetica', 'bold');
+    doc.text('Observações:', 14, blockY);
+    doc.setFont('helvetica', 'normal');
+    doc.text(invoice.notes, 35, blockY, { maxWidth: pageWidth - 49 });
+    blockY += 7;
+  }
+
+  // Registration & AGT Validation Strip (explicitly records Client Name + Date/Time HH:mm:ss)
+  doc.setFillColor(...LIGHT_BG);
+  doc.setDrawColor(...BORDER_ROSE);
+  doc.roundedRect(14, blockY + 2, pageWidth - 28, 22, 1.5, 1.5, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...WINE_DARK);
+  const agtLine = docInfo.isFiscal
+    ? `${invoice.hashCode}-Processado por programa validado n.º ${company.agtCertificateNumber || '000/AGT/2026'} — BA FACTURA`
+    : invoice.docType === 'GR'
+    ? 'Guia de Remessa válida para acompanhamento de mercadorias em trânsito (não serve de fatura).'
+    : 'Este documento não serve de fatura nem confere direito à dedução de IVA.';
+  doc.text(agtLine, 18, blockY + 8, { maxWidth: pageWidth - 36 });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.8);
+  doc.setTextColor(...SLATE_TEXT);
+  doc.text(
+    `Registo PDF — Cliente: ${invoice.clientSnapshot.name} (NIF ${invoice.clientSnapshot.nif})`,
+    18,
+    blockY + 13.5,
+    { maxWidth: pageWidth - 36 }
+  );
+  doc.text(
+    `Emissão: ${emissionDateTime}   |   PDF gerado em: ${generatedDateTime}${regimeInfo ? `   |   ${regimeInfo.label}` : ''}`,
+    18,
+    blockY + 18.8,
+    { maxWidth: pageWidth - 36 }
+  );
+
+  drawPdfFooters(doc, company, {
+    clientName: invoice.clientSnapshot.name,
+    generatedAt,
+  });
+
+  const safeDocNum = sanitizeFilenamePart(invoice.fullNumber, 28);
+  const safeClient = sanitizeFilenamePart(invoice.clientSnapshot.name, 32);
+  doc.save(`${safeDocNum}_${safeClient}_${formatFilenameTimestamp(generatedAt)}.pdf`);
+}
+
+export function exportReceiptPdf(
+  company: CompanyProfile,
+  receipt: Receipt,
+  copyLabel = 'Original'
+) {
+  const generatedAt = new Date();
+  const emissionDateTime = formatDocumentDateTimeAO(receipt.issueDate, receipt.createdAt);
+  const generatedDateTime = formatNowDateTimeAO(generatedAt);
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  let y = drawPdfHeader(
+    doc,
+    company,
+    `RECIBO · ${receipt.fullNumber}`,
+    `${copyLabel} · Documento de Quitação · Moeda: AOA`
+  );
+
+  // Client & Receipt Metadata Card
+  doc.setFillColor(...LIGHT_BG);
+  doc.setDrawColor(...BORDER_ROSE);
+  doc.roundedRect(14, y, pageWidth - 28, 30, 2, 2, 'FD');
+  doc.line(108, y + 3, 108, y + 27);
+
+  // Left: Client Details
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(...WINE_PRIMARY);
+  doc.text('RECEBEMOS DE (CLIENTE)', 18, y + 6.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(31, 18, 22);
+  doc.text(receipt.clientName, 18, y + 13.5, { maxWidth: 86 });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...SLATE_TEXT);
+  doc.text(`NIF: ${receipt.clientNif}`, 18, y + 20);
+
+  // Right: Emission Date & Time (HH:mm:ss) + Payment Details
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(...WINE_PRIMARY);
+  doc.text('DATA E HORA DE EMISSÃO', 112, y + 6.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(31, 18, 22);
+  doc.text(emissionDateTime, 112, y + 12);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text('MEIO DE PAGAMENTO', 112, y + 18.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(31, 18, 22);
+  doc.text(getPaymentMethodLabel(receipt.paymentMethod), 112, y + 23.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text('REFERÊNCIA / BORDERÔ', 158, y + 18.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.2);
+  doc.setTextColor(31, 18, 22);
+  doc.text(receipt.reference || '—', 158, y + 23.5, { maxWidth: 35 });
+
+  y += 36;
+
+  // Settled Invoice Table
+  autoTable(doc, {
+    startY: y,
+    margin: { left: 14, right: 14 },
+    theme: 'grid',
+    styles: { fontSize: 9, cellPadding: 3, textColor: SLATE_TEXT, lineColor: BORDER_ROSE },
+    headStyles: { fillColor: WINE_DARK, textColor: [255, 255, 255], fontStyle: 'bold' },
+    columnStyles: {
+      0: { cellWidth: 40, fontStyle: 'bold', textColor: WINE_PRIMARY },
+      2: { halign: 'right', fontStyle: 'bold', cellWidth: 42 },
+    },
+    head: [['Documento Liquidado', 'Descrição', 'Valor Recebido (Kz)']],
+    body: [
+      [
+        receipt.invoiceFullNumber,
+        `Liquidação total ou parcial referente ao documento ${receipt.invoiceFullNumber}`,
+        formatKz(receipt.amount),
+      ],
+    ],
+  });
+
+  const afterTableY =
+    (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 28;
+
+  // Highlighted Total Received Box
+  const summaryH = receipt.notes ? 28 : 22;
+  doc.setFillColor(253, 242, 245);
+  doc.setDrawColor(...WINE_PRIMARY);
+  doc.roundedRect(14, afterTableY + 8, pageWidth - 28, summaryH, 2, 2, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...WINE_DARK);
+  doc.text('TOTAL RECEBIDO:', 19, afterTableY + 16);
+
+  doc.setFontSize(14);
+  doc.setTextColor(...WINE_PRIMARY);
+  doc.text(formatKz(receipt.amount), pageWidth - 19, afterTableY + 16.5, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(31, 18, 22);
+  doc.text(
+    `Importância por extenso: ${amountInWordsKz(receipt.amount)}.`,
+    19,
+    afterTableY + 24,
+    { maxWidth: pageWidth - 38 }
+  );
+
+  if (receipt.notes) {
+    doc.setFontSize(8);
+    doc.setTextColor(...SLATE_TEXT);
+    doc.text(`Observações: ${receipt.notes}`, 19, afterTableY + 31, {
+      maxWidth: pageWidth - 38,
+    });
+  }
+
+  // Registration Box (explicitly records Client Name + Date/Time HH:mm:ss)
+  const regY = afterTableY + summaryH + 16;
+  doc.setFillColor(...LIGHT_BG);
+  doc.setDrawColor(...BORDER_ROSE);
+  doc.roundedRect(14, regY, pageWidth - 28, 20, 1.5, 1.5, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...WINE_DARK);
+  doc.text(
+    `Processado por programa validado n.º ${company.agtCertificateNumber || '000/AGT/2026'} — BA FACTURA`,
+    18,
+    regY + 6
+  );
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...SLATE_TEXT);
+  doc.text(
+    `Registo PDF — Cliente: ${receipt.clientName} (NIF ${receipt.clientNif})`,
+    18,
+    regY + 11.5,
+    { maxWidth: pageWidth - 36 }
+  );
+  doc.text(
+    `Emissão do Recibo: ${emissionDateTime}   |   PDF gerado em: ${generatedDateTime}`,
+    18,
+    regY + 16.5,
+    { maxWidth: pageWidth - 36 }
+  );
+
+  // Signature Area
+  const sigY = regY + 42;
+  doc.setDrawColor(148, 163, 184);
+  doc.line(pageWidth - 82, sigY, pageWidth - 18, sigY);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text('Assinatura e Carimbo', pageWidth - 50, sigY + 5, { align: 'center' });
+
+  doc.setFontSize(8);
+  doc.text(
+    'Recibo emitido para efeitos de quitação financeira nos termos da lei angolana.',
+    14,
+    sigY + 5
+  );
+
+  drawPdfFooters(doc, company, {
+    clientName: receipt.clientName,
+    generatedAt,
+  });
+
+  const safeDocNum = sanitizeFilenamePart(receipt.fullNumber, 28);
+  const safeClient = sanitizeFilenamePart(receipt.clientName, 32);
+  doc.save(`Recibo_${safeDocNum}_${safeClient}_${formatFilenameTimestamp(generatedAt)}.pdf`);
 }

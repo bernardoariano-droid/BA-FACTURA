@@ -22,8 +22,13 @@ import type {
   PaymentMethod,
   Receipt,
 } from '../types/billing';
-import { formatDateAO, formatKz, getTodayISO } from '../utils/formatters';
-import { exportSalesHistoryPdf } from '../utils/pdfExport';
+import {
+  formatDateAO,
+  formatDocumentDateTimeAO,
+  formatKz,
+  getTodayISO,
+} from '../utils/formatters';
+import { exportInvoicePdf, exportSalesHistoryPdf } from '../utils/pdfExport';
 import { StatusText } from './StatusText';
 
 interface InvoicesViewProps {
@@ -282,8 +287,8 @@ export function InvoicesView({
                         <div className="font-medium text-sm text-[#1F1216] truncate">
                           {inv.clientSnapshot.name}
                         </div>
-                        <div className="text-xs text-slate-500 font-mono">
-                          NIF {inv.clientSnapshot.nif} · {formatDateAO(inv.issueDate)}
+                        <div className="text-xs text-slate-500 font-mono tabular-nums">
+                          NIF {inv.clientSnapshot.nif} · {formatDocumentDateTimeAO(inv.issueDate, inv.createdAt)}
                         </div>
                       </div>
                       <div className="text-right shrink-0">
@@ -345,6 +350,15 @@ export function InvoicesView({
                             className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg cursor-pointer"
                           >
                             NC
+                          </button>
+                        )}
+                        {company && (
+                          <button
+                            type="button"
+                            onClick={() => exportInvoicePdf(company, inv)}
+                            className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg cursor-pointer"
+                          >
+                            PDF
                           </button>
                         )}
                         <button
@@ -421,7 +435,7 @@ export function InvoicesView({
                           )}
                         </td>
                         <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
-                          <div>{formatDateAO(inv.issueDate)}</div>
+                          <div>{formatDocumentDateTimeAO(inv.issueDate, inv.createdAt)}</div>
                           {inv.docType === 'FT' && (
                             <div className="text-[11px] text-slate-400">
                               Venc. {formatDateAO(inv.dueDate)}
@@ -479,6 +493,16 @@ export function InvoicesView({
                                 title="Emitir Nota de Crédito"
                               >
                                 <FileMinus2 className="w-4 h-4" />
+                              </button>
+                            )}
+                            {company && (
+                              <button
+                                type="button"
+                                onClick={() => exportInvoicePdf(company, inv)}
+                                className="p-1.5 text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
+                                title="Descarregar Fatura em PDF"
+                              >
+                                <FileDown className="w-4 h-4" />
                               </button>
                             )}
                             <button

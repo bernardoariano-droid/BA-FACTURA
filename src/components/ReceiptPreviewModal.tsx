@@ -1,12 +1,16 @@
-import { Printer, X } from 'lucide-react';
+import { FileDown, Printer, X } from 'lucide-react';
 import { useState } from 'react';
 import type { CompanyProfile, Receipt } from '../types/billing';
 import {
   amountInWordsKz,
-  formatDateAO,
+  formatDocumentDateTimeAO,
+  formatFilenameTimestamp,
   formatKz,
+  formatNowDateTimeAO,
   getPaymentMethodLabel,
+  sanitizeFilenamePart,
 } from '../utils/formatters';
+import { exportReceiptPdf } from '../utils/pdfExport';
 
 interface ReceiptPreviewModalProps {
   company: CompanyProfile;
@@ -23,6 +27,10 @@ export function ReceiptPreviewModal({
   const [copyMode, setCopyMode] = useState<'ORIGINAL' | 'DUPLICADO' | 'SEGUNDA_VIA'>(
     'ORIGINAL'
   );
+  const [generatedAt, setGeneratedAt] = useState<Date>(() => new Date());
+
+  const emissionDateTime = formatDocumentDateTimeAO(receipt.issueDate, receipt.createdAt);
+  const generatedDateTime = formatNowDateTimeAO(generatedAt);
 
   const copyLabel =
     copyMode === 'ORIGINAL'
@@ -30,6 +38,29 @@ export function ReceiptPreviewModal({
       : copyMode === 'DUPLICADO'
       ? 'Duplicado'
       : '2.ª Via em conformidade com a original';
+
+  const handleDownloadPdf = () => {
+    setGeneratedAt(new Date());
+    exportReceiptPdf(company, receipt, copyLabel);
+  };
+
+  const handlePrint = () => {
+    const now = new Date();
+    setGeneratedAt(now);
+    const previousTitle = document.title;
+    const safeDoc = sanitizeFilenamePart(receipt.fullNumber, 28);
+    const safeClient = sanitizeFilenamePart(receipt.clientName, 32);
+    document.title = `Recibo_${safeDoc}_${safeClient}_${formatFilenameTimestamp(now)}`;
+    const restoreTitle = () => {
+      document.title = previousTitle;
+      window.removeEventListener('afterprint', restoreTitle);
+    };
+    window.addEventListener('afterprint', restoreTitle);
+    window.setTimeout(() => {
+      window.print();
+      window.setTimeout(restoreTitle, 1500);
+    }, 60);
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-[#1F1216]/75 flex flex-col overflow-y-auto print-only-container">
@@ -82,10 +113,18 @@ export function ReceiptPreviewModal({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={handleDownloadPdf}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#6B122B] hover:bg-[#881637] text-white text-xs font-semibold rounded-lg cursor-pointer shadow-xs border border-white/15"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>Descarregar PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={handlePrint}
             className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-white hover:bg-[#FDF2F5] text-[#6B122B] text-xs font-semibold rounded-lg cursor-pointer shadow-xs"
           >
             <Printer className="w-3.5 h-3.5" />
@@ -163,9 +202,9 @@ export function ReceiptPreviewModal({
 
                 <div className="grid grid-cols-2 gap-3 sm:border-l sm:border-slate-200 sm:pl-6">
                   <div>
-                    <div className="text-slate-500">Data de Emissão</div>
-                    <div className="font-mono font-semibold text-slate-900 mt-0.5">
-                      {formatDateAO(receipt.issueDate)}
+                    <div className="text-slate-500">Data e Hora de Emissão</div>
+                    <div className="font-mono font-semibold text-slate-900 mt-0.5 tabular-nums">
+                      {emissionDateTime}
                     </div>
                   </div>
                   <div>
@@ -235,6 +274,9 @@ export function ReceiptPreviewModal({
                   Processado por programa validado n.º{' '}
                   {company.agtCertificateNumber || '000/AGT/2026'} — BA FACTURA
                 </div>
+                <div className="font-mono text-[10.5px] text-slate-700 pt-0.5">
+                  Cliente: <span className="font-semibold text-slate-900">{receipt.clientName}</span> · Emissão: {emissionDateTime} · PDF/Impressão: {generatedDateTime}
+                </div>
                 <div>Recibo emitido para efeitos de quitação financeira nos termos da lei angolana.</div>
               </div>
 
@@ -257,7 +299,7 @@ export function ReceiptPreviewModal({
               <div className="font-bold text-sm">RECIBO</div>
               <div className="font-bold">{receipt.fullNumber}</div>
               <div className="text-[10px]">{copyLabel}</div>
-              <div className="text-[11px]">Data: {formatDateAO(receipt.issueDate)}</div>
+              <div className="text-[11px] tabular-nums">Data/Hora: {emissionDateTime}</div>
             </div>
 
             <div className="border-b border-dashed border-slate-400 pb-3 space-y-0.5 text-[11px]">
@@ -280,6 +322,8 @@ export function ReceiptPreviewModal({
 
             <div className="text-center text-[10px] space-y-1 pt-1">
               <div>BA FACTURA — {company.agtCertificateNumber || '000/AGT/2026'}</div>
+              <div className="text-slate-600">Cliente: {receipt.clientName}</div>
+              <div className="text-slate-600 tabular-nums">Gerado: {generatedDateTime}</div>
               <div>Obrigado pela preferência!</div>
             </div>
           </div>

@@ -388,6 +388,7 @@ export default function App() {
 
           {effectiveRoute === 'receipts' && store.permissions.canOperateSales && (
             <ReceiptsView
+              company={store.activeCompany}
               receipts={store.receipts}
               openInvoices={openInvoicesForReceipt}
               onIssueReceiptForInvoice={setReceiptTarget}
