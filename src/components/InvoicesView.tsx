@@ -68,6 +68,31 @@ export function InvoicesView({
   const [cancelReason, setCancelReason] = useState('');
   const [cashCloseOpen, setCashCloseOpen] = useState(false);
   const [cashCloseDate, setCashCloseDate] = useState(getTodayISO());
+  const [pdfError, setPdfError] = useState('');
+
+  const handleExportSinglePdf = (inv: Invoice) => {
+    if (!company) return;
+    try {
+      setPdfError('');
+      exportInvoicePdf(company, inv);
+    } catch (err) {
+      setPdfError(
+        err instanceof Error ? `Erro ao exportar PDF: ${err.message}` : 'Erro ao exportar PDF.'
+      );
+    }
+  };
+
+  const handleExportHistoryPdf = () => {
+    if (!company) return;
+    try {
+      setPdfError('');
+      exportSalesHistoryPdf({ company, invoices: filtered });
+    } catch (err) {
+      setPdfError(
+        err instanceof Error ? `Erro ao exportar histórico PDF: ${err.message}` : 'Erro ao exportar histórico PDF.'
+      );
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -76,9 +101,9 @@ export function InvoicesView({
       if (statusFilter !== 'ALL' && inv.status !== statusFilter) return false;
       if (!q) return true;
       return (
-        inv.fullNumber.toLowerCase().includes(q) ||
-        inv.clientSnapshot.name.toLowerCase().includes(q) ||
-        inv.clientSnapshot.nif.toLowerCase().includes(q) ||
+        (inv.fullNumber || '').toLowerCase().includes(q) ||
+        (inv.clientSnapshot?.name || '').toLowerCase().includes(q) ||
+        (inv.clientSnapshot?.nif || '').toLowerCase().includes(q) ||
         (inv.sellerName || '').toLowerCase().includes(q) ||
         (inv.branchName || '').toLowerCase().includes(q)
       );
@@ -225,12 +250,7 @@ export function InvoicesView({
             <button
               type="button"
               disabled={filtered.length === 0}
-              onClick={() =>
-                exportSalesHistoryPdf({
-                  company,
-                  invoices: filtered,
-                })
-              }
+              onClick={handleExportHistoryPdf}
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-[#EADEE2] hover:bg-[#FDF2F5] disabled:opacity-50 text-[#4A0B1D] text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
               title="Exportar lista de vendas filtrada em PDF"
             >
@@ -240,6 +260,19 @@ export function InvoicesView({
           )}
         </div>
       </div>
+
+      {pdfError && (
+        <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-xl flex items-center justify-between gap-3">
+          <span>{pdfError}</span>
+          <button
+            type="button"
+            onClick={() => setPdfError('')}
+            className="font-semibold underline cursor-pointer shrink-0"
+          >
+            Fechar
+          </button>
+        </div>
+      )}
 
       {/* Invoices List */}
       <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
@@ -285,10 +318,10 @@ export function InvoicesView({
                           {inv.fullNumber}
                         </button>
                         <div className="font-medium text-sm text-[#1F1216] truncate">
-                          {inv.clientSnapshot.name}
+                          {inv.clientSnapshot?.name || 'Consumidor Final'}
                         </div>
                         <div className="text-xs text-slate-500 font-mono tabular-nums">
-                          NIF {inv.clientSnapshot.nif} · {formatDocumentDateTimeAO(inv.issueDate, inv.createdAt)}
+                          NIF {inv.clientSnapshot?.nif || '999999999'} · {formatDocumentDateTimeAO(inv.issueDate, inv.createdAt)}
                         </div>
                       </div>
                       <div className="text-right shrink-0">
@@ -355,7 +388,7 @@ export function InvoicesView({
                         {company && (
                           <button
                             type="button"
-                            onClick={() => exportInvoicePdf(company, inv)}
+                            onClick={() => handleExportSinglePdf(inv)}
                             className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg cursor-pointer"
                           >
                             PDF
@@ -418,14 +451,14 @@ export function InvoicesView({
                           )}
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
-                          {DOC_TYPE_INFO[inv.docType].shortName}
+                          {DOC_TYPE_INFO[inv.docType]?.shortName ?? inv.docType}
                         </td>
                         <td className="py-3 px-4 min-w-[180px]">
                           <div className="font-medium text-slate-900 truncate max-w-[220px]">
-                            {inv.clientSnapshot.name}
+                            {inv.clientSnapshot?.name || 'Consumidor Final'}
                           </div>
                           <div className="text-xs text-slate-500 font-mono tabular-nums">
-                            {inv.clientSnapshot.nif}
+                            {inv.clientSnapshot?.nif || '999999999'}
                           </div>
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-600">
@@ -498,7 +531,7 @@ export function InvoicesView({
                             {company && (
                               <button
                                 type="button"
-                                onClick={() => exportInvoicePdf(company, inv)}
+                                onClick={() => handleExportSinglePdf(inv)}
                                 className="p-1.5 text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
                                 title="Descarregar Fatura em PDF"
                               >

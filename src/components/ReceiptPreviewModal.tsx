@@ -28,7 +28,10 @@ export function ReceiptPreviewModal({
     'ORIGINAL'
   );
   const [generatedAt, setGeneratedAt] = useState<Date>(() => new Date());
+  const [pdfError, setPdfError] = useState('');
 
+  const safeClientName = receipt.clientName || 'Consumidor Final';
+  const safeClientNif = receipt.clientNif || '999999999';
   const emissionDateTime = formatDocumentDateTimeAO(receipt.issueDate, receipt.createdAt);
   const generatedDateTime = formatNowDateTimeAO(generatedAt);
 
@@ -40,26 +43,44 @@ export function ReceiptPreviewModal({
       : '2.ª Via em conformidade com a original';
 
   const handleDownloadPdf = () => {
-    setGeneratedAt(new Date());
-    exportReceiptPdf(company, receipt, copyLabel);
+    try {
+      setPdfError('');
+      setGeneratedAt(new Date());
+      exportReceiptPdf(company, receipt, copyLabel);
+    } catch (err) {
+      setPdfError(
+        err instanceof Error
+          ? `Não foi possível gerar o PDF: ${err.message}`
+          : 'Não foi possível gerar o PDF do recibo.'
+      );
+    }
   };
 
   const handlePrint = () => {
-    const now = new Date();
-    setGeneratedAt(now);
-    const previousTitle = document.title;
-    const safeDoc = sanitizeFilenamePart(receipt.fullNumber, 28);
-    const safeClient = sanitizeFilenamePart(receipt.clientName, 32);
-    document.title = `Recibo_${safeDoc}_${safeClient}_${formatFilenameTimestamp(now)}`;
-    const restoreTitle = () => {
-      document.title = previousTitle;
-      window.removeEventListener('afterprint', restoreTitle);
-    };
-    window.addEventListener('afterprint', restoreTitle);
-    window.setTimeout(() => {
-      window.print();
-      window.setTimeout(restoreTitle, 1500);
-    }, 60);
+    try {
+      setPdfError('');
+      const now = new Date();
+      setGeneratedAt(now);
+      const previousTitle = document.title;
+      const safeDoc = sanitizeFilenamePart(receipt.fullNumber || 'RC', 28);
+      const safeClient = sanitizeFilenamePart(safeClientName, 32);
+      document.title = `Recibo_${safeDoc}_${safeClient}_${formatFilenameTimestamp(now)}`;
+      const restoreTitle = () => {
+        document.title = previousTitle;
+        window.removeEventListener('afterprint', restoreTitle);
+      };
+      window.addEventListener('afterprint', restoreTitle);
+      window.setTimeout(() => {
+        window.print();
+        window.setTimeout(restoreTitle, 1500);
+      }, 60);
+    } catch (err) {
+      setPdfError(
+        err instanceof Error
+          ? `Não foi possível iniciar a impressão: ${err.message}`
+          : 'Não foi possível iniciar a impressão.'
+      );
+    }
   };
 
   return (
@@ -141,6 +162,19 @@ export function ReceiptPreviewModal({
         </div>
       </div>
 
+      {pdfError && (
+        <div className="bg-red-50 border-b border-red-200 px-4 sm:px-6 py-2.5 text-xs text-red-800 flex items-center justify-between gap-3 no-print">
+          <span>{pdfError}</span>
+          <button
+            type="button"
+            onClick={() => setPdfError('')}
+            className="font-semibold text-red-900 underline cursor-pointer shrink-0"
+          >
+            Fechar
+          </button>
+        </div>
+      )}
+
       {/* Printable Body */}
       <div className="flex-1 p-3 sm:p-8 flex justify-center print-only-container">
         {formatMode === 'A4' ? (
@@ -196,8 +230,8 @@ export function ReceiptPreviewModal({
                   <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
                     Recebemos de (Cliente)
                   </div>
-                  <div className="text-sm font-bold text-slate-900">{receipt.clientName}</div>
-                  <div className="font-mono text-slate-700 mt-1">NIF: {receipt.clientNif}</div>
+                  <div className="text-sm font-bold text-slate-900">{safeClientName}</div>
+                  <div className="font-mono text-slate-700 mt-1">NIF: {safeClientNif}</div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 sm:border-l sm:border-slate-200 sm:pl-6">

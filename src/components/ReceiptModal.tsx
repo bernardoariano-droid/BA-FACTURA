@@ -44,14 +44,21 @@ export function ReceiptModal({
       return;
     }
 
-    onSubmit({
-      invoiceId: invoice.id,
-      amount: Number(numericAmount.toFixed(2)),
-      issueDate,
-      paymentMethod,
-      reference: reference.trim(),
-      notes: notes.trim(),
-    });
+    try {
+      setError('');
+      onSubmit({
+        invoiceId: invoice.id,
+        amount: Number(numericAmount.toFixed(2)),
+        issueDate,
+        paymentMethod,
+        reference: reference.trim(),
+        notes: notes.trim(),
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Ocorreu um erro ao emitir o recibo.'
+      );
+    }
   };
 
   return (
@@ -63,7 +70,7 @@ export function ReceiptModal({
               Emitir Recibo ({nextReceiptNumber})
             </h3>
             <p className="text-xs text-rose-100/80 mt-0.5 font-mono truncate">
-              Fatura {invoice.fullNumber} · {invoice.clientSnapshot.name}
+              Fatura {invoice.fullNumber} · {invoice.clientSnapshot?.name || 'Consumidor Final'}
             </p>
           </div>
           <button

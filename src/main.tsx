@@ -49,9 +49,13 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
     };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Error captured by boundary to prevent blank screen
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('BA FACTURA ErrorBoundary:', error, info);
   }
+
+  private handleRetryRender = () => {
+    this.setState({ hasError: false, errorMessage: '' });
+  };
 
   private handleResetAndReload = async () => {
     try {
@@ -80,19 +84,33 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
             </div>
             <div className="space-y-1.5">
               <h1 className="text-base font-bold text-[#1F1216]">
-                Não foi possível abrir a aplicação
+                Ocorreu um erro inesperado
               </h1>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Ocorreu uma falha temporária de carregamento ou cache desactualizado no navegador.
+                Não foi possível concluir a operação solicitada. Pode tentar novamente ou limpar a cache do navegador.
               </p>
+              {this.state.errorMessage && (
+                <p className="mt-2 px-3 py-2 bg-[#FAF7F8] border border-[#EADEE2] rounded-lg text-[11px] font-mono text-[#6B122B] break-words">
+                  {this.state.errorMessage}
+                </p>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={this.handleResetAndReload}
-              className="w-full px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg cursor-pointer transition-colors"
-            >
-              Limpar Cache e Recarregar
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                onClick={this.handleRetryRender}
+                className="flex-1 px-4 py-2.5 bg-white hover:bg-[#FDF2F5] border border-[#EADEE2] text-[#4A0B1D] text-sm font-semibold rounded-lg cursor-pointer transition-colors"
+              >
+                Tentar Novamente
+              </button>
+              <button
+                type="button"
+                onClick={this.handleResetAndReload}
+                className="flex-1 px-4 py-2.5 bg-[#6B122B] hover:bg-[#881637] text-white text-sm font-semibold rounded-lg cursor-pointer transition-colors"
+              >
+                Limpar Cache e Recarregar
+              </button>
+            </div>
           </div>
         </div>
       );

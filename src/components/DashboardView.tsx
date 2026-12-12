@@ -479,12 +479,12 @@ export function DashboardView({
       ) {
         continue;
       }
-      const key = inv.issueDate.slice(0, 7);
+      const key = typeof inv.issueDate === 'string' ? inv.issueDate.slice(0, 7) : '';
       const bucket = buckets.find((b) => b.key === key);
       if (bucket) {
         const sign = inv.docType === 'NC' ? -1 : 1;
-        bucket.billed += sign * inv.totalPayable;
-        bucket.collected += sign * inv.paidAmount;
+        bucket.billed += sign * (Number(inv.totalPayable) || 0);
+        bucket.collected += sign * (Number(inv.paidAmount) || 0);
       }
     }
 
@@ -548,7 +548,7 @@ export function DashboardView({
         continue;
       }
       const sign = inv.docType === 'NC' ? -1 : 1;
-      for (const line of inv.lines) {
+      for (const line of Array.isArray(inv.lines) ? inv.lines : []) {
         const label =
           line.type === 'S'
             ? 'Serviços'
@@ -557,7 +557,7 @@ export function DashboardView({
             : line.taxRate <= 7
             ? 'Taxa Reduzida'
             : 'Produtos (IVA 14%)';
-        totals.set(label, (totals.get(label) || 0) + sign * line.total);
+        totals.set(label, (totals.get(label) || 0) + sign * (Number(line.total) || 0));
       }
     }
 
@@ -599,13 +599,13 @@ export function DashboardView({
       )
         continue;
       const existing = map.get(inv.clientId) ?? {
-        name: inv.clientSnapshot.name,
-        nif: inv.clientSnapshot.nif,
+        name: inv.clientSnapshot?.name || 'Consumidor Final',
+        nif: inv.clientSnapshot?.nif || '999999999',
         total: 0,
         count: 0,
       };
       const sign = inv.docType === 'NC' ? -1 : 1;
-      existing.total += sign * inv.totalPayable;
+      existing.total += sign * (Number(inv.totalPayable) || 0);
       existing.count += 1;
       map.set(inv.clientId, existing);
     }
@@ -1564,7 +1564,7 @@ export function DashboardView({
                             {inv.fullNumber}
                           </div>
                           <div className="font-medium text-sm text-[#1F1216] truncate">
-                            {inv.clientSnapshot.name}
+                            {inv.clientSnapshot?.name || 'Consumidor Final'}
                           </div>
                           <div className="text-[11px] text-slate-500 truncate">
                             {inv.branchName || 'Sede'}
@@ -1643,7 +1643,7 @@ export function DashboardView({
                           </td>
                           <td className="py-3 px-4 min-w-[160px]">
                             <div className="font-medium text-[#1F1216] truncate max-w-[200px]">
-                              {inv.clientSnapshot.name}
+                              {inv.clientSnapshot?.name || 'Consumidor Final'}
                             </div>
                             <div className="text-[11px] text-slate-500 truncate max-w-[200px]">
                               {inv.branchName || 'Sede'}

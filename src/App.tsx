@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Component, type ErrorInfo, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { AuthGateScreen } from './components/AuthGateScreen';
 import { BranchesSellersView } from './components/BranchesSellersView';
 import { ClientsView } from './components/ClientsView';
@@ -28,6 +28,64 @@ import { TopHeader } from './components/TopHeader';
 import { useBillingStore } from './hooks/useBillingStore';
 import type { ActiveRoute, Invoice, InvoiceDocType, Receipt } from './types/billing';
 import { getTodayISO } from './utils/formatters';
+
+class ModalErrorBoundary extends Component<
+  { children: ReactNode; onClose: () => void },
+  { hasError: boolean; errorMessage: string }
+> {
+  constructor(props: { children: ReactNode; onClose: () => void }) {
+    super(props);
+    this.state = { hasError: false, errorMessage: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return {
+      hasError: true,
+      errorMessage: error?.message || 'Erro inesperado ao apresentar o documento.',
+    };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('BA FACTURA ModalErrorBoundary:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="fixed inset-0 z-50 bg-[#1F1216]/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white border border-[#EADEE2] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-center">
+            <h3 className="font-display font-bold text-lg text-[#4A0B1D]">
+              Não foi possível abrir esta janela
+            </h3>
+            <p className="text-xs text-slate-600">
+              {this.state.errorMessage}
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => this.setState({ hasError: false, errorMessage: '' })}
+                className="px-4 py-2 text-xs font-semibold text-[#4A0B1D] bg-[#FAF7F8] border border-[#EADEE2] hover:bg-[#FDF2F5] rounded-lg cursor-pointer"
+              >
+                Tentar Novamente
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false, errorMessage: '' });
+                  this.props.onClose();
+                }}
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg cursor-pointer"
+              >
+                Fechar Janela
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function App() {
   const store = useBillingStore();
@@ -557,66 +615,74 @@ export default function App() {
       </div>
 
       {store.permissions.canOperateSales && editorState.open && (
-        <InvoiceEditorModal
-          currentUser={store.currentUser}
-          company={store.activeCompany}
-          branches={store.branches}
-          activeBranch={store.activeBranch}
-          sellers={store.sellers}
-          clients={store.clients}
-          products={store.products}
-          initialDocType={editorState.docType}
-          creditNoteSource={editorState.creditSource}
-          onClose={() => setEditorState({ open: false })}
-          onQuickCreateClient={(data) => store.saveClient(data)}
-          onSubmit={(payload) => {
-            const created = store.createInvoice(payload);
-            setEditorState({ open: false });
-            if (created && created.status !== 'RASCUNHO') {
-              setPreviewInvoice(created);
-            }
-            return created;
-          }}
-        />
+        <ModalErrorBoundary onClose={() => setEditorState({ open: false })}>
+          <InvoiceEditorModal
+            currentUser={store.currentUser}
+            company={store.activeCompany}
+            branches={store.branches}
+            activeBranch={store.activeBranch}
+            sellers={store.sellers}
+            clients={store.clients}
+            products={store.products}
+            initialDocType={editorState.docType}
+            creditNoteSource={editorState.creditSource}
+            onClose={() => setEditorState({ open: false })}
+            onQuickCreateClient={(data) => store.saveClient(data)}
+            onSubmit={(payload) => {
+              const created = store.createInvoice(payload);
+              setEditorState({ open: false });
+              if (created && created.status !== 'RASCUNHO') {
+                setPreviewInvoice(created);
+              }
+              return created;
+            }}
+          />
+        </ModalErrorBoundary>
       )}
 
       {store.permissions.canOperateSales && previewInvoice && (
-        <InvoicePreviewModal
-          company={store.activeCompany}
-          invoice={
-            store.invoices.find((i) => i.id === previewInvoice.id) ?? previewInvoice
-          }
-          onClose={() => setPreviewInvoice(null)}
-          onIssueReceipt={(inv) => {
-            setPreviewInvoice(null);
-            setReceiptTarget(inv);
-          }}
-          onConvertProforma={(inv, targetType) => {
-            const converted = store.convertProformaToFiscal(inv.id, targetType);
-            if (converted) setPreviewInvoice(converted);
-          }}
-        />
+        <ModalErrorBoundary onClose={() => setPreviewInvoice(null)}>
+          <InvoicePreviewModal
+            company={store.activeCompany}
+            invoice={
+              store.invoices.find((i) => i.id === previewInvoice.id) ?? previewInvoice
+            }
+            onClose={() => setPreviewInvoice(null)}
+            onIssueReceipt={(inv) => {
+              setPreviewInvoice(null);
+              setReceiptTarget(inv);
+            }}
+            onConvertProforma={(inv, targetType) => {
+              const converted = store.convertProformaToFiscal(inv.id, targetType);
+              if (converted) setPreviewInvoice(converted);
+            }}
+          />
+        </ModalErrorBoundary>
       )}
 
       {store.permissions.canOperateSales && previewReceipt && (
-        <ReceiptPreviewModal
-          company={store.activeCompany}
-          receipt={previewReceipt}
-          onClose={() => setPreviewReceipt(null)}
-        />
+        <ModalErrorBoundary onClose={() => setPreviewReceipt(null)}>
+          <ReceiptPreviewModal
+            company={store.activeCompany}
+            receipt={previewReceipt}
+            onClose={() => setPreviewReceipt(null)}
+          />
+        </ModalErrorBoundary>
       )}
 
       {store.permissions.canOperateSales && receiptTarget && (
-        <ReceiptModal
-          invoice={receiptTarget}
-          nextReceiptNumber={`RC ${store.activeCompany.invoiceSeries}/${store.activeCompany.nextNumbers.RC ?? 1}`}
-          onClose={() => setReceiptTarget(null)}
-          onSubmit={(params) => {
-            const created = store.issueReceipt(params);
-            setReceiptTarget(null);
-            if (created) setPreviewReceipt(created);
-          }}
-        />
+        <ModalErrorBoundary onClose={() => setReceiptTarget(null)}>
+          <ReceiptModal
+            invoice={receiptTarget}
+            nextReceiptNumber={`RC ${store.activeCompany.invoiceSeries || '2026'}/${store.activeCompany.nextNumbers?.RC ?? 1}`}
+            onClose={() => setReceiptTarget(null)}
+            onSubmit={(params) => {
+              const created = store.issueReceipt(params);
+              setReceiptTarget(null);
+              if (created) setPreviewReceipt(created);
+            }}
+          />
+        </ModalErrorBoundary>
       )}
 
       <MobileBottomNav

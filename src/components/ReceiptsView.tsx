@@ -25,26 +25,51 @@ export function ReceiptsView({
   onPreviewReceipt,
 }: ReceiptsViewProps) {
   const [search, setSearch] = useState('');
+  const [pdfError, setPdfError] = useState('');
+
+  const handleExportPdf = (rc: Receipt) => {
+    if (!company) return;
+    try {
+      setPdfError('');
+      exportReceiptPdf(company, rc);
+    } catch (err) {
+      setPdfError(
+        err instanceof Error ? `Erro ao gerar recibo PDF: ${err.message}` : 'Erro ao gerar recibo PDF.'
+      );
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return receipts;
     return receipts.filter(
       (r) =>
-        r.fullNumber.toLowerCase().includes(q) ||
-        r.invoiceFullNumber.toLowerCase().includes(q) ||
-        r.clientName.toLowerCase().includes(q) ||
-        r.reference.toLowerCase().includes(q)
+        (r.fullNumber || '').toLowerCase().includes(q) ||
+        (r.invoiceFullNumber || '').toLowerCase().includes(q) ||
+        (r.clientName || '').toLowerCase().includes(q) ||
+        (r.reference || '').toLowerCase().includes(q)
     );
   }, [receipts, search]);
 
   const totalReceived = useMemo(
-    () => receipts.reduce((sum, r) => sum + r.amount, 0),
+    () => receipts.reduce((sum, r) => sum + (Number(r.amount) || 0), 0),
     [receipts]
   );
 
   return (
     <div className="space-y-6">
+      {pdfError && (
+        <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-xl flex items-center justify-between gap-3">
+          <span>{pdfError}</span>
+          <button
+            type="button"
+            onClick={() => setPdfError('')}
+            className="font-semibold underline cursor-pointer shrink-0"
+          >
+            Fechar
+          </button>
+        </div>
+      )}
       {/* Pending Invoices Ready for Settlement */}
       {openInvoices.length > 0 && (
         <div className="bg-white border border-[#EADEE2] rounded-xl overflow-hidden shadow-2xs">
@@ -73,7 +98,7 @@ export function ReceiptsView({
                       </span>
                       <span className="text-slate-400" aria-hidden="true">·</span>
                       <span className="font-medium text-[#1F1216] truncate">
-                        {inv.clientSnapshot.name}
+                        {inv.clientSnapshot?.name || 'Consumidor Final'}
                       </span>
                     </div>
                     <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
@@ -157,7 +182,7 @@ export function ReceiptsView({
                       {company && (
                         <button
                           type="button"
-                          onClick={() => exportReceiptPdf(company, rc)}
+                          onClick={() => handleExportPdf(rc)}
                           className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg cursor-pointer"
                         >
                           PDF
@@ -230,7 +255,7 @@ export function ReceiptsView({
                           {company && (
                             <button
                               type="button"
-                              onClick={() => exportReceiptPdf(company, rc)}
+                              onClick={() => handleExportPdf(rc)}
                               className="p-1.5 text-[#6B122B] hover:bg-[#FDF2F5] rounded-md transition-colors cursor-pointer"
                               title="Descarregar Recibo em PDF"
                             >

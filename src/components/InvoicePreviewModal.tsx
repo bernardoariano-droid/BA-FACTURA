@@ -40,9 +40,23 @@ export function InvoicePreviewModal({
     'ORIGINAL'
   );
   const [generatedAt, setGeneratedAt] = useState<Date>(() => new Date());
+  const [pdfError, setPdfError] = useState('');
 
-  const docInfo = DOC_TYPE_INFO[invoice.docType];
+  const docInfo = DOC_TYPE_INFO[invoice.docType] ?? DOC_TYPE_INFO.FT;
   const regimeInfo = TAX_REGIMES.find((t) => t.value === company.taxRegime);
+  const clientSnap = invoice.clientSnapshot ?? {
+    name: 'Consumidor Final',
+    nif: '999999999',
+    address: '',
+    city: company.province || 'Luanda',
+    province: company.province || 'Luanda',
+    phone: '',
+  };
+  const safeClientName = clientSnap.name || 'Consumidor Final';
+  const safeClientNif = clientSnap.nif || '999999999';
+  const safeLines = Array.isArray(invoice.lines) ? invoice.lines : [];
+  const safeTotalPayable = Number(invoice.totalPayable) || 0;
+  const safeTotalTax = Number(invoice.totalTax) || 0;
   const emissionDateTime = formatDocumentDateTimeAO(invoice.issueDate, invoice.createdAt);
   const generatedDateTime = formatNowDateTimeAO(generatedAt);
   const copyLabel =
@@ -57,47 +71,66 @@ export function InvoicePreviewModal({
       string,
       { rate: number; exemptionCode?: string; base: number; tax: number }
     >();
-    for (const l of invoice.lines) {
-      const key = `${l.taxRate}-${l.exemptionCode || ''}`;
+    for (const l of safeLines) {
+      const rate = Number(l.taxRate) || 0;
+      const key = `${rate}-${l.exemptionCode || ''}`;
       const existing = map.get(key) ?? {
-        rate: l.taxRate,
+        rate,
         exemptionCode: l.exemptionCode,
         base: 0,
         tax: 0,
       };
-      existing.base += l.taxableBase;
-      existing.tax += l.taxAmount;
+      existing.base += Number(l.taxableBase) || 0;
+      existing.tax += Number(l.taxAmount) || 0;
       map.set(key, existing);
     }
     return Array.from(map.values());
-  }, [invoice.lines]);
+  }, [safeLines]);
 
   const qrMatrix = useMemo(() => {
-    const payload = `NIF:${company.nif}|DOC:${invoice.fullNumber}|DT:${emissionDateTime}|CLI:${invoice.clientSnapshot.name}|TOT:${invoice.totalPayable.toFixed(2)}|IVA:${invoice.totalTax.toFixed(2)}|H:${invoice.hashCode}`;
+    const payload = `NIF:${company.nif}|DOC:${invoice.fullNumber}|DT:${emissionDateTime}|CLI:${safeClientName}|TOT:${safeTotalPayable.toFixed(2)}|IVA:${safeTotalTax.toFixed(2)}|H:${invoice.hashCode || '0000'}`;
     return generateDeterministicQrMatrix(payload, 21);
-  }, [company.nif, emissionDateTime, invoice]);
+  }, [company.nif, emissionDateTime, invoice.fullNumber, invoice.hashCode, safeClientName, safeTotalPayable, safeTotalTax]);
 
   const handleDownloadPdf = () => {
-    setGeneratedAt(new Date());
-    exportInvoicePdf(company, invoice, copyLabel);
+    try {
+      setPdfError('');
+      setGeneratedAt(new Date());
+      exportInvoicePdf(company, invoice, copyLabel);
+    } catch (err) {
+      setPdfError(
+        err instanceof Error
+          ? `Não foi possível gerar o PDF: ${err.message}`
+          : 'Não foi possível gerar o PDF do documento.'
+      );
+    }
   };
 
   const handlePrint = () => {
-    const now = new Date();
-    setGeneratedAt(now);
-    const previousTitle = document.title;
-    const safeDoc = sanitizeFilenamePart(invoice.fullNumber, 28);
-    const safeClient = sanitizeFilenamePart(invoice.clientSnapshot.name, 32);
-    document.title = `${safeDoc}_${safeClient}_${formatFilenameTimestamp(now)}`;
-    const restoreTitle = () => {
-      document.title = previousTitle;
-      window.removeEventListener('afterprint', restoreTitle);
-    };
-    window.addEventListener('afterprint', restoreTitle);
-    window.setTimeout(() => {
-      window.print();
-      window.setTimeout(restoreTitle, 1500);
-    }, 60);
+    try {
+      setPdfError('');
+      const now = new Date();
+      setGeneratedAt(now);
+      const previousTitle = document.title;
+      const safeDoc = sanitizeFilenamePart(invoice.fullNumber || 'DOC', 28);
+      const safeClient = sanitizeFilenamePart(safeClientName, 32);
+      document.title = `${safeDoc}_${safeClient}_${formatFilenameTimestamp(now)}`;
+      const restoreTitle = () => {
+        document.title = previousTitle;
+        window.removeEventListener('afterprint', restoreTitle);
+      };
+      window.addEventListener('afterprint', restoreTitle);
+      window.setTimeout(() => {
+        window.print();
+        window.setTimeout(restoreTitle, 1500);
+      }, 60);
+    } catch (err) {
+      setPdfError(
+        err instanceof Error
+          ? `Não foi possível iniciar a impressão: ${err.message}`
+          : 'Não foi possível iniciar a impressão.'
+      );
+    }
   };
 
   const canPay =
@@ -212,6 +245,20 @@ export function InvoicePreviewModal({
         </div>
       </div>
 
+      {/* Optional PDF/Print Error Banner */}
+      {pdfError && (
+        <div className="bg-red-50 border-b border-red-200 px-4 sm:px-6 py-2.5 text-xs text-red-800 flex items-center justify-between gap-3 no-print">
+          <span>{pdfError}</span>
+          <button
+            type="button"
+            onClick={() => setPdfError('')}
+            className="font-semibold text-red-900 underline cursor-pointer shrink-0"
+          >
+            Fechar
+          </button>
+        </div>
+      )}
+
       {/* Printable Document Canvas */}
       <div className="flex-1 p-3 sm:p-8 flex justify-center print-only-container">
         {formatMode === 'A4' ? (
@@ -288,18 +335,18 @@ export function InvoicePreviewModal({
                     Exmo.(s) Sr.(s) / Cliente
                   </div>
                   <div className="text-sm font-bold text-slate-900">
-                    {invoice.clientSnapshot.name}
+                    {safeClientName}
                   </div>
                   <div className="text-xs text-slate-700 mt-1 space-y-0.5">
                     <div>
                       <span className="font-semibold">NIF:</span>{' '}
-                      <span className="font-mono">{invoice.clientSnapshot.nif}</span>
+                      <span className="font-mono">{safeClientNif}</span>
                     </div>
-                    <div>{invoice.clientSnapshot.address}</div>
+                    {clientSnap.address && <div>{clientSnap.address}</div>}
                     <div>
-                      {invoice.clientSnapshot.city}, {invoice.clientSnapshot.province} · Angola
+                      {[clientSnap.city, clientSnap.province].filter(Boolean).join(', ') || 'Luanda'} · Angola
                     </div>
-                    {invoice.clientSnapshot.phone && <div>Tel: {invoice.clientSnapshot.phone}</div>}
+                    {clientSnap.phone && <div>Tel: {clientSnap.phone}</div>}
                   </div>
                 </div>
 
@@ -384,7 +431,7 @@ export function InvoicePreviewModal({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-xs">
-                    {invoice.lines.map((line) => (
+                    {safeLines.map((line) => (
                       <tr key={line.id}>
                         <td className="py-2.5 pr-2 font-mono text-slate-600 align-top">
                           {line.code}
@@ -398,22 +445,22 @@ export function InvoicePreviewModal({
                           )}
                         </td>
                         <td className="py-2.5 px-2 text-right font-mono tabular-nums align-top">
-                          {formatNumber(line.quantity, 2)}
+                          {formatNumber(Number(line.quantity) || 0, 2)}
                         </td>
                         <td className="py-2.5 px-2 font-mono text-slate-600 align-top">
                           {line.unit}
                         </td>
                         <td className="py-2.5 px-2 text-right font-mono tabular-nums align-top">
-                          {formatNumber(line.unitPrice)}
+                          {formatNumber(Number(line.unitPrice) || 0)}
                         </td>
                         <td className="py-2.5 px-2 text-right font-mono tabular-nums align-top">
-                          {line.discountPercent > 0 ? `${line.discountPercent}%` : '—'}
+                          {(Number(line.discountPercent) || 0) > 0 ? `${line.discountPercent}%` : '—'}
                         </td>
                         <td className="py-2.5 px-2 text-right font-mono tabular-nums align-top">
-                          {line.taxRate}%
+                          {Number(line.taxRate) || 0}%
                         </td>
                         <td className="py-2.5 pl-2 text-right font-mono font-semibold tabular-nums align-top whitespace-nowrap">
-                          {formatNumber(line.total)}
+                          {formatNumber(Number(line.total) || 0)}
                         </td>
                       </tr>
                     ))}
@@ -553,7 +600,7 @@ export function InvoicePreviewModal({
                   </div>
                 )}
                 <div className="font-mono text-[10.5px] text-slate-700 pt-0.5">
-                  Cliente: <span className="font-semibold text-slate-900">{invoice.clientSnapshot.name}</span> · Emissão: {emissionDateTime} · PDF/Impressão: {generatedDateTime}
+                  Cliente: <span className="font-semibold text-slate-900">{safeClientName}</span> · Emissão: {emissionDateTime} · PDF/Impressão: {generatedDateTime}
                 </div>
                 <div>
                   Os bens/serviços foram colocados à disposição do adquirente na data e local do documento.
@@ -603,8 +650,8 @@ export function InvoicePreviewModal({
             </div>
 
             <div className="border-b border-dashed border-slate-400 pb-3 space-y-0.5 text-[11px]">
-              <div>Cliente: {invoice.clientSnapshot.name}</div>
-              <div>NIF: {invoice.clientSnapshot.nif}</div>
+              <div>Cliente: {safeClientName}</div>
+              <div>NIF: {safeClientNif}</div>
               {invoice.transportInfo && (
                 <>
                   <div>Carga: {invoice.transportInfo.origin}</div>
@@ -617,14 +664,14 @@ export function InvoicePreviewModal({
             </div>
 
             <div className="border-b border-dashed border-slate-400 pb-3 space-y-2">
-              {invoice.lines.map((l) => (
+              {safeLines.map((l) => (
                 <div key={l.id}>
                   <div className="font-semibold">{l.description}</div>
                   <div className="flex justify-between text-[11px] tabular-nums">
                     <span>
-                      {l.quantity} {l.unit} x {formatNumber(l.unitPrice)} (IVA {l.taxRate}%)
+                      {l.quantity} {l.unit} x {formatNumber(Number(l.unitPrice) || 0)} (IVA {Number(l.taxRate) || 0}%)
                     </span>
-                    <span>{formatNumber(l.total)}</span>
+                    <span>{formatNumber(Number(l.total) || 0)}</span>
                   </div>
                 </div>
               ))}
@@ -670,7 +717,7 @@ export function InvoicePreviewModal({
                 </svg>
               </div>
               <div className="text-[10px] text-slate-600 space-y-0.5">
-                <div>Cliente: {invoice.clientSnapshot.name}</div>
+                <div>Cliente: {safeClientName}</div>
                 <div className="tabular-nums">Gerado: {generatedDateTime}</div>
               </div>
               <div>Obrigado pela preferência!</div>

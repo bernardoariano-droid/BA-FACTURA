@@ -455,18 +455,21 @@ export function exportSalesHistoryPdf(params: {
         'Estado',
       ],
     ],
-    body: invoices.map((inv) => [
-      inv.fullNumber,
-      formatDocumentDateTimeAO(inv.issueDate, inv.createdAt),
-      `${inv.clientSnapshot.name}\nNIF: ${inv.clientSnapshot.nif}`,
-      inv.branchName || 'Sede',
-      inv.sellerName || '—',
-      formatNumber(inv.taxableBase),
-      formatNumber(inv.totalTax),
-      formatNumber(inv.totalPayable),
-      formatNumber(inv.paidAmount),
-      inv.status,
-    ]),
+    body: invoices.map((inv) => {
+      const snap = inv.clientSnapshot ?? { name: 'Consumidor Final', nif: '999999999' };
+      return [
+        inv.fullNumber || '—',
+        formatDocumentDateTimeAO(inv.issueDate, inv.createdAt),
+        `${snap.name || 'Consumidor Final'}\nNIF: ${snap.nif || '999999999'}`,
+        inv.branchName || 'Sede',
+        inv.sellerName || '—',
+        formatNumber(Number(inv.taxableBase) || 0),
+        formatNumber(Number(inv.totalTax) || 0),
+        formatNumber(Number(inv.totalPayable) || 0),
+        formatNumber(Number(inv.paidAmount) || 0),
+        inv.status || 'EMITIDA',
+      ];
+    }),
   });
 
   drawPdfFooters(doc, company);
@@ -729,8 +732,19 @@ export function exportInvoicePdf(
   const generatedAt = new Date();
   const emissionDateTime = formatDocumentDateTimeAO(invoice.issueDate, invoice.createdAt);
   const generatedDateTime = formatNowDateTimeAO(generatedAt);
-  const docInfo = DOC_TYPE_INFO[invoice.docType];
+  const docInfo = DOC_TYPE_INFO[invoice.docType] ?? DOC_TYPE_INFO.FT;
   const regimeInfo = TAX_REGIMES.find((t) => t.value === company.taxRegime);
+  const snap = invoice.clientSnapshot ?? {
+    name: 'Consumidor Final',
+    nif: '999999999',
+    address: '',
+    city: company.province || 'Luanda',
+    province: company.province || 'Luanda',
+    phone: '',
+  };
+  const safeClientName = snap.name || 'Consumidor Final';
+  const safeClientNif = snap.nif || '999999999';
+  const safeLines = Array.isArray(invoice.lines) ? invoice.lines : [];
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -739,7 +753,7 @@ export function exportInvoicePdf(
   let y = drawPdfHeader(
     doc,
     company,
-    `${docInfo.name.toUpperCase()} · ${invoice.fullNumber}`,
+    `${docInfo.name.toUpperCase()} · ${invoice.fullNumber || ''}`,
     `${copyLabel} · Moeda: AOA (Kwanzas)`
   );
 
@@ -776,23 +790,23 @@ export function exportInvoicePdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(31, 18, 22);
-  doc.text(invoice.clientSnapshot.name, 18, y + 11.8, { maxWidth: 86 });
+  doc.text(safeClientName, 18, y + 11.8, { maxWidth: 86 });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(...SLATE_TEXT);
-  doc.text(`NIF: ${invoice.clientSnapshot.nif}`, 18, y + 17.2);
+  doc.text(`NIF: ${safeClientNif}`, 18, y + 17.2);
   const clientAddressLine = [
-    invoice.clientSnapshot.address,
-    [invoice.clientSnapshot.city, invoice.clientSnapshot.province].filter(Boolean).join(', '),
+    snap.address,
+    [snap.city, snap.province].filter(Boolean).join(', '),
   ]
     .filter(Boolean)
     .join(' · ');
   if (clientAddressLine) {
     doc.text(clientAddressLine, 18, y + 22, { maxWidth: 86 });
   }
-  if (invoice.clientSnapshot.phone) {
-    doc.text(`Tel: ${invoice.clientSnapshot.phone}`, 18, y + 27);
+  if (snap.phone) {
+    doc.text(`Tel: ${snap.phone}`, 18, y + 27);
   }
 
   // Right: Emission Date & Time (HH:mm:ss) + Metadata
@@ -895,17 +909,17 @@ export function exportInvoicePdf(
       7: { halign: 'right', fontStyle: 'bold', cellWidth: 26 },
     },
     head: [['Cód.', 'Descrição', 'Qtd.', 'Un.', 'Preço Unit.', 'Desc.', 'IVA', 'Total (Kz)']],
-    body: invoice.lines.map((line) => [
-      line.code,
+    body: safeLines.map((line) => [
+      line.code || 'ART',
       line.taxRate === 0 && line.exemptionCode
-        ? `${line.description}\n(Isento: ${line.exemptionCode})`
-        : line.description,
-      formatNumber(line.quantity, 2),
-      line.unit,
-      formatNumber(line.unitPrice),
-      line.discountPercent > 0 ? `${line.discountPercent}%` : '—',
-      `${line.taxRate}%`,
-      formatNumber(line.total),
+        ? `${line.description || ''}\n(Isento: ${line.exemptionCode})`
+        : line.description || '',
+      formatNumber(Number(line.quantity) || 0, 2),
+      line.unit || 'UN',
+      formatNumber(Number(line.unitPrice) || 0),
+      (Number(line.discountPercent) || 0) > 0 ? `${line.discountPercent}%` : '—',
+      `${Number(line.taxRate) || 0}%`,
+      formatNumber(Number(line.total) || 0),
     ]),
   });
 
@@ -924,16 +938,17 @@ export function exportInvoicePdf(
     string,
     { rate: number; exemptionCode?: string; base: number; tax: number }
   >();
-  for (const l of invoice.lines) {
-    const key = `${l.taxRate}-${l.exemptionCode || ''}`;
+  for (const l of safeLines) {
+    const rate = Number(l.taxRate) || 0;
+    const key = `${rate}-${l.exemptionCode || ''}`;
     const existing = taxMap.get(key) ?? {
-      rate: l.taxRate,
+      rate,
       exemptionCode: l.exemptionCode,
       base: 0,
       tax: 0,
     };
-    existing.base += l.taxableBase;
-    existing.tax += l.taxAmount;
+    existing.base += Number(l.taxableBase) || 0;
+    existing.tax += Number(l.taxAmount) || 0;
     taxMap.set(key, existing);
   }
   const taxRows = Array.from(taxMap.values()).map((t) => {
@@ -1082,7 +1097,7 @@ export function exportInvoicePdf(
   doc.setFontSize(7.8);
   doc.setTextColor(...SLATE_TEXT);
   doc.text(
-    `Registo PDF — Cliente: ${invoice.clientSnapshot.name} (NIF ${invoice.clientSnapshot.nif})`,
+    `Registo PDF — Cliente: ${safeClientName} (NIF ${safeClientNif})`,
     18,
     blockY + 13.5,
     { maxWidth: pageWidth - 36 }
@@ -1095,12 +1110,12 @@ export function exportInvoicePdf(
   );
 
   drawPdfFooters(doc, company, {
-    clientName: invoice.clientSnapshot.name,
+    clientName: safeClientName,
     generatedAt,
   });
 
-  const safeDocNum = sanitizeFilenamePart(invoice.fullNumber, 28);
-  const safeClient = sanitizeFilenamePart(invoice.clientSnapshot.name, 32);
+  const safeDocNum = sanitizeFilenamePart(invoice.fullNumber || 'DOC', 28);
+  const safeClient = sanitizeFilenamePart(safeClientName, 32);
   doc.save(`${safeDocNum}_${safeClient}_${formatFilenameTimestamp(generatedAt)}.pdf`);
 }
 
@@ -1112,6 +1127,8 @@ export function exportReceiptPdf(
   const generatedAt = new Date();
   const emissionDateTime = formatDocumentDateTimeAO(receipt.issueDate, receipt.createdAt);
   const generatedDateTime = formatNowDateTimeAO(generatedAt);
+  const safeClientName = receipt.clientName || 'Consumidor Final';
+  const safeClientNif = receipt.clientNif || '999999999';
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -1119,7 +1136,7 @@ export function exportReceiptPdf(
   let y = drawPdfHeader(
     doc,
     company,
-    `RECIBO · ${receipt.fullNumber}`,
+    `RECIBO · ${receipt.fullNumber || ''}`,
     `${copyLabel} · Documento de Quitação · Moeda: AOA`
   );
 
@@ -1138,12 +1155,12 @@ export function exportReceiptPdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(31, 18, 22);
-  doc.text(receipt.clientName, 18, y + 13.5, { maxWidth: 86 });
+  doc.text(safeClientName, 18, y + 13.5, { maxWidth: 86 });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(...SLATE_TEXT);
-  doc.text(`NIF: ${receipt.clientNif}`, 18, y + 20);
+  doc.text(`NIF: ${safeClientNif}`, 18, y + 20);
 
   // Right: Emission Date & Time (HH:mm:ss) + Payment Details
   doc.setFont('helvetica', 'bold');
@@ -1250,7 +1267,7 @@ export function exportReceiptPdf(
   doc.setFontSize(8);
   doc.setTextColor(...SLATE_TEXT);
   doc.text(
-    `Registo PDF — Cliente: ${receipt.clientName} (NIF ${receipt.clientNif})`,
+    `Registo PDF — Cliente: ${safeClientName} (NIF ${safeClientNif})`,
     18,
     regY + 11.5,
     { maxWidth: pageWidth - 36 }
@@ -1279,11 +1296,11 @@ export function exportReceiptPdf(
   );
 
   drawPdfFooters(doc, company, {
-    clientName: receipt.clientName,
+    clientName: safeClientName,
     generatedAt,
   });
 
-  const safeDocNum = sanitizeFilenamePart(receipt.fullNumber, 28);
-  const safeClient = sanitizeFilenamePart(receipt.clientName, 32);
+  const safeDocNum = sanitizeFilenamePart(receipt.fullNumber || 'RC', 28);
+  const safeClient = sanitizeFilenamePart(safeClientName, 32);
   doc.save(`Recibo_${safeDocNum}_${safeClient}_${formatFilenameTimestamp(generatedAt)}.pdf`);
 }

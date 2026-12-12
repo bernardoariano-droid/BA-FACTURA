@@ -201,27 +201,27 @@ export function InvoiceEditorModal({
       if (catalogTypeFilter !== 'ALL' && p.type !== catalogTypeFilter) return false;
       if (!q) return true;
       return (
-        p.name.toLowerCase().includes(q) ||
-        p.code.toLowerCase().includes(q) ||
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.code || '').toLowerCase().includes(q) ||
         (p.description || '').toLowerCase().includes(q) ||
-        p.unit.toLowerCase().includes(q)
+        (p.unit || '').toLowerCase().includes(q)
       );
     });
   }, [branchScopedProducts, catalogTypeFilter, productQuery]);
 
   const [lines, setLines] = useState<DraftLine[]>(() => {
-    if (creditNoteSource) {
+    if (creditNoteSource && Array.isArray(creditNoteSource.lines) && creditNoteSource.lines.length > 0) {
       return creditNoteSource.lines.map((l) => ({
         id: `dl-${Math.random().toString(36).slice(2, 8)}`,
         productId: l.productId,
-        code: l.code,
-        description: l.description,
-        type: l.type,
-        unit: l.unit,
-        quantity: l.quantity,
-        unitPrice: l.unitPrice,
-        discountPercent: l.discountPercent,
-        taxRate: l.taxRate,
+        code: l.code || 'ART-001',
+        description: l.description || '',
+        type: l.type || 'P',
+        unit: l.unit || 'UN',
+        quantity: Number(l.quantity) || 1,
+        unitPrice: Number(l.unitPrice) || 0,
+        discountPercent: Number(l.discountPercent) || 0,
+        taxRate: Number(l.taxRate) || 0,
         exemptionCode: l.exemptionCode || 'M00',
       }));
     }
@@ -278,8 +278,8 @@ export function InvoiceEditorModal({
   }, [computedLines, withholdingEnabled]);
 
   const selectedBranch = branches.find((b) => b.id === branchId) ?? activeBranch;
-  const activeSeries = selectedBranch?.seriesSuffix || company.invoiceSeries;
-  const nextDocNumber = `${docType} ${activeSeries}/${company.nextNumbers[docType] ?? 1}`;
+  const activeSeries = selectedBranch?.seriesSuffix || company.invoiceSeries || '2026';
+  const nextDocNumber = `${docType} ${activeSeries}/${company.nextNumbers?.[docType] ?? 1}`;
 
   const handleDocTypeChange = (nextType: InvoiceDocType) => {
     setDocType(nextType);
@@ -427,23 +427,27 @@ export function InvoiceEditorModal({
       setQcError(nifRes.message ?? 'NIF inválido.');
       return;
     }
-    const created = onQuickCreateClient({
-      name: qcName.trim(),
-      nif: qcNif.trim(),
-      type: qcNif.trim() === '999999999' ? 'PARTICULAR' : 'EMPRESA',
-      email: '',
-      phone: qcPhone.trim(),
-      address: qcAddress.trim() || qcProvince,
-      province: qcProvince,
-      city: qcProvince,
-    });
-    setClientId(created.id);
-    setShowQuickClient(false);
-    setQcName('');
-    setQcNif('');
-    setQcAddress('');
-    setQcPhone('');
-    setQcError('');
+    try {
+      const created = onQuickCreateClient({
+        name: qcName.trim(),
+        nif: qcNif.trim(),
+        type: qcNif.trim() === '999999999' ? 'PARTICULAR' : 'EMPRESA',
+        email: '',
+        phone: qcPhone.trim(),
+        address: qcAddress.trim() || qcProvince,
+        province: qcProvince,
+        city: qcProvince,
+      });
+      setClientId(created.id);
+      setShowQuickClient(false);
+      setQcName('');
+      setQcNif('');
+      setQcAddress('');
+      setQcPhone('');
+      setQcError('');
+    } catch (err) {
+      setQcError(err instanceof Error ? err.message : 'Não foi possível criar o cliente.');
+    }
   };
 
   const handleSave = (asDraft: boolean) => {
@@ -458,8 +462,9 @@ export function InvoiceEditorModal({
       setError('Adicione pelo menos uma linha com descrição e quantidade válida.');
       return;
     }
+    const docLabel = DOC_TYPE_INFO[docType]?.name ?? docType;
     if ((docType === 'NC' || docType === 'ND') && !referenceDocNumber.trim()) {
-      setError(`Indique o número do documento de origem para a ${DOC_TYPE_INFO[docType].name}.`);
+      setError(`Indique o número do documento de origem para a ${docLabel}.`);
       return;
     }
     if (docType === 'GR' && (!transportOrigin.trim() || !transportDestination.trim())) {
@@ -467,30 +472,39 @@ export function InvoiceEditorModal({
       return;
     }
 
-    onSubmit({
-      docType,
-      issueDate,
-      dueDate,
-      clientId,
-      branchId: branchId || undefined,
-      sellerId: sellerId || undefined,
-      lines: validLines,
-      withholdingTaxRate: totals.withholdingTaxRate,
-      paymentMethod,
-      referenceDocNumber: referenceDocNumber.trim() || undefined,
-      reason: reason.trim() || undefined,
-      transportInfo:
-        docType === 'GR'
-          ? {
-              origin: transportOrigin.trim(),
-              destination: transportDestination.trim(),
-              vehiclePlate: vehiclePlate.trim().toUpperCase(),
-              driverName: driverName.trim(),
-            }
-          : undefined,
-      notes: notes.trim(),
-      asDraft,
-    });
+    try {
+      setError('');
+      onSubmit({
+        docType,
+        issueDate,
+        dueDate,
+        clientId,
+        branchId: branchId || undefined,
+        sellerId: sellerId || undefined,
+        lines: validLines,
+        withholdingTaxRate: totals.withholdingTaxRate,
+        paymentMethod,
+        referenceDocNumber: referenceDocNumber.trim() || undefined,
+        reason: reason.trim() || undefined,
+        transportInfo:
+          docType === 'GR'
+            ? {
+                origin: transportOrigin.trim(),
+                destination: transportDestination.trim(),
+                vehiclePlate: vehiclePlate.trim().toUpperCase(),
+                driverName: driverName.trim(),
+              }
+            : undefined,
+        notes: notes.trim(),
+        asDraft,
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Ocorreu um erro ao emitir o documento. Verifique os dados e tente novamente.'
+      );
+    }
   };
 
   return (
@@ -1435,7 +1449,7 @@ export function InvoiceEditorModal({
               onClick={() => handleSave(false)}
               className="px-4 sm:px-5 py-2 text-sm font-semibold text-white bg-[#6B122B] hover:bg-[#881637] rounded-lg cursor-pointer shadow-xs"
             >
-              Emitir {DOC_TYPE_INFO[docType].name}
+              Emitir {DOC_TYPE_INFO[docType]?.name ?? docType}
             </button>
           </div>
         </div>

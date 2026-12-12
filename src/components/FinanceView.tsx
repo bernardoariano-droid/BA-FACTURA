@@ -908,7 +908,7 @@ export function FinanceView({
                           </span>
                           <span className="text-slate-400" aria-hidden="true">·</span>
                           <span className="font-medium text-[#1F1216] truncate">
-                            {inv.clientSnapshot.name}
+                            {inv.clientSnapshot?.name || 'Consumidor Final'}
                           </span>
                         </div>
                         <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">

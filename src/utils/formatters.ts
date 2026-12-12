@@ -84,17 +84,21 @@ function threeDigitsToPt(n: number): string {
 }
 
 function integerToPtWords(num: number): string {
-  if (num === 0) return 'zero';
+  if (!Number.isFinite(num) || num <= 0) return 'zero';
+  if (num > 999_999_999_999_999) {
+    return new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 0 }).format(num);
+  }
 
   const scales = [
     { singular: '', plural: '' },
     { singular: 'mil', plural: 'mil' },
     { singular: 'milhão', plural: 'milhões' },
     { singular: 'mil milhões', plural: 'mil milhões' },
+    { singular: 'bilião', plural: 'biliões' },
   ];
 
   const groups: number[] = [];
-  let n = num;
+  let n = Math.floor(num);
   while (n > 0) {
     groups.push(n % 1000);
     n = Math.floor(n / 1000);
@@ -108,7 +112,11 @@ function integerToPtWords(num: number): string {
       parts.push('mil');
     } else {
       const text = threeDigitsToPt(val);
-      const scale = i > 0 ? ` ${val === 1 ? scales[i].singular : scales[i].plural}` : '';
+      const scaleEntry = scales[i];
+      const scale =
+        i > 0 && scaleEntry
+          ? ` ${val === 1 ? scaleEntry.singular : scaleEntry.plural}`
+          : '';
       parts.push(`${text}${scale}`);
     }
   }
@@ -149,7 +157,7 @@ export function formatNumber(amount: number, decimals = 2): string {
 }
 
 export function formatDateAO(isoDate: string): string {
-  if (!isoDate) return '—';
+  if (!isoDate || typeof isoDate !== 'string') return '—';
   const parts = isoDate.split('T')[0].split('-');
   if (parts.length !== 3) return isoDate;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
@@ -271,6 +279,8 @@ export function getStatusLabel(status: InvoiceStatus, docType?: InvoiceDocType):
       return 'Anulada';
     case 'RASCUNHO':
       return 'Rascunho';
+    default:
+      return String(status || 'Emitida');
   }
 }
 
@@ -286,6 +296,8 @@ export function getPaymentMethodLabel(method: PaymentMethod): string {
       return 'Numerário (Kz)';
     case 'CHEQUE':
       return 'Cheque';
+    default:
+      return 'Transferência Bancária';
   }
 }
 
@@ -379,24 +391,32 @@ export function generateSaftAoXml(
   let totalCredit = 0;
 
   for (const inv of fiscalInvoices) {
+    const snap = inv.clientSnapshot ?? {
+      name: 'Consumidor Final',
+      nif: '999999999',
+      address: '',
+      province: company.province || 'Luanda',
+      city: company.municipality || 'Luanda',
+    };
     if (!uniqueClients.has(inv.clientId)) {
-      uniqueClients.set(inv.clientId, { id: inv.clientId, ...inv.clientSnapshot });
+      uniqueClients.set(inv.clientId, { id: inv.clientId, ...snap });
     }
-    for (const line of inv.lines) {
+    for (const line of inv.lines || []) {
       if (!uniqueProducts.has(line.code)) {
         uniqueProducts.set(line.code, {
-          code: line.code,
-          description: line.description,
-          type: line.type,
-          unit: line.unit,
+          code: line.code || 'ART',
+          description: line.description || 'Artigo',
+          type: line.type || 'P',
+          unit: line.unit || 'UN',
         });
       }
     }
     if (inv.status !== 'ANULADA') {
+      const base = Number(inv.taxableBase) || 0;
       if (inv.docType === 'NC') {
-        totalDebit += inv.taxableBase;
+        totalDebit += base;
       } else {
-        totalCredit += inv.taxableBase;
+        totalCredit += base;
       }
     }
   }
@@ -656,20 +676,24 @@ export function generateCsvSummary(invoices: Invoice[]): string {
     'Estado',
   ];
 
-  const rows = invoices.map((inv) => [
-    inv.fullNumber,
-    inv.docType,
-    inv.issueDate,
-    inv.dueDate,
-    `"${inv.clientSnapshot.name.replace(/"/g, '""')}"`,
-    inv.clientSnapshot.nif,
-    inv.taxableBase.toFixed(2),
-    inv.totalTax.toFixed(2),
-    inv.withholdingTaxAmount.toFixed(2),
-    inv.totalPayable.toFixed(2),
-    inv.paidAmount.toFixed(2),
-    inv.status,
-  ]);
+  const rows = invoices.map((inv) => {
+    const clientName = inv.clientSnapshot?.name || 'Consumidor Final';
+    const clientNif = inv.clientSnapshot?.nif || '999999999';
+    return [
+      inv.fullNumber || '',
+      inv.docType || 'FT',
+      inv.issueDate || '',
+      inv.dueDate || '',
+      `"${clientName.replace(/"/g, '""')}"`,
+      clientNif,
+      (Number(inv.taxableBase) || 0).toFixed(2),
+      (Number(inv.totalTax) || 0).toFixed(2),
+      (Number(inv.withholdingTaxAmount) || 0).toFixed(2),
+      (Number(inv.totalPayable) || 0).toFixed(2),
+      (Number(inv.paidAmount) || 0).toFixed(2),
+      inv.status || 'EMITIDA',
+    ];
+  });
 
   return [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\n');
 }

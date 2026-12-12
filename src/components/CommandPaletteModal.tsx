@@ -296,9 +296,9 @@ export function CommandPaletteModal({
       const matchedCompanies = companies
         .filter(
           (c) =>
-            c.name.toLowerCase().includes(q) ||
-            c.nif.toLowerCase().includes(q) ||
-            c.province.toLowerCase().includes(q) ||
+            (c.name || '').toLowerCase().includes(q) ||
+            (c.nif || '').toLowerCase().includes(q) ||
+            (c.province || '').toLowerCase().includes(q) ||
             (c.email || '').toLowerCase().includes(q)
         )
         .slice(0, 6);
@@ -320,8 +320,8 @@ export function CommandPaletteModal({
       const matchedAdmins = companyAdmins
         .filter(
           (u) =>
-            u.name.toLowerCase().includes(q) ||
-            u.email.toLowerCase().includes(q)
+            (u.name || '').toLowerCase().includes(q) ||
+            (u.email || '').toLowerCase().includes(q)
         )
         .slice(0, 6);
 
@@ -351,18 +351,20 @@ export function CommandPaletteModal({
     const matchedInvoices = invoices
       .filter(
         (inv) =>
-          inv.fullNumber.toLowerCase().includes(q) ||
-          inv.clientSnapshot.name.toLowerCase().includes(q) ||
-          inv.clientSnapshot.nif.toLowerCase().includes(q)
+          (inv.fullNumber || '').toLowerCase().includes(q) ||
+          (inv.clientSnapshot?.name || '').toLowerCase().includes(q) ||
+          (inv.clientSnapshot?.nif || '').toLowerCase().includes(q)
       )
       .slice(0, 5);
 
     for (const inv of matchedInvoices) {
+      const clientName = inv.clientSnapshot?.name || 'Consumidor Final';
+      const clientNif = inv.clientSnapshot?.nif || '999999999';
       list.push({
         id: `inv-${inv.id}`,
         group: 'Documentos',
-        title: `${inv.fullNumber} — ${inv.clientSnapshot.name}`,
-        subtitle: `${formatDateAO(inv.issueDate)} · NIF ${inv.clientSnapshot.nif}`,
+        title: `${inv.fullNumber} — ${clientName}`,
+        subtitle: `${formatDateAO(inv.issueDate)} · NIF ${clientNif}`,
         rightText: formatKz(inv.totalPayable),
         icon: FileText,
         action: () => {
@@ -376,9 +378,9 @@ export function CommandPaletteModal({
     const matchedClients = clients
       .filter(
         (c) =>
-          c.name.toLowerCase().includes(q) ||
-          c.nif.toLowerCase().includes(q) ||
-          c.province.toLowerCase().includes(q)
+          (c.name || '').toLowerCase().includes(q) ||
+          (c.nif || '').toLowerCase().includes(q) ||
+          (c.province || '').toLowerCase().includes(q)
       )
       .slice(0, 4);
 
@@ -400,8 +402,8 @@ export function CommandPaletteModal({
     const matchedProducts = products
       .filter(
         (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.code.toLowerCase().includes(q)
+          (p.name || '').toLowerCase().includes(q) ||
+          (p.code || '').toLowerCase().includes(q)
       )
       .slice(0, 4);
 

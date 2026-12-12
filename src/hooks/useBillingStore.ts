@@ -76,6 +76,248 @@ interface LegacySeller {
   createdAt: string;
 }
 
+function toSafeNumber(val: unknown, fallback = 0): number {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function toSafeString(val: unknown, fallback = ''): string {
+  return typeof val === 'string' ? val : val == null ? fallback : String(val);
+}
+
+const VALID_DOC_TYPES: InvoiceDocType[] = ['FT', 'FR', 'FP', 'NC', 'ND', 'GR'];
+const VALID_INVOICE_STATUSES: InvoiceStatus[] = [
+  'EMITIDA',
+  'PAGA',
+  'PARCIAL',
+  'VENCIDA',
+  'ANULADA',
+  'RASCUNHO',
+];
+
+function normalizeCompanyProfile(raw: Partial<CompanyProfile> | null | undefined): CompanyProfile {
+  const c = raw ?? {};
+  return {
+    ...DEFAULT_COMPANY_PROFILE,
+    ...c,
+    id: toSafeString(c.id, DEFAULT_COMPANY_PROFILE.id) || DEFAULT_COMPANY_PROFILE.id,
+    name: toSafeString(c.name, DEFAULT_COMPANY_PROFILE.name) || DEFAULT_COMPANY_PROFILE.name,
+    nif: toSafeString(c.nif, DEFAULT_COMPANY_PROFILE.nif) || DEFAULT_COMPANY_PROFILE.nif,
+    province: toSafeString(c.province, 'Luanda') || 'Luanda',
+    municipality: toSafeString(c.municipality, toSafeString(c.province, 'Luanda')),
+    address: toSafeString(c.address, ''),
+    phone: toSafeString(c.phone, ''),
+    email: toSafeString(c.email, ''),
+    invoiceSeries: toSafeString(c.invoiceSeries, String(new Date().getFullYear())),
+    defaultPaymentDays: Math.max(0, toSafeNumber(c.defaultPaymentDays, 15)),
+    agtCertificateNumber: toSafeString(c.agtCertificateNumber, '000/AGT/2026') || '000/AGT/2026',
+    exchangeRates: {
+      usdToAoa: toSafeNumber(c.exchangeRates?.usdToAoa, 915),
+      eurToAoa: toSafeNumber(c.exchangeRates?.eurToAoa, 985),
+    },
+    nextNumbers: {
+      FT: Math.max(1, toSafeNumber(c.nextNumbers?.FT, 1)),
+      FR: Math.max(1, toSafeNumber(c.nextNumbers?.FR, 1)),
+      FP: Math.max(1, toSafeNumber(c.nextNumbers?.FP, 1)),
+      NC: Math.max(1, toSafeNumber(c.nextNumbers?.NC, 1)),
+      ND: Math.max(1, toSafeNumber(c.nextNumbers?.ND, 1)),
+      RC: Math.max(1, toSafeNumber(c.nextNumbers?.RC, 1)),
+      GR: Math.max(1, toSafeNumber(c.nextNumbers?.GR, 1)),
+    },
+  };
+}
+
+function normalizeProduct(raw: Partial<Product> | null | undefined): Product {
+  const p = raw ?? {};
+  const prodType = p.type === 'S' ? 'S' : 'P';
+  return {
+    id: toSafeString(p.id, `prod-${Math.random().toString(36).slice(2, 8)}`),
+    companyId: toSafeString(p.companyId, DEFAULT_COMPANY_PROFILE.id),
+    branchId: p.branchId ? toSafeString(p.branchId) : undefined,
+    supplierId: p.supplierId ? toSafeString(p.supplierId) : undefined,
+    code: toSafeString(p.code, 'ART-001'),
+    name: toSafeString(p.name, 'Artigo'),
+    description: toSafeString(p.description, ''),
+    type: prodType,
+    unit: p.unit || 'UN',
+    unitPrice: toSafeNumber(p.unitPrice, 0),
+    costPrice: toSafeNumber(p.costPrice, 0),
+    taxRate: toSafeNumber(p.taxRate, 14),
+    exemptionCode: p.exemptionCode ? toSafeString(p.exemptionCode) : undefined,
+    trackStock: typeof p.trackStock === 'boolean' ? p.trackStock : prodType === 'P',
+    stockQuantity: toSafeNumber(p.stockQuantity, 0),
+    minStock: toSafeNumber(p.minStock, prodType === 'P' ? 5 : 0),
+    active: p.active !== false,
+  };
+}
+
+function normalizeClient(raw: Partial<Client> | null | undefined): Client {
+  const c = raw ?? {};
+  return {
+    id: toSafeString(c.id, `cli-${Math.random().toString(36).slice(2, 8)}`),
+    companyId: toSafeString(c.companyId, DEFAULT_COMPANY_PROFILE.id),
+    name: toSafeString(c.name, 'Consumidor Final') || 'Consumidor Final',
+    nif: toSafeString(c.nif, '999999999') || '999999999',
+    type: c.type === 'EMPRESA' ? 'EMPRESA' : 'PARTICULAR',
+    email: toSafeString(c.email, ''),
+    phone: toSafeString(c.phone, ''),
+    address: toSafeString(c.address, ''),
+    province: toSafeString(c.province, 'Luanda') || 'Luanda',
+    city: toSafeString(c.city, toSafeString(c.province, 'Luanda')),
+    createdAt: toSafeString(c.createdAt, new Date().toISOString()),
+  };
+}
+
+function normalizeInvoiceLine(raw: Partial<InvoiceLine> | null | undefined, idx: number): InvoiceLine {
+  const l = raw ?? {};
+  return {
+    id: toSafeString(l.id, `line-${idx}-${Math.random().toString(36).slice(2, 6)}`),
+    productId: l.productId ? toSafeString(l.productId) : undefined,
+    code: toSafeString(l.code, `ART-${String(idx + 1).padStart(3, '0')}`),
+    description: toSafeString(l.description, 'Artigo / Serviço'),
+    type: l.type === 'S' ? 'S' : 'P',
+    unit: l.unit || 'UN',
+    quantity: toSafeNumber(l.quantity, 1),
+    unitPrice: toSafeNumber(l.unitPrice, 0),
+    discountPercent: toSafeNumber(l.discountPercent, 0),
+    taxRate: toSafeNumber(l.taxRate, 0),
+    exemptionCode: l.exemptionCode ? toSafeString(l.exemptionCode) : undefined,
+    grossTotal: toSafeNumber(l.grossTotal, 0),
+    discountAmount: toSafeNumber(l.discountAmount, 0),
+    taxableBase: toSafeNumber(l.taxableBase, 0),
+    taxAmount: toSafeNumber(l.taxAmount, 0),
+    total: toSafeNumber(l.total, 0),
+  };
+}
+
+function normalizeInvoice(raw: Partial<Invoice> | null | undefined): Invoice {
+  const inv = raw ?? {};
+  const docType: InvoiceDocType = VALID_DOC_TYPES.includes(inv.docType as InvoiceDocType)
+    ? (inv.docType as InvoiceDocType)
+    : 'FT';
+  const status: InvoiceStatus = VALID_INVOICE_STATUSES.includes(inv.status as InvoiceStatus)
+    ? (inv.status as InvoiceStatus)
+    : 'EMITIDA';
+  const snap = inv.clientSnapshot ?? ({} as Partial<Invoice['clientSnapshot']>);
+  const lines = Array.isArray(inv.lines)
+    ? inv.lines.map((l, idx) => normalizeInvoiceLine(l, idx))
+    : [];
+  const today = getTodayISO();
+  const issueDate = toSafeString(inv.issueDate, today) || today;
+
+  return {
+    id: toSafeString(inv.id, `inv-${Math.random().toString(36).slice(2, 8)}`),
+    companyId: toSafeString(inv.companyId, DEFAULT_COMPANY_PROFILE.id),
+    branchId: inv.branchId ? toSafeString(inv.branchId) : undefined,
+    branchName: inv.branchName ? toSafeString(inv.branchName) : undefined,
+    sellerId: inv.sellerId ? toSafeString(inv.sellerId) : undefined,
+    sellerName: inv.sellerName ? toSafeString(inv.sellerName) : undefined,
+    docType,
+    series: toSafeString(inv.series, String(new Date().getFullYear())),
+    number: Math.max(1, toSafeNumber(inv.number, 1)),
+    fullNumber: toSafeString(inv.fullNumber, `${docType} ${new Date().getFullYear()}/1`),
+    issueDate,
+    dueDate: toSafeString(inv.dueDate, issueDate) || issueDate,
+    clientId: toSafeString(inv.clientId, 'unknown'),
+    clientSnapshot: {
+      name: toSafeString(snap.name, 'Consumidor Final') || 'Consumidor Final',
+      nif: toSafeString(snap.nif, '999999999') || '999999999',
+      address: toSafeString(snap.address, ''),
+      province: toSafeString(snap.province, 'Luanda') || 'Luanda',
+      city: toSafeString(snap.city, toSafeString(snap.province, 'Luanda')),
+      phone: toSafeString(snap.phone, ''),
+      email: toSafeString(snap.email, ''),
+    },
+    lines,
+    currency: 'AOA',
+    subtotalGross: toSafeNumber(inv.subtotalGross, 0),
+    totalDiscount: toSafeNumber(inv.totalDiscount, 0),
+    taxableBase: toSafeNumber(inv.taxableBase, 0),
+    totalTax: toSafeNumber(inv.totalTax, 0),
+    withholdingTaxRate: toSafeNumber(inv.withholdingTaxRate, 0),
+    withholdingTaxAmount: toSafeNumber(inv.withholdingTaxAmount, 0),
+    totalPayable: toSafeNumber(inv.totalPayable, 0),
+    paidAmount: toSafeNumber(inv.paidAmount, 0),
+    status,
+    paymentMethod: inv.paymentMethod || 'TRANSFERENCIA',
+    referenceDocNumber: inv.referenceDocNumber ? toSafeString(inv.referenceDocNumber) : undefined,
+    reason: inv.reason ? toSafeString(inv.reason) : undefined,
+    transportInfo: inv.transportInfo,
+    notes: toSafeString(inv.notes, ''),
+    hashCode: toSafeString(inv.hashCode, '0000'),
+    createdAt: toSafeString(inv.createdAt, new Date().toISOString()),
+  };
+}
+
+function normalizeReceipt(raw: Partial<Receipt> | null | undefined): Receipt {
+  const r = raw ?? {};
+  const today = getTodayISO();
+  return {
+    id: toSafeString(r.id, `rc-${Math.random().toString(36).slice(2, 8)}`),
+    companyId: toSafeString(r.companyId, DEFAULT_COMPANY_PROFILE.id),
+    branchId: r.branchId ? toSafeString(r.branchId) : undefined,
+    series: toSafeString(r.series, String(new Date().getFullYear())),
+    number: Math.max(1, toSafeNumber(r.number, 1)),
+    fullNumber: toSafeString(r.fullNumber, `RC ${new Date().getFullYear()}/1`),
+    invoiceId: toSafeString(r.invoiceId, ''),
+    invoiceFullNumber: toSafeString(r.invoiceFullNumber, ''),
+    clientId: toSafeString(r.clientId, 'unknown'),
+    clientName: toSafeString(r.clientName, 'Consumidor Final') || 'Consumidor Final',
+    clientNif: toSafeString(r.clientNif, '999999999') || '999999999',
+    issueDate: toSafeString(r.issueDate, today) || today,
+    amount: toSafeNumber(r.amount, 0),
+    paymentMethod: r.paymentMethod || 'TRANSFERENCIA',
+    reference: toSafeString(r.reference, ''),
+    notes: toSafeString(r.notes, ''),
+    createdAt: toSafeString(r.createdAt, new Date().toISOString()),
+  };
+}
+
+function normalizeStockMovement(raw: Partial<StockMovement> | null | undefined): StockMovement {
+  const m = raw ?? {};
+  const today = getTodayISO();
+  return {
+    id: toSafeString(m.id, `mov-${Math.random().toString(36).slice(2, 8)}`),
+    companyId: toSafeString(m.companyId, DEFAULT_COMPANY_PROFILE.id),
+    productId: toSafeString(m.productId, ''),
+    productCode: toSafeString(m.productCode, 'ART'),
+    productName: toSafeString(m.productName, 'Artigo'),
+    branchId: m.branchId ? toSafeString(m.branchId) : undefined,
+    branchName: m.branchName ? toSafeString(m.branchName) : undefined,
+    supplierId: m.supplierId ? toSafeString(m.supplierId) : undefined,
+    supplierName: m.supplierName ? toSafeString(m.supplierName) : undefined,
+    type: m.type || 'ENTRADA',
+    quantityDelta: toSafeNumber(m.quantityDelta, 0),
+    previousStock: toSafeNumber(m.previousStock, 0),
+    newStock: toSafeNumber(m.newStock, 0),
+    unitCost: m.unitCost !== undefined ? toSafeNumber(m.unitCost, 0) : undefined,
+    reference: toSafeString(m.reference, ''),
+    notes: toSafeString(m.notes, ''),
+    date: toSafeString(m.date, today) || today,
+    createdAt: toSafeString(m.createdAt, new Date().toISOString()),
+  };
+}
+
+function normalizeRemoteItem(stateKey: RemoteDeltaEvent['stateKey'], payload: unknown): unknown {
+  if (!payload || typeof payload !== 'object') return payload;
+  switch (stateKey) {
+    case 'companies':
+      return normalizeCompanyProfile(payload as Partial<CompanyProfile>);
+    case 'products':
+      return normalizeProduct(payload as Partial<Product>);
+    case 'clients':
+      return normalizeClient(payload as Partial<Client>);
+    case 'invoices':
+      return normalizeInvoice(payload as Partial<Invoice>);
+    case 'receipts':
+      return normalizeReceipt(payload as Partial<Receipt>);
+    case 'stockMovements':
+      return normalizeStockMovement(payload as Partial<StockMovement>);
+    default:
+      return payload;
+  }
+}
+
 function loadInitialState(storageKey = LEGACY_STORAGE_KEY): BillingStoreState {
   try {
     const raw = localStorage.getItem(storageKey) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
@@ -89,21 +331,7 @@ function loadInitialState(storageKey = LEGACY_STORAGE_KEY): BillingStoreState {
       return createInitialSeedState();
     }
     const seed = createInitialSeedState();
-    const companies = parsed.companies.map((c) => ({
-      ...DEFAULT_COMPANY_PROFILE,
-      ...c,
-      agtCertificateNumber: c.agtCertificateNumber || '000/AGT/2026',
-      exchangeRates: c.exchangeRates || { usdToAoa: 915, eurToAoa: 985 },
-      nextNumbers: {
-        FT: c.nextNumbers?.FT ?? 1,
-        FR: c.nextNumbers?.FR ?? 1,
-        FP: c.nextNumbers?.FP ?? 1,
-        NC: c.nextNumbers?.NC ?? 1,
-        ND: c.nextNumbers?.ND ?? 1,
-        RC: c.nextNumbers?.RC ?? 1,
-        GR: c.nextNumbers?.GR ?? 1,
-      },
-    }));
+    const companies = parsed.companies.map((c) => normalizeCompanyProfile(c));
     const activeCompanyId = parsed.activeCompanyId || companies[0].id;
     const branches = Array.isArray(parsed.branches)
       ? parsed.branches
@@ -144,13 +372,9 @@ function loadInitialState(storageKey = LEGACY_STORAGE_KEY): BillingStoreState {
       }
     }
 
-    const products = (parsed.products ?? seed.products).map((p) => ({
-      ...p,
-      costPrice: typeof p.costPrice === 'number' ? p.costPrice : 0,
-      trackStock: typeof p.trackStock === 'boolean' ? p.trackStock : p.type === 'P',
-      stockQuantity: typeof p.stockQuantity === 'number' ? p.stockQuantity : 0,
-      minStock: typeof p.minStock === 'number' ? p.minStock : p.type === 'P' ? 5 : 0,
-    }));
+    const products = (Array.isArray(parsed.products) ? parsed.products : seed.products).map((p) =>
+      normalizeProduct(p)
+    );
 
     const financialAccounts: FinancialAccount[] = Array.isArray(parsed.financialAccounts)
       ? parsed.financialAccounts
@@ -169,11 +393,19 @@ function loadInitialState(storageKey = LEGACY_STORAGE_KEY): BillingStoreState {
       users,
       branches,
       suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
-      clients: parsed.clients ?? [],
+      clients: Array.isArray(parsed.clients)
+        ? parsed.clients.map((c) => normalizeClient(c))
+        : [],
       products,
-      stockMovements: Array.isArray(parsed.stockMovements) ? parsed.stockMovements : [],
-      invoices: parsed.invoices ?? [],
-      receipts: parsed.receipts ?? [],
+      stockMovements: Array.isArray(parsed.stockMovements)
+        ? parsed.stockMovements.map((m) => normalizeStockMovement(m))
+        : [],
+      invoices: Array.isArray(parsed.invoices)
+        ? parsed.invoices.map((inv) => normalizeInvoice(inv))
+        : [],
+      receipts: Array.isArray(parsed.receipts)
+        ? parsed.receipts.map((r) => normalizeReceipt(r))
+        : [],
       financialAccounts,
       financialTransactions,
       employees: Array.isArray(parsed.employees) ? parsed.employees : seed.employees,
@@ -479,21 +711,7 @@ function hydratePartialState(partial: Partial<BillingStoreState>): BillingStoreS
   const seed = createInitialSeedState();
   const companies =
     Array.isArray(partial.companies) && partial.companies.length > 0
-      ? partial.companies.map((c) => ({
-          ...DEFAULT_COMPANY_PROFILE,
-          ...c,
-          agtCertificateNumber: c.agtCertificateNumber || '000/AGT/2026',
-          exchangeRates: c.exchangeRates || { usdToAoa: 915, eurToAoa: 985 },
-          nextNumbers: {
-            FT: c.nextNumbers?.FT ?? 1,
-            FR: c.nextNumbers?.FR ?? 1,
-            FP: c.nextNumbers?.FP ?? 1,
-            NC: c.nextNumbers?.NC ?? 1,
-            ND: c.nextNumbers?.ND ?? 1,
-            RC: c.nextNumbers?.RC ?? 1,
-            GR: c.nextNumbers?.GR ?? 1,
-          },
-        }))
+      ? partial.companies.map((c) => normalizeCompanyProfile(c))
       : seed.companies;
 
   const activeCompanyId = partial.activeCompanyId || companies[0].id;
@@ -507,11 +725,21 @@ function hydratePartialState(partial: Partial<BillingStoreState>): BillingStoreS
     users: Array.isArray(partial.users) ? partial.users : [],
     branches,
     suppliers: Array.isArray(partial.suppliers) ? partial.suppliers : [],
-    clients: Array.isArray(partial.clients) ? partial.clients : [],
-    products: Array.isArray(partial.products) ? partial.products : [],
-    stockMovements: Array.isArray(partial.stockMovements) ? partial.stockMovements : [],
-    invoices: Array.isArray(partial.invoices) ? partial.invoices : [],
-    receipts: Array.isArray(partial.receipts) ? partial.receipts : [],
+    clients: Array.isArray(partial.clients)
+      ? partial.clients.map((c) => normalizeClient(c))
+      : [],
+    products: Array.isArray(partial.products)
+      ? partial.products.map((p) => normalizeProduct(p))
+      : [],
+    stockMovements: Array.isArray(partial.stockMovements)
+      ? partial.stockMovements.map((m) => normalizeStockMovement(m))
+      : [],
+    invoices: Array.isArray(partial.invoices)
+      ? partial.invoices.map((inv) => normalizeInvoice(inv))
+      : [],
+    receipts: Array.isArray(partial.receipts)
+      ? partial.receipts.map((r) => normalizeReceipt(r))
+      : [],
     financialAccounts: Array.isArray(partial.financialAccounts)
       ? partial.financialAccounts
       : [],
@@ -575,14 +803,17 @@ export function useBillingStore() {
   // Apply incoming Realtime delta idempotently without triggering write-back loop
   const applyRemoteDelta = useCallback((delta: RemoteDeltaEvent) => {
     setState((prev) => {
-      const currentList = (prev[delta.stateKey] as { id: string }[] | undefined) || [];
+      const rawList = prev[delta.stateKey];
+      const currentList = Array.isArray(rawList) ? (rawList as { id: string }[]) : [];
       let nextList: { id: string }[];
 
       if (delta.eventType === 'DELETE') {
         if (!currentList.some((item) => item.id === delta.id)) return prev;
         nextList = currentList.filter((item) => item.id !== delta.id);
       } else {
-        const incoming = delta.payload as { id: string } | undefined;
+        const incoming = normalizeRemoteItem(delta.stateKey, delta.payload) as
+          | { id: string }
+          | undefined;
         if (!incoming) return prev;
         const idx = currentList.findIndex((item) => item.id === delta.id);
         if (idx >= 0) {
@@ -948,18 +1179,22 @@ export function useBillingStore() {
   }, [currentUser]);
 
   const activeCompany = useMemo(() => {
+    const companies = Array.isArray(state.companies) ? state.companies : [];
     if (
       currentUser &&
       !isAdminRole(currentUser.role) &&
       currentUser.role !== 'SUPER_ADMIN'
     ) {
       return (
-        state.companies.find((c) => c.id === currentUser.companyId) ??
-        state.companies[0]
+        companies.find((c) => c.id === currentUser.companyId) ??
+        companies[0] ??
+        DEFAULT_COMPANY_PROFILE
       );
     }
     return (
-      state.companies.find((c) => c.id === state.activeCompanyId) ?? state.companies[0]
+      companies.find((c) => c.id === state.activeCompanyId) ??
+      companies[0] ??
+      DEFAULT_COMPANY_PROFILE
     );
   }, [state.companies, state.activeCompanyId, currentUser]);
 
@@ -1030,20 +1265,24 @@ export function useBillingStore() {
 
   const companyStockMovements = useMemo(() => {
     if (!permissions.canOperateSales) return [];
-    const all = state.stockMovements.filter((m) => m.companyId === activeCompany.id);
+    const all = (Array.isArray(state.stockMovements) ? state.stockMovements : []).filter(
+      (m) => m.companyId === activeCompany.id
+    );
     const scoped =
       currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
         ? all.filter((m) => !m.branchId || m.branchId === currentUser.branchId)
         : all;
-    return scoped.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return scoped.sort((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    );
   }, [state.stockMovements, activeCompany.id, currentUser, permissions.canOperateSales]);
 
   const companyInvoices = useMemo(() => {
     if (!permissions.canOperateSales) return [];
     const today = getTodayISO();
-    return state.invoices
+    return (Array.isArray(state.invoices) ? state.invoices : [])
       .filter((inv) => {
-        if (inv.companyId !== activeCompany.id) return false;
+        if (!inv || inv.companyId !== activeCompany.id) return false;
         if (currentUser?.role === 'VENDEDOR') {
           return inv.sellerId === currentUser.id || inv.branchId === currentUser.branchId;
         }
@@ -1056,32 +1295,36 @@ export function useBillingStore() {
         if (
           inv.docType === 'FT' &&
           (inv.status === 'EMITIDA' || inv.status === 'PARCIAL') &&
-          inv.dueDate < today &&
-          inv.paidAmount < inv.totalPayable
+          String(inv.dueDate || '') < today &&
+          toSafeNumber(inv.paidAmount, 0) < toSafeNumber(inv.totalPayable, 0)
         ) {
           return { ...inv, status: 'VENCIDA' as InvoiceStatus };
         }
         return inv;
       })
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) =>
+        String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+      );
   }, [state.invoices, activeCompany.id, currentUser, permissions.canOperateSales]);
 
   const companyReceipts = useMemo(() => {
     if (!permissions.canOperateSales) return [];
-    return state.receipts
+    return (Array.isArray(state.receipts) ? state.receipts : [])
       .filter((r) => {
-        if (r.companyId !== activeCompany.id) return false;
+        if (!r || r.companyId !== activeCompany.id) return false;
         if (currentUser && !isAdminRole(currentUser.role) && currentUser.branchId) {
           return !r.branchId || r.branchId === currentUser.branchId;
         }
         return true;
       })
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) =>
+        String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+      );
   }, [state.receipts, activeCompany.id, currentUser, permissions.canOperateSales]);
 
   const companyFinancialAccounts = useMemo(() => {
     if (!permissions.canAccessFinance) return [];
-    const all = (state.financialAccounts || []).filter(
+    const all = (Array.isArray(state.financialAccounts) ? state.financialAccounts : []).filter(
       (a) => a.companyId === activeCompany.id
     );
     if (!currentUser || isAdminRole(currentUser.role)) return all;
@@ -1093,22 +1336,24 @@ export function useBillingStore() {
 
   const companyFinancialTransactions = useMemo(() => {
     if (!permissions.canAccessFinance) return [];
-    const all = (state.financialTransactions || []).filter(
-      (t) => t.companyId === activeCompany.id
-    );
+    const all = (
+      Array.isArray(state.financialTransactions) ? state.financialTransactions : []
+    ).filter((t) => t.companyId === activeCompany.id);
     const scoped =
       currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
         ? all.filter((t) => !t.branchId || t.branchId === currentUser.branchId)
         : all;
     return scoped.sort((a, b) => {
-      if (b.date !== a.date) return b.date.localeCompare(a.date);
-      return b.createdAt.localeCompare(a.createdAt);
+      if (b.date !== a.date) return String(b.date || '').localeCompare(String(a.date || ''));
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
     });
   }, [state.financialTransactions, activeCompany.id, currentUser, permissions.canAccessFinance]);
 
   const companyEmployees = useMemo(() => {
     if (!permissions.canAccessHR) return [];
-    const all = (state.employees || []).filter((e) => e.companyId === activeCompany.id);
+    const all = (Array.isArray(state.employees) ? state.employees : []).filter(
+      (e) => e.companyId === activeCompany.id
+    );
     if (!currentUser || isAdminRole(currentUser.role)) return all;
     if (currentUser.branchId) {
       return all.filter((e) => !e.branchId || e.branchId === currentUser.branchId);
@@ -1118,24 +1363,28 @@ export function useBillingStore() {
 
   const companyAttendanceRecords = useMemo(() => {
     if (!permissions.canAccessHR) return [];
-    const all = (state.attendanceRecords || []).filter(
+    const all = (Array.isArray(state.attendanceRecords) ? state.attendanceRecords : []).filter(
       (a) => a.companyId === activeCompany.id
     );
     const scoped =
       currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
         ? all.filter((a) => !a.branchId || a.branchId === currentUser.branchId)
         : all;
-    return scoped.sort((a, b) => b.date.localeCompare(a.date));
+    return scoped.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   }, [state.attendanceRecords, activeCompany.id, currentUser, permissions.canAccessHR]);
 
   const companyPayrollRuns = useMemo(() => {
     if (!permissions.canAccessHR) return [];
-    const all = (state.payrollRuns || []).filter((p) => p.companyId === activeCompany.id);
+    const all = (Array.isArray(state.payrollRuns) ? state.payrollRuns : []).filter(
+      (p) => p.companyId === activeCompany.id
+    );
     const scoped =
       currentUser && !isAdminRole(currentUser.role) && currentUser.branchId
         ? all.filter((p) => !p.branchId || p.branchId === currentUser.branchId)
         : all;
-    return scoped.sort((a, b) => b.period.localeCompare(a.period));
+    return scoped.sort((a, b) =>
+      String(b.period || '').localeCompare(String(a.period || ''))
+    );
   }, [state.payrollRuns, activeCompany.id, currentUser, permissions.canAccessHR]);
 
   // Supabase Authentication Actions (Sign Up, Login, Logout, Password Reset & Update)
@@ -2026,7 +2275,11 @@ export function useBillingStore() {
   }) => {
     if (!permissions.canAdjustStock) return;
     setState((prev) => {
-      const prod = prev.products.find((p) => p.id === params.productId);
+      const prevProducts = Array.isArray(prev.products) ? prev.products : [];
+      const prevMovements = Array.isArray(prev.stockMovements) ? prev.stockMovements : [];
+      const prevBranches = Array.isArray(prev.branches) ? prev.branches : [];
+      const prevSuppliers = Array.isArray(prev.suppliers) ? prev.suppliers : [];
+      const prod = prevProducts.find((p) => p.id === params.productId);
       if (!prod) return prev;
 
       const delta =
@@ -2034,23 +2287,23 @@ export function useBillingStore() {
           ? Math.abs(params.quantity)
           : params.type === 'SAIDA' || params.type === 'VENDA'
           ? -Math.abs(params.quantity)
-          : params.quantity - prod.stockQuantity;
+          : params.quantity - toSafeNumber(prod.stockQuantity, 0);
 
-      const previousStock = prod.stockQuantity;
+      const previousStock = toSafeNumber(prod.stockQuantity, 0);
       const newStock =
         params.type === 'AJUSTE'
           ? Math.max(0, params.quantity)
           : Math.max(0, Number((previousStock + delta).toFixed(2)));
 
-      const branch = prev.branches.find((b) => b.id === params.branchId);
-      const supplier = prev.suppliers.find((s) => s.id === params.supplierId);
+      const branch = prevBranches.find((b) => b.id === params.branchId);
+      const supplier = prevSuppliers.find((s) => s.id === params.supplierId);
 
       const movement: StockMovement = {
         id: `mov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        companyId: prev.activeCompanyId,
+        companyId: activeCompany.id,
         productId: prod.id,
-        productCode: prod.code,
-        productName: prod.name,
+        productCode: prod.code || 'ART',
+        productName: prod.name || 'Artigo',
         branchId: branch?.id,
         branchName: branch?.name,
         supplierId: supplier?.id,
@@ -2068,7 +2321,7 @@ export function useBillingStore() {
 
       return {
         ...prev,
-        products: prev.products.map((p) =>
+        products: prevProducts.map((p) =>
           p.id === prod.id
             ? {
                 ...p,
@@ -2081,25 +2334,31 @@ export function useBillingStore() {
               }
             : p
         ),
-        stockMovements: [movement, ...prev.stockMovements],
+        stockMovements: [movement, ...prevMovements],
       };
     });
   };
 
   // Invoice Actions
   const createInvoice = (payload: CreateInvoicePayload): Invoice => {
+    const targetCompanyId = activeCompany.id;
+    const safeClients = Array.isArray(state.clients) ? state.clients : [];
+    const safeBranches = Array.isArray(state.branches) ? state.branches : [];
+    const safeUsers = Array.isArray(state.users) ? state.users : [];
+    const safeNextNumbers = activeCompany.nextNumbers ?? DEFAULT_COMPANY_PROFILE.nextNumbers;
+
     const client =
-      state.clients.find((c) => c.id === payload.clientId) ?? {
+      safeClients.find((c) => c.id === payload.clientId) ?? {
         id: 'unknown',
-        companyId: activeCompany.id,
+        companyId: targetCompanyId,
         name: 'Consumidor Final',
         nif: '999999999',
         type: 'PARTICULAR' as const,
         email: '',
         phone: '',
-        address: activeCompany.province,
-        province: activeCompany.province,
-        city: activeCompany.municipality || activeCompany.province,
+        address: activeCompany.province || 'Luanda',
+        province: activeCompany.province || 'Luanda',
+        city: activeCompany.municipality || activeCompany.province || 'Luanda',
         createdAt: new Date().toISOString(),
       };
 
@@ -2108,28 +2367,31 @@ export function useBillingStore() {
         ? currentUser.branchId
         : payload.branchId;
     const branch =
-      state.branches.find((b) => b.id === effectiveBranchId) ?? activeBranch;
+      safeBranches.find((b) => b.id === effectiveBranchId) ?? activeBranch;
 
     const effectiveSellerId =
       currentUser?.role === 'VENDEDOR' ? currentUser.id : payload.sellerId;
-    const seller = state.users.find((u) => u.id === effectiveSellerId);
+    const seller = safeUsers.find((u) => u.id === effectiveSellerId);
 
-    const docNumber = activeCompany.nextNumbers[payload.docType] ?? 1;
+    const docNumber = Math.max(1, toSafeNumber(safeNextNumbers[payload.docType], 1));
     const series =
       branch?.seriesSuffix ||
       activeCompany.invoiceSeries ||
       String(new Date().getFullYear());
     const fullNumber = `${payload.docType} ${series}/${docNumber}`;
 
-    const subtotalGross = payload.lines.reduce((sum, l) => sum + l.grossTotal, 0);
-    const totalDiscount = payload.lines.reduce((sum, l) => sum + l.discountAmount, 0);
-    const taxableBase = payload.lines.reduce((sum, l) => sum + l.taxableBase, 0);
-    const totalTax = payload.lines.reduce((sum, l) => sum + l.taxAmount, 0);
+    const safeLines = Array.isArray(payload.lines) ? payload.lines : [];
+    const subtotalGross = safeLines.reduce((sum, l) => sum + toSafeNumber(l.grossTotal, 0), 0);
+    const totalDiscount = safeLines.reduce((sum, l) => sum + toSafeNumber(l.discountAmount, 0), 0);
+    const taxableBase = safeLines.reduce((sum, l) => sum + toSafeNumber(l.taxableBase, 0), 0);
+    const totalTax = safeLines.reduce((sum, l) => sum + toSafeNumber(l.taxAmount, 0), 0);
+    const withholdingTaxRate = toSafeNumber(payload.withholdingTaxRate, 0);
     const withholdingTaxAmount = Number(
-      ((taxableBase * (payload.withholdingTaxRate || 0)) / 100).toFixed(2)
+      ((taxableBase * withholdingTaxRate) / 100).toFixed(2)
     );
-    const totalPayable = Number(
-      (taxableBase + totalTax - withholdingTaxAmount).toFixed(2)
+    const totalPayable = Math.max(
+      0,
+      Number((taxableBase + totalTax - withholdingTaxAmount).toFixed(2))
     );
 
     const isPaidImmediately = payload.docType === 'FR' && !payload.asDraft;
@@ -2140,12 +2402,12 @@ export function useBillingStore() {
       : 'EMITIDA';
 
     const hashCode = computeHashCode(
-      `${activeCompany.nif}|${fullNumber}|${payload.issueDate}|${totalPayable.toFixed(2)}`
+      `${activeCompany.nif || '999999999'}|${fullNumber}|${payload.issueDate}|${totalPayable.toFixed(2)}`
     );
 
     const newInvoice: Invoice = {
       id: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      companyId: activeCompany.id,
+      companyId: targetCompanyId,
       branchId: branch?.id,
       branchName: branch?.name,
       sellerId: seller?.id,
@@ -2154,34 +2416,34 @@ export function useBillingStore() {
       series,
       number: docNumber,
       fullNumber,
-      issueDate: payload.issueDate,
-      dueDate: payload.dueDate,
+      issueDate: payload.issueDate || getTodayISO(),
+      dueDate: payload.dueDate || payload.issueDate || getTodayISO(),
       clientId: client.id,
       clientSnapshot: {
-        name: client.name,
-        nif: client.nif,
-        address: client.address,
-        province: client.province,
-        city: client.city,
-        phone: client.phone,
-        email: client.email,
+        name: client.name || 'Consumidor Final',
+        nif: client.nif || '999999999',
+        address: client.address || '',
+        province: client.province || 'Luanda',
+        city: client.city || client.province || 'Luanda',
+        phone: client.phone || '',
+        email: client.email || '',
       },
-      lines: payload.lines,
+      lines: safeLines,
       currency: 'AOA',
       subtotalGross,
       totalDiscount,
       taxableBase,
       totalTax,
-      withholdingTaxRate: payload.withholdingTaxRate,
+      withholdingTaxRate,
       withholdingTaxAmount,
       totalPayable,
       paidAmount: isPaidImmediately ? totalPayable : 0,
       status,
-      paymentMethod: payload.paymentMethod,
+      paymentMethod: payload.paymentMethod || 'TRANSFERENCIA',
       referenceDocNumber: payload.referenceDocNumber,
       reason: payload.reason,
       transportInfo: payload.transportInfo,
-      notes: payload.notes,
+      notes: payload.notes || '',
       hashCode,
       createdAt: new Date().toISOString(),
     };
@@ -2191,7 +2453,11 @@ export function useBillingStore() {
     }
 
     setState((prev) => {
-      let updatedProducts = prev.products;
+      const prevProducts = Array.isArray(prev.products) ? prev.products : [];
+      const prevMovements = Array.isArray(prev.stockMovements) ? prev.stockMovements : [];
+      const prevInvoices = Array.isArray(prev.invoices) ? prev.invoices : [];
+      const prevCompanies = Array.isArray(prev.companies) ? prev.companies : [];
+      let updatedProducts = prevProducts;
       const newMovements: StockMovement[] = [];
 
       const affectsStock =
@@ -2200,22 +2466,22 @@ export function useBillingStore() {
 
       if (affectsStock) {
         const direction = payload.docType === 'NC' ? 1 : -1;
-        updatedProducts = prev.products.map((prod) => {
+        updatedProducts = prevProducts.map((prod) => {
           if (!prod.trackStock) return prod;
-          const matchingQty = payload.lines
+          const matchingQty = safeLines
             .filter((l) => l.productId === prod.id)
-            .reduce((sum, l) => sum + l.quantity, 0);
+            .reduce((sum, l) => sum + toSafeNumber(l.quantity, 0), 0);
           if (matchingQty <= 0) return prod;
 
-          const prevStock = prod.stockQuantity;
+          const prevStock = toSafeNumber(prod.stockQuantity, 0);
           const nextStock = Math.max(0, Number((prevStock + direction * matchingQty).toFixed(2)));
 
           newMovements.push({
             id: `mov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            companyId: prev.activeCompanyId,
+            companyId: targetCompanyId,
             productId: prod.id,
-            productCode: prod.code,
-            productName: prod.name,
+            productCode: prod.code || 'ART',
+            productName: prod.name || 'Artigo',
             branchId: branch?.id,
             branchName: branch?.name,
             type: payload.docType === 'NC' ? 'DEVOLUCAO' : 'VENDA',
@@ -2227,7 +2493,7 @@ export function useBillingStore() {
               payload.docType === 'NC'
                 ? `Reposição de stock por Nota de Crédito ${fullNumber}.`
                 : `Saída automática por emissão de ${fullNumber}.`,
-            date: payload.issueDate,
+            date: newInvoice.issueDate,
             createdAt: new Date().toISOString(),
           });
 
@@ -2236,11 +2502,13 @@ export function useBillingStore() {
       }
 
       // Auto-sync immediate FR payment into Financial Transactions
-      let nextFinTransactions = prev.financialTransactions || [];
+      let nextFinTransactions = Array.isArray(prev.financialTransactions)
+        ? prev.financialTransactions
+        : [];
       if (isPaidImmediately && totalPayable > 0) {
-        const companyAccs = (prev.financialAccounts || []).filter(
-          (a) => a.companyId === prev.activeCompanyId && a.active
-        );
+        const companyAccs = (
+          Array.isArray(prev.financialAccounts) ? prev.financialAccounts : []
+        ).filter((a) => a.companyId === targetCompanyId && a.active);
         const preferredType: FinancialAccountType =
           payload.paymentMethod === 'NUMERARIO'
             ? 'CAIXA'
@@ -2257,7 +2525,7 @@ export function useBillingStore() {
         if (matchedAccount) {
           const finEntry: FinancialTransaction = {
             id: `fin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            companyId: prev.activeCompanyId,
+            companyId: targetCompanyId,
             branchId: branch?.id,
             branchName: branch?.name,
             accountId: matchedAccount.id,
@@ -2265,10 +2533,10 @@ export function useBillingStore() {
             type: 'RECEITA',
             category: 'VENDAS_RECEBIMENTOS',
             description: `Venda Imediata ${fullNumber}`,
-            entityName: client.name,
+            entityName: client.name || 'Consumidor Final',
             invoiceId: newInvoice.id,
             amount: totalPayable,
-            date: payload.issueDate,
+            date: newInvoice.issueDate,
             status: 'PAGO',
             paymentMethod: payload.paymentMethod,
             reference: fullNumber,
@@ -2281,15 +2549,15 @@ export function useBillingStore() {
       return {
         ...prev,
         products: updatedProducts,
-        stockMovements: [...newMovements, ...prev.stockMovements],
-        invoices: [newInvoice, ...prev.invoices],
+        stockMovements: [...newMovements, ...prevMovements],
+        invoices: [newInvoice, ...prevInvoices],
         financialTransactions: nextFinTransactions,
-        companies: prev.companies.map((c) =>
-          c.id === prev.activeCompanyId
+        companies: prevCompanies.map((c) =>
+          c.id === targetCompanyId
             ? {
                 ...c,
                 nextNumbers: {
-                  ...c.nextNumbers,
+                  ...(c.nextNumbers ?? DEFAULT_COMPANY_PROFILE.nextNumbers),
                   [payload.docType]: docNumber + 1,
                 },
               }
@@ -2306,7 +2574,8 @@ export function useBillingStore() {
     targetType: 'FT' | 'FR'
   ): Invoice | null => {
     if (!permissions.canOperateSales) return null;
-    const source = state.invoices.find(
+    const safeInvoices = Array.isArray(state.invoices) ? state.invoices : [];
+    const source = safeInvoices.find(
       (i) => i.id === proformaId && i.docType === 'FP' && i.status !== 'ANULADA'
     );
     if (!source) return null;
@@ -2315,7 +2584,7 @@ export function useBillingStore() {
     const dueDate =
       targetType === 'FR'
         ? today
-        : source.dueDate >= today
+        : String(source.dueDate || '') >= today
         ? source.dueDate
         : today;
 
@@ -2326,7 +2595,7 @@ export function useBillingStore() {
       clientId: source.clientId,
       branchId: source.branchId,
       sellerId: source.sellerId,
-      lines: source.lines.map((l) => ({
+      lines: (Array.isArray(source.lines) ? source.lines : []).map((l) => ({
         ...l,
         id: `dl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       })),
@@ -2341,7 +2610,7 @@ export function useBillingStore() {
 
     setState((prev) => ({
       ...prev,
-      invoices: prev.invoices.map((inv) =>
+      invoices: (Array.isArray(prev.invoices) ? prev.invoices : []).map((inv) =>
         inv.id === source.id ? { ...inv, status: 'PAGA' as InvoiceStatus } : inv
       ),
     }));
@@ -2353,13 +2622,13 @@ export function useBillingStore() {
     if (!permissions.canOperateSales) return;
     setState((prev) => ({
       ...prev,
-      invoices: prev.invoices.map((inv) => {
+      invoices: (Array.isArray(prev.invoices) ? prev.invoices : []).map((inv) => {
         if (inv.id !== invoiceId || inv.status !== 'RASCUNHO') return inv;
         const isFR = inv.docType === 'FR';
         return {
           ...inv,
           status: isFR ? 'PAGA' : 'EMITIDA',
-          paidAmount: isFR ? inv.totalPayable : inv.paidAmount,
+          paidAmount: isFR ? toSafeNumber(inv.totalPayable, 0) : toSafeNumber(inv.paidAmount, 0),
         };
       }),
     }));
@@ -2369,7 +2638,7 @@ export function useBillingStore() {
     if (!permissions.canOperateSales) return;
     setState((prev) => ({
       ...prev,
-      invoices: prev.invoices.map((inv) =>
+      invoices: (Array.isArray(prev.invoices) ? prev.invoices : []).map((inv) =>
         inv.id === invoiceId
           ? {
               ...inv,
@@ -2391,16 +2660,21 @@ export function useBillingStore() {
     notes: string;
   }): Receipt | null => {
     if (!permissions.canOperateSales) return null;
-    const targetInv = state.invoices.find((i) => i.id === params.invoiceId);
+    const safeInvoices = Array.isArray(state.invoices) ? state.invoices : [];
+    const targetInv = safeInvoices.find((i) => i.id === params.invoiceId);
     if (!targetInv) return null;
 
-    const rcNum = activeCompany.nextNumbers.RC ?? 1;
+    const targetCompanyId = activeCompany.id;
+    const safeNextNumbers = activeCompany.nextNumbers ?? DEFAULT_COMPANY_PROFILE.nextNumbers;
+    const rcNum = Math.max(1, toSafeNumber(safeNextNumbers.RC, 1));
     const series = activeCompany.invoiceSeries || String(new Date().getFullYear());
     const fullNumber = `RC ${series}/${rcNum}`;
+    const clientName = targetInv.clientSnapshot?.name || 'Consumidor Final';
+    const clientNif = targetInv.clientSnapshot?.nif || '999999999';
 
     const newReceipt: Receipt = {
       id: `rc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      companyId: activeCompany.id,
+      companyId: targetCompanyId,
       branchId: targetInv.branchId,
       series,
       number: rcNum,
@@ -2408,27 +2682,29 @@ export function useBillingStore() {
       invoiceId: targetInv.id,
       invoiceFullNumber: targetInv.fullNumber,
       clientId: targetInv.clientId,
-      clientName: targetInv.clientSnapshot.name,
-      clientNif: targetInv.clientSnapshot.nif,
-      issueDate: params.issueDate,
-      amount: params.amount,
-      paymentMethod: params.paymentMethod,
-      reference: params.reference,
-      notes: params.notes,
+      clientName,
+      clientNif,
+      issueDate: params.issueDate || getTodayISO(),
+      amount: toSafeNumber(params.amount, 0),
+      paymentMethod: params.paymentMethod || 'TRANSFERENCIA',
+      reference: params.reference || '',
+      notes: params.notes || '',
       createdAt: new Date().toISOString(),
     };
 
+    const totalPayable = toSafeNumber(targetInv.totalPayable, 0);
+    const prevPaid = toSafeNumber(targetInv.paidAmount, 0);
     const newPaid = Math.min(
-      targetInv.totalPayable,
-      Number((targetInv.paidAmount + params.amount).toFixed(2))
+      totalPayable,
+      Number((prevPaid + toSafeNumber(params.amount, 0)).toFixed(2))
     );
     const newStatus: InvoiceStatus =
-      newPaid >= targetInv.totalPayable - 0.01 ? 'PAGA' : 'PARCIAL';
+      newPaid >= totalPayable - 0.01 ? 'PAGA' : 'PARCIAL';
 
     setState((prev) => {
-      const companyAccs = (prev.financialAccounts || []).filter(
-        (a) => a.companyId === prev.activeCompanyId && a.active
-      );
+      const companyAccs = (
+        Array.isArray(prev.financialAccounts) ? prev.financialAccounts : []
+      ).filter((a) => a.companyId === targetCompanyId && a.active);
       const preferredType: FinancialAccountType =
         params.paymentMethod === 'NUMERARIO'
           ? 'CAIXA'
@@ -2446,11 +2722,13 @@ export function useBillingStore() {
         ) ??
         companyAccs[0];
 
-      let nextFinTransactions = prev.financialTransactions || [];
+      let nextFinTransactions = Array.isArray(prev.financialTransactions)
+        ? prev.financialTransactions
+        : [];
       if (matchedAccount && params.amount > 0) {
         const finEntry: FinancialTransaction = {
           id: `fin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          companyId: prev.activeCompanyId,
+          companyId: targetCompanyId,
           branchId: targetInv.branchId,
           branchName: targetInv.branchName,
           accountId: matchedAccount.id,
@@ -2458,10 +2736,10 @@ export function useBillingStore() {
           type: 'RECEITA',
           category: 'VENDAS_RECEBIMENTOS',
           description: `Recebimento ${fullNumber} (Ref. ${targetInv.fullNumber})`,
-          entityName: targetInv.clientSnapshot.name,
+          entityName: clientName,
           invoiceId: targetInv.id,
           amount: params.amount,
-          date: params.issueDate,
+          date: newReceipt.issueDate,
           status: 'PAGO',
           paymentMethod: params.paymentMethod,
           reference: params.reference || fullNumber,
@@ -2473,9 +2751,9 @@ export function useBillingStore() {
 
       return {
         ...prev,
-        receipts: [newReceipt, ...prev.receipts],
+        receipts: [newReceipt, ...(Array.isArray(prev.receipts) ? prev.receipts : [])],
         financialTransactions: nextFinTransactions,
-        invoices: prev.invoices.map((inv) =>
+        invoices: (Array.isArray(prev.invoices) ? prev.invoices : []).map((inv) =>
           inv.id === targetInv.id
             ? {
                 ...inv,
@@ -2484,12 +2762,12 @@ export function useBillingStore() {
               }
             : inv
         ),
-        companies: prev.companies.map((c) =>
-          c.id === prev.activeCompanyId
+        companies: (Array.isArray(prev.companies) ? prev.companies : []).map((c) =>
+          c.id === targetCompanyId
             ? {
                 ...c,
                 nextNumbers: {
-                  ...c.nextNumbers,
+                  ...(c.nextNumbers ?? DEFAULT_COMPANY_PROFILE.nextNumbers),
                   RC: rcNum + 1,
                 },
               }
@@ -2920,20 +3198,7 @@ export function useBillingStore() {
       ) {
         return false;
       }
-      setState({
-        ...parsed,
-        financialAccounts: Array.isArray(parsed.financialAccounts)
-          ? parsed.financialAccounts
-          : [],
-        financialTransactions: Array.isArray(parsed.financialTransactions)
-          ? parsed.financialTransactions
-          : [],
-        employees: Array.isArray(parsed.employees) ? parsed.employees : [],
-        attendanceRecords: Array.isArray(parsed.attendanceRecords)
-          ? parsed.attendanceRecords
-          : [],
-        payrollRuns: Array.isArray(parsed.payrollRuns) ? parsed.payrollRuns : [],
-      });
+      setState(hydratePartialState(parsed));
       return true;
     } catch {
       return false;
